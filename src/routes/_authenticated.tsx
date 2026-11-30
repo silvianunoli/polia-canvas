@@ -23,6 +23,7 @@ import { gtagEvent } from "@/lib/gtag";
 import { eventIdCadastro, lerFbp, pixelCadastro } from "@/lib/metaPixel";
 import { tiktokCadastro } from "@/lib/tiktokPixel";
 import { registrarCadastroMeta } from "@/lib/metaCapi.functions";
+import { hasConsent } from "@/lib/cookieConsent";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { CsatPrompt } from "@/components/csat/CsatPrompt";
 import { AssistenteProvider } from "@/components/assistente/AssistenteContext";
@@ -186,8 +187,10 @@ function AuthenticatedLayout() {
           pixelCadastro("google", eventIdCadastro(userId));
           tiktokCadastro("google", eventIdCadastro(userId), { email: data.user?.email, userId });
           const fbp = lerFbp();
-          void registrarCadastroMeta({
+          // API de Conversões só com o aceite dos cookies de medição.
+          if (hasConsent("analytics")) void registrarCadastroMeta({
             data: {
+              consentimento: true,
               userId,
               metodo: "google",
               ...(fbp ? { fbp } : {}),

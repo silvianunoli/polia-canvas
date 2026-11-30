@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SeloDoBeneficio } from "@/components/planos/SeloDoBeneficio";
 import { useMemo, useRef, useState, type FormEvent } from "react";
+import { hasConsent } from "@/lib/cookieConsent";
 import { z } from "zod";
 import { toastErro } from "@/lib/toast";
 import { track } from "@/lib/analytics";
@@ -169,6 +170,7 @@ function PlanosPage() {
           hp,
           ...(temOrigemCampanha(origemCampanha) ? { origemCampanha } : {}),
           ...(codigo ? { codigo } : {}),
+          consentimentoMedicao: hasConsent("analytics"),
         },
       });
       if (r.url) {

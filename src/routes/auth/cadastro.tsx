@@ -10,6 +10,7 @@ import { gtagEvent } from "@/lib/gtag";
 import { eventIdCadastro, lerFbp, pixelCadastro } from "@/lib/metaPixel";
 import { tiktokCadastro } from "@/lib/tiktokPixel";
 import { registrarCadastroMeta } from "@/lib/metaCapi.functions";
+import { hasConsent } from "@/lib/cookieConsent";
 import {
   AuthShell,
   AuthButton,
@@ -222,12 +223,14 @@ function CadastroPage() {
       gtagEvent("sign_up", { method: "email" });
       // Mesma conversão pro Meta: Pixel no navegador (com consentimento) e API
       // de Conversões pelo servidor, com o mesmo event_id pra contar uma vez só.
+      // As duas só com o aceite dos cookies de medição.
       if (data.user?.id) {
         pixelCadastro("email", eventIdCadastro(data.user.id));
         tiktokCadastro("email", eventIdCadastro(data.user.id), { email, userId: data.user.id });
         const fbp = lerFbp();
-        void registrarCadastroMeta({
+        if (hasConsent("analytics")) void registrarCadastroMeta({
           data: {
+            consentimento: true,
             userId: data.user.id,
             metodo: "email",
             ...(fbclid ? { fbclid } : {}),

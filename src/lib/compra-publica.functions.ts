@@ -37,6 +37,10 @@ const inputSchema = z.object({
     .trim()
     .regex(/^[A-Za-z0-9_-]{1,40}$/)
     .optional(),
+  // Aceite dos cookies de medição no navegador (30/11/2026). Vai pros metadados
+  // como medicao: "sim" e o stripe-webhook só avisa a compra ao Meta (API de
+  // Conversões) quando ele existe.
+  consentimentoMedicao: z.boolean().optional().catch(undefined),
 });
 
 const ERRO_CHECKOUT = "A Pólia One não conseguiu abrir o checkout agora. Tenta de novo.";
@@ -231,7 +235,11 @@ export const iniciarCompraPublica = createServerFn({ method: "POST" })
             // checkout_concluido/falhou (server) no funil de tagueamento. A origem
             // (landing + UTMs) vai junto quando existe, pra saber qual landing vendeu;
             // na assinatura ela fica visível no painel do Stripe.
-            metadata: { plano: data.plano, ...origem },
+            metadata: {
+              plano: data.plano,
+              ...origem,
+              ...(data.consentimentoMedicao ? { medicao: "sim" } : {}),
+            },
             ...(comOrigem ? { subscription_data: { metadata: { ...origem } } } : {}),
           });
 

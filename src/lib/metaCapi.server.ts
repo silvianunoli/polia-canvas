@@ -1,9 +1,11 @@
-// API de Conversões do Meta (09/10/2026): o servidor avisa o Meta do cadastro,
-// sem depender do navegador nem do banner de cookies. O Pixel continua
+// API de Conversões do Meta (09/10/2026): o servidor avisa o Meta do cadastro.
+// Desde 30/11/2026 só roda com o aceite de cookies de medição, o mesmo do Pixel
+// (ver metaCapi.functions.ts); o ganho que sobra é não depender de bloqueador
+// de anúncio no navegador. O Pixel continua
 // disparando o mesmo evento quando há consentimento; os dois levam o MESMO
 // event_id, e o Meta conta uma vez só (deduplicação).
 //
-// Base legal confirmada pela Sil em 09/10/2026. Dado pessoal só vai em hash
+// Base legal: consentimento (antes, 09/10/2026, rodava sem ele). Dado pessoal só vai em hash
 // SHA-256 (e-mail e id da conta), como o Meta exige; IP e navegador vão crus
 // porque o Meta usa para casar com o clique do anúncio.
 //

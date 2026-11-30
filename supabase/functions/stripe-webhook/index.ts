@@ -114,8 +114,8 @@ async function dispararAlerta(tipo: string, titulo: string, detalhes?: Record<st
 // então o webhook grava direto em eventos_analytics pelo mesmo formato — usa o
 // id da checkout session como sessao_id pra correlacionar com o
 // checkout_iniciado disparado no client (ver src/routes/precos.tsx).
-// Compra → API de Conversões do Meta (09/10/2026, base legal confirmada pela
-// Sil). Mesmo event_id do Pixel (id da sessão do Checkout, cs_...), então o
+// Compra → API de Conversões do Meta (09/10/2026; só com consentimento desde
+// 30/11/2026). Mesmo event_id do Pixel (id da sessão do Checkout, cs_...), então o
 // Meta conta uma vez só quando o navegador também disparou. E-mail e id da
 // conta só em hash SHA-256. Sem o secret META_CAPI_TOKEN, não faz nada.
 // Fire-and-forget como o alerta: nunca atrasa nem derruba o webhook.
@@ -136,8 +136,9 @@ async function enviarCompraMeta(
 ): Promise<void> {
   const token = Deno.env.get("META_CAPI_TOKEN");
   // Sem valor (cortesia de 100%) não vai: Purchase de R$ 0 ensina a campanha
-  // a otimizar pra quem não paga.
-  if (!token || !session.amount_total) return;
+  // a otimizar pra quem não paga. Sem o aceite dos cookies de medição na
+  // /planos (metadata.medicao, desde 30/11/2026) também não vai.
+  if (!token || !session.amount_total || session.metadata?.medicao !== "sim") return;
   try {
     const corpo: Record<string, unknown> = {
       data: [

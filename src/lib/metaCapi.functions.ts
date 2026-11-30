@@ -13,11 +13,18 @@ import { eventIdCadastro } from "@/lib/metaPixel";
 // busca a conta pelo id, exige que ela tenha nascido há poucos minutos e tira o
 // e-mail do próprio banco. O pior que dá pra fazer chamando à toa é reenviar o
 // cadastro de uma conta recém-criada, que o Meta descarta pelo event_id.
+//
+// Só com consentimento (Sil, 30/11/2026, ao preencher a Segurança dos dados da
+// Play): o cliente só chama quando a pessoa aceitou os cookies de medição
+// (hasConsent("analytics"), o mesmo aceite do Pixel) e manda consentimento:
+// true. Chamada sem esse campo, inclusive de bundle antigo em cache no app, é
+// recusada pela validação e nada vai pro Meta.
 
 /** Conta criada há mais tempo que isso não gera cadastro (evita reuso). */
 export const JANELA_CADASTRO_MS = 30 * 60 * 1000;
 
 const entrada = z.object({
+  consentimento: z.literal(true),
   userId: z.string().uuid(),
   metodo: z.enum(["email", "google"]),
   fbclid: z.string().max(500).optional(),
