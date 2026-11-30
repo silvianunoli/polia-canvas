@@ -374,7 +374,7 @@ const LISTA = [
         titulo: "Achar um produto no catálogo",
         itens: [
           'O campo "Buscar pelo nome" acha o produto sem diferença de maiúscula ou acento.',
-          'O Catálogo é uma lista: "Ordem", foto, "Preço", "Custo", "Lucro" (o valor em reais e, embaixo, a porcentagem) e as chaves "Vitrine" e "Ativo". Produto em promoção mostra o preço de venda riscado e o promocional embaixo, com "por".',
+          'O Catálogo é uma lista: "Ordem", foto, "Preço", "Custo", "Lucro" (o valor em reais e, embaixo, a porcentagem sobre o custo) e as chaves "Vitrine" e "Ativo". Produto em promoção mostra o preço de venda riscado e o promocional embaixo, com "por".',
           'Os filtros ao lado separam "Ativos", "Na Vitrine", "Fora da Vitrine", "Sem custo", "Inativos" e "Todos". O número de cada um aparece no botão.',
           'A lista abre pela "Ordem": primeiro os produtos com número, do 1 em diante, depois os sem número, do cadastro mais recente pro mais antigo. A Vitrine online segue a mesma ordem.',
           'Pra mudar a posição, digite o número no campo "Ordem" e aperte Enter ou saia do campo. Se outro produto já tem esse número, ele e os que vêm logo depois descem um. Apagar o número devolve o produto pro grupo sem número.',
@@ -470,7 +470,7 @@ const LISTA = [
           'Em "Qual produto?", escreva o nome, como "Caderno A5". No Serviço o campo é "Qual serviço?" e na Encomenda, "Qual encomenda?".',
           'Em "Custos diretos (por unidade)", coloque matéria-prima, embalagem, mão de obra e outros custos de cada peça.',
           'Em "Custos fixos e salário", entram os custos fixos do mês, o "Pró-labore (seu salário)" e quantas peças a marca vende por mês, somando todos os produtos. Com os "Custos da marca" preenchidos no Financeiro, esses campos, a taxa e o imposto já vêm preenchidos numa conta nova. Dá pra mexer aqui pra simular, sem mudar o Financeiro. O botão "Puxar do Financeiro deste mês" traz os custos fixos que já estão lançados, e "Usar a reserva dos equipamentos" preenche a "Reserva de equipamento" com o total da aba "Equipamentos".',
-          'Em "Sobre o preço de venda (%)", coloque a taxa da maquininha ou do marketplace, os impostos e, em "Quanto quer lucrar (%)", o lucro que a marca quer em cada venda. O lucro é uma parte do preço final, não uma porcentagem sobre o custo: com 20%, de cada R$ 100 vendidos, R$ 20 ficam pra marca.',
+          'Em "Sobre o preço de venda (%)", coloque a taxa da maquininha ou do marketplace, os impostos e, em "Quanto quer lucrar (%)", o lucro que a marca quer em cada venda. O lucro é uma porcentagem em cima do custo: com 100%, a peça que custa R$ 50 dá R$ 50 de lucro. A taxa e o imposto entram por cima, pra esse lucro chegar inteiro.',
           'O resultado mostra o "Preço sugerido", o custo por unidade, o "Preço mínimo (sem lucro)" pra não ter prejuízo e quanto a marca lucra. No Serviço também aparece o preço mínimo.',
           'Na "Encomenda (sob medida)", os custos fixos do mês entram em "Custos fixos (rateio do mês)", junto com quantas encomendas a marca faz por mês.',
         ],
@@ -505,7 +505,7 @@ const LISTA = [
       {
         pergunta: 'Por que o preço aparece como "R$ --"',
         resposta:
-          'Aparece em três casos, e o motivo fica escrito logo abaixo do preço. Taxa, imposto e lucro somam 100% ou mais, e nenhum preço fecha a conta. Tem custo fixo ou pró-labore sem "Quantas peças a marca vende por mês" preenchido, e o custo inteiro cairia numa peça só. Ou algum campo tem um número que a conta não entende, marcado em vermelho.',
+          'Aparece em três casos, e o motivo fica escrito logo abaixo do preço. Taxa e imposto somam 100% ou mais, e nenhum preço fecha a conta. Tem custo fixo ou pró-labore sem "Quantas peças a marca vende por mês" preenchido, e o custo inteiro cairia numa peça só. Ou algum campo tem um número que a conta não entende, marcado em vermelho.',
       },
       {
         pergunta: '"Quantas peças a marca vende por mês" é só deste produto',

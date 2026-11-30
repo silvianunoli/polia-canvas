@@ -895,7 +895,13 @@ export function FormularioProduto({
             )}
             <LinhaResumo
               rotulo="Lucro da marca"
-              valor={sobra ? `${fmt(sobra.valor)} (${sobra.pct}%)` : "R$ --"}
+              valor={
+                sobra
+                  ? sobra.pctSobreCusto != null
+                    ? `${fmt(sobra.valor)} (${sobra.pctSobreCusto}% sobre o custo)`
+                    : fmt(sobra.valor)
+                  : "R$ --"
+              }
               forte
             />
           </dl>

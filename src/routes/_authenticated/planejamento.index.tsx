@@ -1005,7 +1005,9 @@ function ProductCard({ produto }: { produto: ProdutoRow }) {
               ? "sem custo cadastrado · cadastre o custo pra saber o lucro"
               : sobra.prejuizo
                 ? `custo ${fmt(Number(produto.preco_custo))} · prejuízo de ${fmt(-sobra.valor)} por venda`
-                : `custo ${fmt(Number(produto.preco_custo))} · lucro de ${sobra.pct}%`}
+                : sobra.pctSobreCusto != null
+                  ? `custo ${fmt(Number(produto.preco_custo))} · lucro de ${sobra.pctSobreCusto}% sobre o custo`
+                  : `custo ${fmt(Number(produto.preco_custo))} · lucro de ${fmt(sobra.valor)}`}
           </p>
         </>
       )}

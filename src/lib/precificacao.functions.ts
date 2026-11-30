@@ -3,8 +3,11 @@
 // tela tinha sua própria conta inline e divergiam entre si (o card ignorava
 // taxa/imposto e mostrava número maior que a calculadora, na mesma sessão).
 //
-// Fórmula "por dentro": taxa, imposto e lucro são % do PREÇO final, não do
-// custo — então o preço sugerido = custo / (1 − soma_dos_percentuais/100).
+// Taxa e imposto são % do PREÇO final ("por dentro"): o piso sem lucro =
+// custo / (1 − (taxa + imposto)/100). O lucro, desde 30/11/2026 (pedido da
+// Sil), é % SOBRE O CUSTO: com custo R$ 130,15 e 95% de lucro, a marca ganha
+// R$ 123,64 e o preço = custo × 1,95 / (1 − taxas). Antes o lucro também era
+// "por dentro" e 95% virava preço de R$ 56 mil.
 
 export interface QuantoSobraInput {
   precoVenda: number;
@@ -43,6 +46,8 @@ export interface SobraDoProduto {
   pct: number;
   /** % presa entre 0 e 100, só pra largura de barra. */
   pctBarra: number;
+  /** % de lucro SOBRE O CUSTO (a mesma do "Quanto quer lucrar"); null sem custo. */
+  pctSobreCusto: number | null;
   prejuizo: boolean;
 }
 
@@ -68,6 +73,7 @@ export function sobraDoProduto(params: {
     valor,
     pct,
     pctBarra: Math.min(100, Math.max(0, pct)),
+    pctSobreCusto: precoCusto > 0 ? Math.round((valor / precoCusto) * 100) : null,
     prejuizo: Math.round(valor * 100) < 0,
   };
 }
@@ -98,11 +104,22 @@ export function simularDesconto(params: {
   return { precoComDesconto, sobra, prejuizo: Math.round(sobra * 100) < 0 };
 }
 
-// Preço sugerido a partir do custo unitário e dos percentuais desejados
-// (taxa + imposto + margem de lucro), todos como % do preço final.
+// Piso: custo "por dentro" das porcentagens que saem do preço final (taxa +
+// imposto). Com 100% ou mais não existe preço, e devolve o próprio custo.
 export function calcularPrecoSugerido(custoUnitario: number, pctTotal: number): number {
   if (pctTotal >= 100) return custoUnitario;
   return custoUnitario / (1 - pctTotal / 100);
+}
+
+// Preço com o lucro SOBRE O CUSTO (30/11/2026): custo × (1 + lucro%) e, por
+// cima, a taxa e o imposto, que saem do preço final. Assim o lucro em R$ é
+// exatamente custo × lucro%. Lucro negativo dá preço abaixo do piso.
+export function calcularPrecoComLucro(
+  custoUnitario: number,
+  pctVenda: number,
+  lucroSobreCustoPct: number,
+): number {
+  return calcularPrecoSugerido(custoUnitario * (1 + lucroSobreCustoPct / 100), pctVenda);
 }
 
 // Composição que a calculadora de preço salva junto ao produto (produtos.tsx),
@@ -240,8 +257,8 @@ export function maoDeObraPorPeca(minutos: number, valorHora: number): number {
 }
 
 // ── Modo Encomenda (Projete): material por item + trabalho por hora + custos
-// extras, na mesma fórmula "por dentro" acima — sem conta paralela. O piso é
-// o mesmo cálculo do preço sugerido, só que sem a margem (quantoSobraPct).
+// extras, na mesma fórmula acima, sem conta paralela. O piso é o custo com
+// taxa e imposto; o preço sugerido põe o lucro sobre o custo (quantoSobraPct).
 export interface EncomendaInput {
   itensMaterial: { quantidade: number; custoUnitario: number }[];
   horas: number;
@@ -287,11 +304,10 @@ export function calcularEncomenda(input: EncomendaInput): EncomendaResultado {
   const custoTotal = custoMaterial + custoTrabalho + custoExtras + rateioFixos;
 
   const pctVenda = input.taxaVendaPct + input.impostosPct;
-  const pctTotal = pctVenda + input.quantoSobraPct;
-  const invalido = pctTotal >= 100;
+  const invalido = pctVenda >= 100;
 
   const piso = calcularPrecoSugerido(custoTotal, pctVenda);
-  const precoSugerido = calcularPrecoSugerido(custoTotal, pctTotal);
+  const precoSugerido = calcularPrecoComLucro(custoTotal, pctVenda, input.quantoSobraPct);
 
   const sobraInput: QuantoSobraInput = {
     precoVenda: precoSugerido,

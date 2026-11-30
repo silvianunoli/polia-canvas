@@ -3,6 +3,7 @@ import {
   calcularTaxas,
   calcularQuantoSobra,
   calcularSobraPct,
+  calcularPrecoComLucro,
   calcularPrecoSugerido,
   calcularEncomenda,
   taxasDoBreakdown,
@@ -32,6 +33,46 @@ describe("calcularPrecoSugerido", () => {
   it("retorna o próprio custo quando os percentuais somam 100% ou mais (evita divisão por zero/negativa)", () => {
     expect(calcularPrecoSugerido(100, 100)).toBe(100);
     expect(calcularPrecoSugerido(100, 150)).toBe(100);
+  });
+});
+
+// 30/11/2026, print da Sil: custo R$ 130,15, 4,77% de taxa e imposto e 95%
+// de lucro davam R$ 56.586,96 (lucro "por dentro"). Sobre o custo, ~R$ 266,50.
+describe("calcularPrecoComLucro (lucro sobre o custo)", () => {
+  it("95% sobre R$ 130,15 com 4,77% de taxas dá ~R$ 266,50 e R$ 123,64 de lucro", () => {
+    const preco = calcularPrecoComLucro(130.15, 4.77, 95);
+    expect(preco).toBeCloseTo(266.5, 1);
+    const lucro = preco - 130.15 - preco * 0.0477;
+    expect(lucro).toBeCloseTo(123.64, 2);
+  });
+
+  it("100% dobra o custo quando não tem taxa", () => {
+    expect(calcularPrecoComLucro(50, 0, 100)).toBe(100);
+  });
+
+  it("lucro alto não explode o preço (o problema do 95% por dentro)", () => {
+    expect(calcularPrecoComLucro(100, 10, 300)).toBeCloseTo(400 / 0.9, 5);
+  });
+
+  it("sem lucro dá o piso", () => {
+    expect(calcularPrecoComLucro(100, 10, 0)).toBeCloseTo(calcularPrecoSugerido(100, 10), 10);
+  });
+});
+
+describe("sobraDoProduto.pctSobreCusto", () => {
+  it("mostra a mesma % que foi digitada no Quanto quer lucrar", () => {
+    const preco = calcularPrecoComLucro(130.15, 4.77, 95);
+    const s = sobraDoProduto({
+      precoVenda: preco,
+      precoCusto: 130.15,
+      breakdown: { perfil: "produto", valores: { taxaVenda: "4,77", impostos: "0" } },
+    });
+    expect(s?.pctSobreCusto).toBe(95);
+  });
+
+  it("custo zero não tem % sobre o custo", () => {
+    const s = sobraDoProduto({ precoVenda: 50, precoCusto: 0, breakdown: null });
+    expect(s?.pctSobreCusto).toBeNull();
   });
 });
 
@@ -91,6 +132,31 @@ describe("calcularEncomenda", () => {
       }),
     );
     expect(r.precoSugerido).toBeLessThan(r.piso);
+  });
+
+  it("o lucro da encomenda é sobre o custo e 95% não trava a conta", () => {
+    const r = calcularEncomenda(
+      base({
+        itensMaterial: [{ quantidade: 1, custoUnitario: 100 }],
+        taxaVendaPct: 5,
+        impostosPct: 5,
+        quantoSobraPct: 95,
+      }),
+    );
+    expect(r.invalido).toBe(false);
+    expect(r.precoSugerido).toBeCloseTo(195 / 0.9, 5);
+    expect(r.lucroReais).toBeCloseTo(95, 5);
+  });
+
+  it("só taxa e imposto somando 100% travam a conta", () => {
+    const r = calcularEncomenda(
+      base({
+        itensMaterial: [{ quantidade: 1, custoUnitario: 100 }],
+        taxaVendaPct: 60,
+        impostosPct: 40,
+      }),
+    );
+    expect(r.invalido).toBe(true);
   });
 
   it("sem valor-hora definido, horas não entram no custo (custoTrabalho = 0)", () => {

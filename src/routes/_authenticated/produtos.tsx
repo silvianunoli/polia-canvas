@@ -71,14 +71,14 @@ function Contador({ n }: { n: number | null | undefined }) {
   );
 }
 
-/** Lucro em % do produto, ou null sem custo. Mesma conta do card, no preço que vale. */
+/** Lucro em % sobre o custo (30/11/2026), ou null sem custo. Mesma conta do card, no preço que vale. */
 function lucroPctDoProduto(p: Produto): number | null {
   const sobra = sobraDoProduto({
     precoVenda: precoQueVale(p.preco_venda, p.preco_promocional),
     precoCusto: p.preco_custo != null ? Number(p.preco_custo) : null,
     breakdown: p.calculadora_breakdown,
   });
-  return sobra ? sobra.pct : null;
+  return sobra ? sobra.pctSobreCusto : null;
 }
 
 /** Como fica cada produto depois da ação em massa, pro aviso de sucesso. */
@@ -1100,14 +1100,20 @@ function LucroDoProduto({ produto, empilhado = false }: { produto: Produto; empi
         className={`inline-flex flex-col items-end leading-tight ${sobra.prejuizo ? "text-[var(--danger)]" : "text-[var(--ink)]"}`}
       >
         <span>{sobra.prejuizo ? `prejuízo de ${fmt(-sobra.valor)}` : fmt(sobra.valor)}</span>
-        <span className={`text-[12px] ${sobra.prejuizo ? "" : "text-[var(--muted)]"}`}>
-          {sobra.pct}%
-        </span>
+        {sobra.pctSobreCusto != null && (
+          <span className={`text-[12px] ${sobra.prejuizo ? "" : "text-[var(--muted)]"}`}>
+            {sobra.pctSobreCusto}% sobre o custo
+          </span>
+        )}
       </span>
     );
   return (
     <span className={sobra.prejuizo ? "text-[var(--danger)]" : "text-[var(--ink)]"}>
-      {sobra.prejuizo ? `prejuízo de ${fmt(-sobra.valor)}` : `${fmt(sobra.valor)} · ${sobra.pct}%`}
+      {sobra.prejuizo
+        ? `prejuízo de ${fmt(-sobra.valor)}`
+        : sobra.pctSobreCusto != null
+          ? `${fmt(sobra.valor)} · ${sobra.pctSobreCusto}% sobre o custo`
+          : fmt(sobra.valor)}
     </span>
   );
 }

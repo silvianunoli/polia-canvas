@@ -17,6 +17,7 @@ import {
 } from "@/lib/primeiroPreco";
 import {
   calcularQuantoSobra,
+  calcularPrecoComLucro,
   calcularPrecoSugerido,
   calcularTaxas,
   calcularEncomenda,
@@ -54,14 +55,14 @@ import { CANAIS_ACRESCIMO, precoNoCanal, rateioDaMarca, type CustosMarca } from 
 
 type PerfilCalc = "produto" | "servico" | "encomenda";
 
-// Dicas dos campos de % (revisão de 24/11/2026). O lucro é "por dentro": quem
-// pensava em % sobre o custo digitava 100 pra dobrar e via "R$ --".
+// Dicas dos campos de % (revisão de 24/11/2026). Desde 30/11/2026 o lucro é
+// sobre o custo (pedido da Sil): 95% num custo de R$ 130,15 dava R$ 56 mil.
 const DICA_TAXA =
   "A parte que a maquininha ou o marketplace fica de cada venda. Taxa fixa por venda, como a da Shopee, entra na comparação por canal, abaixo do preço.";
 const DICA_IMPOSTO =
   "No MEI, deixe 0: o DAS é um valor fixo e entra nos custos fixos. No Simples, a alíquota da faixa da marca.";
 const DICA_LUCRO =
-  "Parte do preço final que fica de lucro, não porcentagem sobre o custo. Com 20%, de cada R$ 100 vendidos, R$ 20 ficam pra marca.";
+  "Porcentagem em cima do custo. Com 100%, a peça que custa R$ 50 dá R$ 50 de lucro. A taxa e o imposto entram por cima, pra esse lucro chegar inteiro.";
 
 interface ItemMaterial {
   id: string;
@@ -357,8 +358,8 @@ export function Calculadora({
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  // Fórmula "preço por dentro": taxa, imposto e lucro são % do PREÇO final,
-  // então o preço = custo / (1 − soma_dos_percentuais/100).
+  // Taxa e imposto saem do PREÇO final; o lucro é % sobre o custo (30/11/2026):
+  // preço = custo × (1 + lucro/100) / (1 − (taxa + imposto)/100).
   const produtoCalc = useMemo(() => {
     const custoDireto = materiaPrimaVal + embalagemVal + maoObraVal + numPos(outrosDiretos);
     const rateioFixos = calcularRateio({ custosFixosMes: fixosMes, qtdMes: numPos(qtd) });
@@ -371,10 +372,9 @@ export function Calculadora({
     const taxaVendaPct = numPos(taxaVenda);
     const impostosPct = numPos(impostos);
     const pctVenda = taxaVendaPct + impostosPct;
-    const pctTotal = pctVenda + num(margem);
-    const invalido = pctTotal >= 100;
+    const invalido = pctVenda >= 100;
     const precoMinimo = calcularPrecoSugerido(custoUnitario, pctVenda);
-    const precoSugerido = calcularPrecoSugerido(custoUnitario, pctTotal);
+    const precoSugerido = calcularPrecoComLucro(custoUnitario, pctVenda, num(margem));
     const sobraInput = {
       precoVenda: precoSugerido,
       precoCusto: custoUnitario,
@@ -419,11 +419,10 @@ export function Calculadora({
     const taxaVendaPct = numPos(taxaVendaS);
     const impostosPct = numPos(impostosS);
     const pctVenda = taxaVendaPct + impostosPct;
-    const pctTotal = pctVenda + num(margemSeg);
-    const invalido = pctTotal >= 100;
+    const invalido = pctVenda >= 100;
     // O Serviço não mostrava o preço mínimo, que Produto e Encomenda mostram.
     const precoMinimo = calcularPrecoSugerido(custoTotal, pctVenda);
-    const precoSugerido = calcularPrecoSugerido(custoTotal, pctTotal);
+    const precoSugerido = calcularPrecoComLucro(custoTotal, pctVenda, num(margemSeg));
     const sobraInput = {
       precoVenda: precoSugerido,
       precoCusto: custoTotal,
@@ -539,10 +538,10 @@ export function Calculadora({
     perfil === "produto" ? produtoCalc : perfil === "servico" ? servicoCalc : encomendaCalc;
   const pctSomado =
     perfil === "produto"
-      ? numPos(taxaVenda) + numPos(impostos) + num(margem)
+      ? numPos(taxaVenda) + numPos(impostos)
       : perfil === "servico"
-        ? numPos(taxaVendaS) + numPos(impostosS) + num(margemSeg)
-        : numPos(taxaVendaE) + numPos(impostosE) + num(quantoSobraPct);
+        ? numPos(taxaVendaS) + numPos(impostosS)
+        : numPos(taxaVendaE) + numPos(impostosE);
   const fmtPct = (p: number) => `${Math.round(p * 100) / 100}`.replace(".", ",");
   const motivoSemPreco: string | null = temCampoInvalido
     ? "Tem campo com número que a conta não entende. Corrija o que está marcado em vermelho."
@@ -555,7 +554,7 @@ export function Calculadora({
             ? 'Falta "Quantos serviços a marca faz por mês". Sem esse número, o custo fixo inteiro cairia num serviço só.'
             : 'Falta "Quantas encomendas a marca faz por mês". Sem esse número, o custo fixo inteiro cairia numa encomenda só.'
         : calcBase.invalido
-          ? `Taxa, imposto e lucro somam ${fmtPct(pctSomado)}%. Aqui o lucro é uma parte do preço final, não do custo, então a soma precisa ficar abaixo de 100%. Baixe alguma delas.`
+          ? `Taxa e imposto somam ${fmtPct(pctSomado)}%. Os dois saem do preço final, então a soma precisa ficar abaixo de 100%.${marca ? " Confira os dois em Financeiro, na aba Custos da marca." : " Baixe algum deles."}`
           : null;
   // `calc.invalido` passa a valer pros três motivos: todo lugar que escondia o
   // preço com as porcentagens em 100% esconde também nos outros dois.
