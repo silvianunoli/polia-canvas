@@ -7,6 +7,7 @@ import {
   buscarTutoriais,
   duracaoDoTrecho,
   GRUPOS_TUTORIAL,
+  abreEmTodoPlano,
   planoDoTutorial,
   type SlugTutorial,
   type Tutorial,
@@ -95,7 +96,7 @@ function LinhaTutorial({
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[16px] font-semibold">{t.nome}</span>
-          {plano !== "Grátis" && (
+          {!abreEmTodoPlano(plano) && (
             <span className="font-accent rounded-full bg-[var(--surface)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--ink-soft)]">
               {plano}
             </span>

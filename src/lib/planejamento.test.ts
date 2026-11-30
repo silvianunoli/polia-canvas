@@ -219,8 +219,8 @@ describe("marca antes do dinheiro", () => {
 describe("hrefUpgrade", () => {
   it("leva o plano que a rota exige, não um Premium fixo", () => {
     expect(hrefUpgrade("/agenda-redes")).toBe("/upgrade?rota=%2Fagenda-redes&tier=projete");
-    // A Vitrine online desceu pro Premium em 22/11/2026.
-    expect(hrefUpgrade("/catalogo")).toBe("/upgrade?rota=%2Fcatalogo&tier=controle");
+    // A Vitrine online é do plano Vitrine desde 30/11/2026 (PAY-57).
+    expect(hrefUpgrade("/catalogo")).toBe("/upgrade?rota=%2Fcatalogo&tier=vitrine");
     expect(hrefUpgrade("/raiox")).toBe("/upgrade?rota=%2Fraiox&tier=controle");
     expect(hrefUpgrade("/financeiro")).toBe("/upgrade?rota=%2Ffinanceiro&tier=controle");
   });
@@ -243,16 +243,12 @@ describe("acessoDaFerramenta", () => {
     expect(acessoDaFerramenta(ferramentaDe(4), "cancelada").liberada).toBe(false);
   });
 
-  it("no Grátis, Catálogo, Caderno e Metas abrem direto", () => {
+  it("sem plano (fim do Grátis, PAY-57), Catálogo, Caderno e Metas ficam com cadeado", () => {
     for (const n of [3, 5, 6]) {
       const f = ferramentaDe(n);
-      expect(acessoDaFerramenta(f, "confere")).toEqual({
-        liberada: true,
-        href: f.rota,
-        rotulo: f.abrirLabel,
-        aviso: "",
-        tituloPlano: null,
-      });
+      const a = acessoDaFerramenta(f, "confere");
+      expect(a.liberada).toBe(false);
+      expect(a.href).toBe(hrefUpgrade(f.rota));
     }
   });
 

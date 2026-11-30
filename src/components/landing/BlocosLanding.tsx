@@ -12,7 +12,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, Check, Clock, Minus, type LucideIcon } from "lucide-react";
 import { PoliaWordmark } from "@/components/brand/PoliaLogo";
 import { SeloDoBeneficio } from "@/components/planos/SeloDoBeneficio";
-import type { Beneficio } from "@/lib/planos";
+import { DIAS_GARANTIA, tiersPagos, type Beneficio } from "@/lib/planos";
+import { precoBR } from "@/components/landing/preco";
 import { BTN_CONTORNO, BTN_PRIMARIO, CONTAINER, Eyebrow } from "@/components/site/Editorial";
 import { Reveal } from "@/components/site/Reveal";
 
@@ -37,11 +38,16 @@ export type BuscaCadastro = {
 
 /* ───────────────────────────── botões ───────────────────────────── */
 
-/** Botão principal da campanha: sempre leva ao cadastro, com a origem junto. */
+/**
+ * Botão principal da campanha. Desde o fim do Grátis (PAY-57, 30/11/2026) não
+ * existe conta sem plano pra criar: o botão leva pro formulário de pagamento do
+ * /planos com o Vitrine (o plano de entrada) já escolhido, com a origem e as UTMs
+ * junto até o Stripe. O fbclid fica de fora: o validateSearch do /planos não o conhece.
+ */
 export function BotaoCadastro({
   busca,
   contexto,
-  children = "Quero começar grátis",
+  children = "Quero começar pelo Vitrine",
   className = "",
   compacto = false,
   invertido = false,
@@ -57,13 +63,19 @@ export function BotaoCadastro({
   botaoRef?: RefObject<HTMLAnchorElement | null>;
 }) {
   const base = invertido ? `${BTN_PRIMARIO} !bg-[var(--ink)] !text-[var(--bg)]` : BTN_PRIMARIO;
+  const { fbclid: _fbclid, ...origem } = busca;
   return (
     <Link
       ref={botaoRef}
-      to="/auth/cadastro"
-      search={busca}
-      data-track="cadastro_cta_clicado"
-      data-track-props={JSON.stringify({ contexto, landing: busca.origem ?? null })}
+      to="/planos"
+      search={{ ...origem, plano: "vitrine" }}
+      hash="pagamento"
+      data-track="plano_cta_clicado"
+      data-track-props={JSON.stringify({
+        plano: "Vitrine",
+        contexto,
+        landing: busca.origem ?? null,
+      })}
       className={`${base} ${compacto ? "!min-h-[44px] !px-4 !py-2 !text-[14px]" : ""} ${className}`}
     >
       {children}
@@ -71,23 +83,39 @@ export function BotaoCadastro({
   );
 }
 
-/** Ação secundária em texto: link sublinhado que também leva ao cadastro. */
+/**
+ * Ação secundária em texto: link sublinhado pra página dos planos. Com `plano`,
+ * vai direto pro formulário de pagamento com ele escolhido.
+ */
 export function LinkCadastro({
   busca,
   contexto,
+  plano,
+  claro = false,
   children,
 }: {
   busca: BuscaCadastro;
   contexto: string;
+  plano?: "vitrine" | "premium" | "pro";
+  /** Sobre fundo turquesa o texto de link some: vira tinta. */
+  claro?: boolean;
   children: ReactNode;
 }) {
+  const { fbclid: _fbclid, ...origem } = busca;
   return (
     <Link
-      to="/auth/cadastro"
-      search={busca}
-      data-track="cadastro_cta_clicado"
-      data-track-props={JSON.stringify({ contexto, landing: busca.origem ?? null })}
-      className="inline-flex min-h-[44px] items-center text-[16px] font-semibold text-[var(--secondary-text)] underline decoration-1 underline-offset-4 hover:decoration-2"
+      to="/planos"
+      search={plano ? { ...origem, plano } : origem}
+      hash={plano ? "pagamento" : undefined}
+      data-track="plano_cta_clicado"
+      data-track-props={JSON.stringify({
+        plano: plano ?? null,
+        contexto,
+        landing: busca.origem ?? null,
+      })}
+      className={`inline-flex min-h-[44px] items-center text-[16px] font-semibold underline decoration-1 underline-offset-4 hover:decoration-2 ${
+        claro ? "text-[var(--ink)]" : "text-[var(--secondary-text)]"
+      }`}
     >
       {children}
     </Link>
@@ -136,6 +164,16 @@ export function BotaoPremium({
       {children}
     </Link>
   );
+}
+
+/**
+ * Linha curta embaixo do botão de entrada: o preço do Vitrine (de tiersPagos, nunca
+ * digitado) e a garantia. Função, não constante: o relógio do Worker não anda na
+ * carga do módulo.
+ */
+export function microEntrada(agora: number = Date.now()): string {
+  const { vitrine } = tiersPagos(agora);
+  return `A partir de ${precoBR(vitrine.precoMensal)} por mês, com ${DIAS_GARANTIA} dias de garantia.`;
 }
 
 /* ───────────────────────────── estrutura ───────────────────────────── */
@@ -466,17 +504,12 @@ export type ItemLista = {
   icone: LucideIcon;
   titulo: string;
   texto: string;
-  planos?: Array<
-    "Grátis" | "Premium" | "Pro" | "Grátis até 5" | "Grátis até 15" | "Premium sem limite"
-  >;
+  planos?: Array<"Vitrine" | "Premium" | "Pro">;
 };
 
 const TOM_PLANO: Record<string, string> = {
-  Grátis: "bg-[var(--bg)] border border-[var(--line)]",
-  "Grátis até 5": "bg-[var(--bg)] border border-[var(--line)]",
-  "Grátis até 15": "bg-[var(--bg)] border border-[var(--line)]",
+  Vitrine: "bg-[var(--bg)] border border-[var(--line)]",
   Premium: "bg-[var(--secondary-light)]",
-  "Premium sem limite": "bg-[var(--secondary-light)]",
   Pro: "bg-[var(--accent)]",
 };
 
@@ -666,11 +699,11 @@ export function ComoFuncionaPassos({ passos }: { passos: Passo[] }) {
 /* ───────────────────────────── planos ───────────────────────────── */
 
 export type PlanoLanding = {
-  nome: "Grátis" | "Premium" | "Pro";
+  nome: "Vitrine" | "Premium" | "Pro";
   praQuem: string;
   mensal: string;
   anual?: string;
-  /** Linha de abertura ("Tudo do Grátis, mais:"), sem ícone. */
+  /** Linha de abertura ("Tudo do Vitrine, mais:"), sem ícone. */
   base?: string;
   /** Vem de src/lib/planos.ts, a mesma lista de /planos e /assinar. */
   itens: Beneficio[];
@@ -679,22 +712,35 @@ export type PlanoLanding = {
   etiqueta?: string;
 };
 
+/** Nome visível do plano → valor do ?plano= do /planos. */
+const PLANO_NA_URL: Record<PlanoLanding["nome"], "vitrine" | "premium" | "pro"> = {
+  Vitrine: "vitrine",
+  Premium: "premium",
+  Pro: "pro",
+};
+
+/** Linha da garantia (PAY-57): vale pra todo plano, mensal ou anual. */
+export const LINHA_GARANTIA = `${DIAS_GARANTIA} dias de garantia: cancelou nesse prazo, a Pólia devolve o valor inteiro.`;
+
 export function PlanosLanding({
   planos,
   busca,
-  microGratis = "Sem cartão.",
-  foco = "gratis",
+  micro = LINHA_GARANTIA,
+  foco = "vitrine",
 }: {
   planos: PlanoLanding[];
   busca: BuscaCadastro;
-  microGratis?: string;
+  /** Linha curta embaixo dos cards. */
+  micro?: string;
   /**
-   * "premium" (landings Premium): o Premium ganha o botão cheio e o Grátis vira
-   * link, pra página não vender as duas coisas com o mesmo peso.
+   * Qual card ganha o botão cheio. "vitrine" nas landings de entrada, "premium"
+   * nas landings Premium, pra página não vender tudo com o mesmo peso.
    */
-  foco?: "gratis" | "premium";
+  foco?: "vitrine" | "premium";
 }) {
   const [anual, setAnual] = useState(false);
+  // fbclid não entra no /planos: o validateSearch de lá não conhece o campo.
+  const { fbclid: _fbclid, ...origem } = busca;
   return (
     <div>
       <div
@@ -724,9 +770,9 @@ export function PlanosLanding({
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {planos.map((p) => {
-          const gratis = p.nome === "Grátis";
           const preco = anual && p.anual ? p.anual : p.mensal;
-          const ciclo = gratis ? "" : anual && p.anual ? "por ano" : "por mês";
+          const ciclo = anual && p.anual ? "por ano" : "por mês";
+          const cheio = foco === "premium" ? p.nome === "Premium" : p.nome === "Vitrine";
           return (
             <article
               key={p.nome}
@@ -748,10 +794,10 @@ export function PlanosLanding({
                 <span className="font-cabinet text-[40px] font-bold leading-none tracking-[-0.02em] text-[var(--ink)]">
                   {preco}
                 </span>
-                {ciclo && <span className="text-[15px] text-[var(--ink-soft)]">{ciclo}</span>}
+                <span className="text-[15px] text-[var(--ink-soft)]">{ciclo}</span>
               </p>
               {anual && p.anual && (
-                <p className="mt-1 text-[13px] text-[var(--muted)]">2 meses grátis</p>
+                <p className="mt-1 text-[13px] text-[var(--muted)]">2 meses de presente no anual</p>
               )}
               <p className="mt-4 text-[16px] font-semibold leading-[1.45] text-[var(--ink)]">
                 {p.praQuem}
@@ -789,43 +835,34 @@ export function PlanosLanding({
                 })}
               </ul>
               <div className="mt-8">
-                {gratis && foco === "premium" ? (
-                  <LinkCadastro busca={busca} contexto="planos_gratis">
-                    Começar grátis, sem cartão
-                  </LinkCadastro>
-                ) : gratis ? (
-                  <>
-                    <BotaoCadastro busca={busca} contexto="planos_gratis" className="w-full" />
-                    <p className="mt-3 text-[13px] text-[var(--muted)]">{microGratis}</p>
-                  </>
-                ) : (
-                  <Link
-                    to="/planos"
-                    // A origem e as UTMs seguem até o Stripe, igual o botão do
-                    // Grátis leva até o cadastro: sem isso não dá pra saber
-                    // qual landing vendeu.
-                    search={{ ...busca, plano: p.nome === "Premium" ? "premium" : "pro" }}
-                    // Direto pro formulário de pagamento (section#pagamento em
-                    // src/routes/planos.tsx): o plano já vem escolhido pela URL,
-                    // cair no topo obrigava a escolher de novo.
-                    hash="pagamento"
-                    data-track="plano_cta_clicado"
-                    data-track-props={JSON.stringify({
-                      plano: p.nome,
-                      landing: busca.origem ?? null,
-                    })}
-                    className={`${
-                      foco === "premium" && p.nome === "Premium" ? BTN_PRIMARIO : BTN_CONTORNO
-                    } w-full`}
-                  >
-                    {`Quero o ${p.nome}`}
-                  </Link>
-                )}
+                <Link
+                  to="/planos"
+                  // A origem e as UTMs seguem até o Stripe: sem isso não dá pra
+                  // saber qual landing vendeu.
+                  search={{
+                    ...origem,
+                    plano: PLANO_NA_URL[p.nome],
+                    ...(anual ? { ciclo: "anual" as const } : {}),
+                  }}
+                  // Direto pro formulário de pagamento (section#pagamento em
+                  // src/routes/planos.tsx): o plano já vem escolhido pela URL,
+                  // cair no topo obrigava a escolher de novo.
+                  hash="pagamento"
+                  data-track="plano_cta_clicado"
+                  data-track-props={JSON.stringify({
+                    plano: p.nome,
+                    landing: busca.origem ?? null,
+                  })}
+                  className={`${cheio ? BTN_PRIMARIO : BTN_CONTORNO} w-full`}
+                >
+                  {`Quero o ${p.nome}`}
+                </Link>
               </div>
             </article>
           );
         })}
       </div>
+      {micro && <p className="mt-6 text-[14px] text-[var(--ink-soft)]">{micro}</p>}
     </div>
   );
 }

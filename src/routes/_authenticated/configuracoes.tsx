@@ -38,7 +38,8 @@ const ERRO_AUTOSAVE =
 
 const NOME_PLANO: Record<string, string> = {
   beta: "Plano de lançamento",
-  confere: "Grátis",
+  confere: "Sem plano",
+  vitrine: "Vitrine",
   controle: "Premium",
   projete: "Pro",
   cancelada: "Assinatura cancelada",
@@ -213,7 +214,11 @@ function ConfiguracoesPage() {
         return;
       }
       track("assinatura_cancelada");
-      toastSucesso("Assinatura cancelada. Fica ativa até o fim do período já pago.");
+      toastSucesso(
+        resultado.garantia
+          ? "Assinatura cancelada dentro da garantia. A Pólia devolve o valor pago e manda a confirmação por e-mail."
+          : "Assinatura cancelada. Fica ativa até o fim do período já pago.",
+      );
       setConfirmandoCancelamento(false);
       invalidarAssinatura();
     } catch {
@@ -945,7 +950,7 @@ function ConfiguracoesPage() {
                   </span>
                   <p className="mt-2 font-sans text-[14px] text-[var(--ink)]">
                     {assinatura.cancelAtPeriodEnd
-                      ? `Cancelada. Fica ativa até ${formatarData(assinatura.currentPeriodEnd)}. Depois, a conta volta pro plano Grátis.`
+                      ? `Cancelada. Fica ativa até ${formatarData(assinatura.currentPeriodEnd)}. Depois, a conta fica sem plano, com os dados guardados.`
                       : `Próxima cobrança em ${formatarData(assinatura.currentPeriodEnd)}.`}
                   </p>
                 </div>
@@ -970,16 +975,18 @@ function ConfiguracoesPage() {
               Stripe: antes caía no texto do Grátis (08/10/2026). */}
           {!assinaturaCarregando &&
             !assinatura?.ativa &&
-            (plano === "controle" || plano === "projete") && (
+            (plano === "vitrine" || plano === "controle" || plano === "projete") && (
               <>
                 <p className="mb-4 font-sans text-[15px] text-[var(--ink-soft)]">
-                  {plano === "controle"
-                    ? "Plano Premium liberado pela Pólia, sem cobrança. O Pro acrescenta o Raio-x do mês e a projeção."
-                    : "Plano Pro liberado pela Pólia, sem cobrança."}
+                  {plano === "vitrine"
+                    ? "Plano Vitrine liberado pela Pólia, sem cobrança. O Premium abre Vendas, Financeiro, Clientes e o resto do sistema."
+                    : plano === "controle"
+                      ? "Plano Premium liberado pela Pólia, sem cobrança. O Pro acrescenta a Agenda das redes e os marketplaces."
+                      : "Plano Pro liberado pela Pólia, sem cobrança."}
                 </p>
-                {plano === "controle" && (
-                  <LinkInterno href="/upgrade?tier=projete" className={BTN_ACAO}>
-                    Conhecer o Pro
+                {(plano === "vitrine" || plano === "controle") && (
+                  <LinkInterno href="/assinar" className={BTN_ACAO}>
+                    Ver os planos
                   </LinkInterno>
                 )}
               </>
@@ -989,13 +996,14 @@ function ConfiguracoesPage() {
             !assinatura?.ativa &&
             plano !== null &&
             plano !== "beta" &&
+            plano !== "vitrine" &&
             plano !== "controle" &&
             plano !== "projete" && (
               <>
                 <p className="font-sans text-[15px] text-[var(--ink-soft)] mb-4">
                   {plano === "cancelada"
                     ? "Sua assinatura foi cancelada. Dá pra assinar de novo quando quiser."
-                    : "No plano Grátis agora. O Premium abre o Financeiro e os Clientes; o Pro acrescenta o Raio-x do mês e a projeção."}
+                    : "A conta está sem plano: o plano Grátis acabou em 30/11/2026. Os dados continuam guardados e voltam a abrir assim que um plano entra. O Vitrine começa em R$ 19,90 por mês, com 7 dias de garantia."}
                 </p>
                 <LinkInterno href="/assinar" className={BTN_ACAO}>
                   Ver planos
@@ -1041,7 +1049,7 @@ function ConfiguracoesPage() {
             )}
             {/* Modal em vez de confirmação inline (pedido da Sil, 05/10/2026): a
                 frase solta abaixo do botão passava despercebida, e quem cancela
-                precisa ler que a conta volta pro Grátis antes de confirmar. */}
+                precisa ler o que acontece com a conta antes de confirmar. */}
             <ConfirmarAcao
               open={confirmandoCancelamento}
               onOpenChange={(aberto) => {
@@ -1054,8 +1062,9 @@ function ConfiguracoesPage() {
                   {assinatura?.currentPeriodEnd
                     ? formatarData(assinatura.currentPeriodEnd)
                     : "o fim do período já pago"}
-                  . Depois, a conta volta pro plano Grátis: os dados continuam guardados, e as telas
-                  do plano pago deixam de abrir. Não tem nova cobrança.
+                  . Depois, a conta fica sem plano: os dados continuam guardados, e as telas deixam
+                  de abrir até uma nova assinatura. Não tem nova cobrança. Se a assinatura começou
+                  há 7 dias ou menos, ela termina agora e a Pólia devolve o valor pago.
                 </>
               }
               textoCancelar="Manter assinatura"

@@ -114,8 +114,9 @@ describe("/ajuda", () => {
       mainEntity: Array<{ name: string }>;
     };
     expect(dado["@type"]).toBe("FAQPage");
-    // 6 categorias × 3 perguntas, mais o arrependimento em 7 dias (06/10/2026).
-    expect(dado.mainEntity).toHaveLength(19);
+    // 6 categorias × 3 perguntas, mais a garantia de 7 dias (06/10/2026)
+    // e a conta sem plano (PAY-57, 30/11/2026).
+    expect(dado.mainEntity).toHaveLength(20);
     expect(dado.mainEntity[0].name).toBe("Por onde começar");
   });
 });

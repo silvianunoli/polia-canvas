@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { linkCanonico } from "@/lib/seo";
 import { lerFbclidDaQuery, lerUtmsDaQuery } from "@/lib/origemCampanha";
-import { BENEFICIOS_GRATIS, beneficiosNaOrdem, depoisDaVirada, tiersPagos } from "@/lib/planos";
+import { beneficiosNaOrdem, depoisDaVirada, tiersPagos } from "@/lib/planos";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Reveal } from "@/components/site/Reveal";
 import {
@@ -28,6 +28,7 @@ import {
   H2,
   HeaderCampanha,
   LinkCadastro,
+  microEntrada,
   ListaEditorial,
   NotaPesquisa,
   ParaQuem,
@@ -49,7 +50,8 @@ import { HeroComVideo } from "@/components/landing/VideoVsl";
 
 // Landing A de campanha (06/10/2026): Ângulo A, "o próximo orçamento". Copy em
 // COPY-LANDING-A-POLIA-ONE.md e layout em WIREFRAME-LANDINGS-POLIA-ONE.md, na raiz
-// do workspace. Tudo puxa pra Calculadora, que está no Grátis; a marca entra no
+// do workspace. Tudo puxa pra Calculadora, que está no Vitrine (o Grátis acabou
+// em 30/11/2026, PAY-57); a marca entra no
 // meio da página como o que segura o preço quando a cliente diz que tá caro.
 
 export const Route = createFileRoute("/landing-a")({
@@ -107,26 +109,26 @@ const oQueMuda: ItemLista[] = [
     icone: Calculator,
     titulo: "Produto ou serviço.",
     texto: "A Calculadora funciona pra peça pronta e pra serviço cobrado por hora.",
-    planos: ["Grátis"],
+    planos: ["Vitrine"],
   },
   {
     icone: Percent,
     titulo: "Desconto antes de ceder.",
     texto: "O preço com desconto e o lucro que fica nele, antes de responder a cliente.",
-    planos: ["Grátis"],
+    planos: ["Vitrine"],
   },
   {
     icone: Archive,
     titulo: "O preço guardado.",
     texto: "Cada produto com custo, preço, lucro e o histórico de preço.",
-    planos: ["Grátis até 5", "Premium sem limite"],
+    planos: ["Vitrine"],
   },
   {
     icone: PackageCheck,
     titulo: "Pedido acompanhado.",
     texto:
-      "Cada encomenda no quadro, da espera à entrega. Entregou, vira venda no Financeiro com um clique.",
-    planos: ["Grátis até 15", "Premium sem limite"],
+      "Cada encomenda no quadro, da espera à entrega. No Premium, o pedido entregue vira venda no Financeiro com um clique.",
+    planos: ["Vitrine"],
   },
   {
     icone: Ruler,
@@ -156,18 +158,20 @@ const praQuemNao = [
 ];
 
 // Preço e lista saem de tiersPagos() na hora de montar a tela, pra trocar
-// sozinhos na virada de preços (01/12/2026, src/lib/planos.ts).
+// sozinhos na virada de preços (src/lib/planos.ts).
 function montarPlanos(agora: number = Date.now()): PlanoLanding[] {
-  const { controle: premium, projete: pro } = tiersPagos(agora);
+  const { vitrine, controle: premium, projete: pro } = tiersPagos(agora);
   const virou = depoisDaVirada(agora);
   return [
     {
-      nome: "Grátis",
+      nome: "Vitrine",
       praQuem: "Pra ter o próximo orçamento com a conta feita.",
-      mensal: "R$ 0",
+      mensal: precoBR(vitrine.precoMensal),
+      anual: precoBR(vitrine.precoAnual),
+      base: vitrine.base,
       // A landing-a vende a Calculadora: ela abre o card e vem em destaque.
       itemForte: "calculadora",
-      itens: beneficiosNaOrdem(BENEFICIOS_GRATIS, ["calculadora", "catalogo"]),
+      itens: beneficiosNaOrdem(vitrine.beneficios, ["calculadora", "catalogo"]),
     },
     {
       nome: "Premium",
@@ -191,7 +195,10 @@ function montarPlanos(agora: number = Date.now()): PlanoLanding[] {
       mensal: precoBR(pro.precoMensal),
       anual: precoBR(pro.precoAnual),
       base: pro.base,
-      itens: beneficiosNaOrdem(pro.beneficios, virou ? ["marketplaces"] : ["encomenda", "projecao"]),
+      itens: beneficiosNaOrdem(
+        pro.beneficios,
+        virou ? ["marketplaces"] : ["encomenda", "projecao"],
+      ),
     },
   ];
 }
@@ -200,7 +207,7 @@ const perguntas = [
   {
     pergunta: "Preciso preencher alguma coisa antes de usar a Calculadora?",
     resposta:
-      "Não. A Calculadora funciona sozinha logo depois do cadastro. A Meta do mês entra quando fizer sentido ligar o preço ao que o mês precisa trazer.",
+      "Não. A Calculadora funciona sozinha assim que a conta abre. A Meta do mês entra no Premium, quando fizer sentido ligar o preço ao que o mês precisa trazer.",
   },
   {
     pergunta: "Isso não é só uma calculadora?",
@@ -214,7 +221,7 @@ const perguntas = [
   },
   {
     pergunta: "Serve pra serviço e pra encomenda?",
-    resposta: `Serve. Serviço é calculado por hora, no Grátis. Encomenda sob medida tem calculadora própria, no ${PLANO_DOS_NUMEROS}.`,
+    resposta: `Serve. Serviço é calculado por hora, já no Vitrine. Encomenda sob medida tem calculadora própria, no ${PLANO_DOS_NUMEROS}.`,
   },
   {
     pergunta: "Preciso entender de número?",
@@ -232,15 +239,16 @@ const perguntas = [
       "Não. O preço vem de conta: custo, taxas e o lucro que a marca precisa. A IA responde dúvidas do dia a dia no Assistente.",
   },
   {
-    // Termos, seção 8 (06/10/2026): só na contratação, não na renovação.
+    // Garantia de 7 dias (PAY-57, 30/11/2026): conta a partir da assinatura; o
+    // cancelamento nesse prazo devolve o valor sozinho (stripe-webhook).
     pergunta: "E se eu assinar e me arrepender?",
     resposta:
-      "Nos primeiros 7 dias depois de assinar, dá pra desistir sem explicar o motivo, e o valor volta inteiro. Vale pro mensal e pro anual. O pedido é feito pelo e-mail privacidade@usepolia.com.br, a partir do e-mail da conta.",
+      "Todo plano tem 7 dias de garantia, contados da assinatura. Cancelou nesse prazo, a Pólia devolve o valor inteiro, sem pedir o motivo. Vale pro mensal e pro anual, e o cancelamento é em Configurações, num clique.",
   },
   {
-    pergunta: "E se eu cancelar um plano pago?",
+    pergunta: "E se eu cancelar depois dos 7 dias?",
     resposta:
-      "O plano vale até o fim do período pago. Depois a conta volta pro Grátis, com tudo guardado.",
+      "O plano vale até o fim do período pago. Depois a conta fica parada até uma nova assinatura, com tudo guardado.",
   },
 ];
 
@@ -248,7 +256,7 @@ const perguntas = [
 
 function LandingA() {
   const planos = montarPlanos();
-  const { controle: premium, projete: pro } = tiersPagos();
+  const { vitrine, controle: premium, projete: pro } = tiersPagos();
   const searchStr = useLocation({ select: (l) => l.searchStr });
   const fbclid = lerFbclidDaQuery(searchStr);
   const busca: BuscaCadastro = {
@@ -272,7 +280,7 @@ function LandingA() {
           botaoRef={heroCta}
           rotulo="Pólia One · pra hora do orçamento"
           titulo="O orçamento chegou. A Pólia One faz a conta antes de você responder."
-          micro="A Calculadora está no plano Grátis. Sem cartão."
+          micro={`A Calculadora já vem no Vitrine. ${microEntrada()}`}
         />
 
         {/* A2 · A CENA */}
@@ -391,8 +399,8 @@ function LandingA() {
               </p>
               <p className="mt-4 text-[13px] text-[var(--muted)]">Números de exemplo.</p>
               <div className="mt-4">
-                <LinkCadastro busca={busca} contexto="por_dentro">
-                  Quero testar no meu produto
+                <LinkCadastro busca={busca} contexto="por_dentro" plano="vitrine">
+                  Quero fazer a conta do meu produto
                 </LinkCadastro>
               </div>
             </div>
@@ -495,17 +503,19 @@ function LandingA() {
         {/* A10 · PLANOS */}
         <Secao id="planos" secaoRef={zonaPlanos}>
           <Rotulo>Planos</Rotulo>
-          <h2 className={`mt-4 mb-8 ${H2}`}>A Calculadora já vem no Grátis.</h2>
+          <h2 className={`mt-4 mb-8 ${H2}`}>A Calculadora já vem no Vitrine.</h2>
           <PlanosLanding planos={planos} busca={busca} />
           <p className={`mt-8 ${CORPO}`}>
-            No anual, o ano custa 10 mensalidades: Premium {precoBR(premium.precoAnual)}, Pro{" "}
+            No anual, o ano custa 10 mensalidades, 2 meses de presente: Vitrine{" "}
+            {precoBR(vitrine.precoAnual)}, Premium {precoBR(premium.precoAnual)}, Pro{" "}
             {precoBR(pro.precoAnual)}.
           </p>
           <FraseAncora className="mt-6">
             Um desconto dado no chute pode custar mais do que um mês de assinatura.
           </FraseAncora>
           <p className={`mt-6 ${CORPO}`}>
-            Cancelar é um clique. A conta volta pro Grátis e o que você escreveu continua seu.
+            Cancelar é um clique. Nos 7 primeiros dias, a Pólia devolve o valor inteiro. Depois
+            disso, a conta fica parada até uma nova assinatura, e o que você escreveu continua seu.
           </p>
         </Secao>
 
@@ -527,9 +537,7 @@ function LandingA() {
                 </p>
                 <div className="mt-8">
                   <BotaoCadastro busca={busca} contexto="final" invertido />
-                  <p className="mt-3 text-[13px] text-[var(--ink)]">
-                    A Calculadora está no plano Grátis. Sem cartão.
-                  </p>
+                  <p className="mt-3 text-[13px] text-[var(--ink)]">{microEntrada()}</p>
                 </div>
               </div>
               <FotoLanding

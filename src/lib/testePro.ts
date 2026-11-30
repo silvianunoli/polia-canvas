@@ -1,6 +1,8 @@
 // Teste de 7 dias do Pro (GRW-66, 20/10/2026). A conta nova nasce com
 // profiles.plano = 'projete' e uma linha em `testes_pro`; o cron
-// encerrar_testes_pro() devolve pro Grátis quem não assinou até `fim`.
+// encerrar_testes_pro() devolve pra 'confere' quem não assinou até `fim`; desde
+// 30/11/2026 (PAY-57) isso é conta sem plano, travada até assinar. Conta nova
+// não ganha mais o teste: os que estão abertos terminam normal.
 // Aqui mora só a regra de tela (está em teste? quantos dias faltam? que texto?).
 
 export interface TestePro {
@@ -47,7 +49,7 @@ export function diasRestantes(t: TestePro | null, agora: number = Date.now()): n
   return Math.max(1, Math.ceil((Date.parse(t!.fim) - agora) / DIA_MS));
 }
 
-/** Voltou pro Grátis há menos de `dias` dias: a faixa ainda lembra o que fechou. */
+/** O teste acabou há menos de `dias` dias: a faixa ainda lembra o que fechou. */
 export function testeAcabouHaPouco(
   t: TestePro | null,
   agora: number = Date.now(),
@@ -77,7 +79,7 @@ export function textoFaixaTeste(
       ? `, já com os ${DIAS_BONUS_PASSOS} dias dos primeiros passos`
       : "";
     return {
-      texto: `${quando} do teste do Pro${bonus}. Depois a conta volta pro Grátis, e o que a marca guardou aqui continua guardado.`,
+      texto: `${quando} do teste do Pro${bonus}. Depois a conta fica sem plano até assinar, e o que a marca guardou aqui continua guardado.`,
       cta: "Quero assinar",
       urgente: dias <= 2,
     };
@@ -85,8 +87,8 @@ export function textoFaixaTeste(
   if (testeAcabouHaPouco(t, agora)) {
     return {
       texto:
-        "O teste do Pro terminou e a conta voltou pro Grátis. Raio-x, Projeção e Encomenda continuam guardados, só fechados.",
-      cta: "Quero o Pro de volta",
+        "O teste do Pro terminou e a conta ficou sem plano. O que a marca guardou continua aqui e volta a abrir com qualquer plano, a partir do Vitrine.",
+      cta: "Ver os planos",
       urgente: false,
     };
   }

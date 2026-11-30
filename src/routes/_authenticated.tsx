@@ -28,7 +28,7 @@ import { CsatPrompt } from "@/components/csat/CsatPrompt";
 import { AssistenteProvider } from "@/components/assistente/AssistenteContext";
 import { AssistenteFlutuante } from "@/components/assistente/AssistenteFlutuante";
 import { useCsatTrigger } from "@/hooks/useCsatTrigger";
-import { rotaLiberada, tierPagoDaRota } from "@/lib/planos";
+import { rotaLiberada, temPlanoAtivo, tierPagoDaRota } from "@/lib/planos";
 import { flagAtiva } from "@/lib/flags";
 import { DESTINO_SEM_ACESSO, rotaBloqueadaSemFlag } from "@/lib/ferramentasInternas";
 import { precisaCriarSenha } from "@/lib/senha";
@@ -103,6 +103,11 @@ export const Route = createFileRoute("/_authenticated")({
         // (antes ia pro /onboarding) vale como Grátis: o Painel abre, rota
         // paga manda pro /upgrade.
         if (!rotaLiberada(location.pathname, profile?.plano)) {
+          // Sem plano (fim do Grátis, PAY-57, 30/11/2026): a conta travada vai
+          // direto escolher um plano, com os dados guardados.
+          if (!temPlanoAtivo(profile?.plano)) {
+            throw redirect({ to: "/assinar", search: { travada: 1 } as never });
+          }
           // O plano a nomear na tela de upgrade é o que a ROTA exige, não um
           // fixo: /raiox, /projecao e /catalogo são do Pro. Com "controle"
           // fixo, a usuária do Grátis via "Recurso do plano Premium", assinava

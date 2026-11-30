@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { BotaoCadastro, CORPO, H2, Rotulo, Secao } from "@/components/landing/BlocosLanding";
+import {
+  BotaoCadastro,
+  CORPO,
+  H2,
+  microEntrada,
+  Rotulo,
+  Secao,
+} from "@/components/landing/BlocosLanding";
 import { MockCalculadoraHero, MockTresNumeros } from "@/components/landing/MocksLanding";
 import { MockPedidos } from "@/components/landing/MocksLanding";
 
@@ -203,14 +210,15 @@ type Chamada = {
   mock: ReactNode;
 };
 
-// Financeiro é Premium: a frase dele não diz "no Grátis".
+// Financeiro é Premium: a frase dele não diz "no plano Vitrine" (o de entrada desde
+// o fim do Grátis, PAY-57, 30/11/2026).
 const CHAMADAS: Record<string, Chamada> = {
   Precificação: {
     chave: "precificacao",
     rotulo: "Calculadora",
     titulo: "O preço desse texto, feito com o seu custo.",
     frase:
-      "A Calculadora da Pólia One pega custo, taxas e o lucro que a marca precisa e devolve o preço sugerido. Funciona no Grátis.",
+      "A Calculadora da Pólia One pega custo, taxas e o lucro que a marca precisa e devolve o preço sugerido. Já vem no plano Vitrine.",
     botao: "Quero calcular meu preço",
     mock: <MockCalculadoraHero />,
   },
@@ -229,7 +237,7 @@ const CHAMADAS: Record<string, Chamada> = {
     rotulo: "Pedidos",
     titulo: "Os pedidos da semana à vista.",
     frase:
-      "O quadro de Pedidos da Pólia One mostra o que entregar hoje, o que atrasou e quanto entra na semana. Funciona no Grátis.",
+      "O quadro de Pedidos da Pólia One mostra o que entregar hoje, o que atrasou e quanto entra na semana. Já vem no plano Vitrine.",
     botao: "Quero organizar os pedidos",
     mock: <MockPedidos />,
   },
@@ -240,7 +248,7 @@ const CHAMADAS: Record<string, Chamada> = {
     rotulo: "Calculadora",
     titulo: "O primeiro preço antes da primeira venda.",
     frase:
-      "A Calculadora da Pólia One faz a conta com o custo real e o seu tempo, e a ideia já nasce com o preço calculado. Funciona no Grátis.",
+      "A Calculadora da Pólia One faz a conta com o custo real e o seu tempo, e a ideia já nasce com o preço calculado. Já vem no plano Vitrine.",
     botao: "Quero calcular o primeiro preço",
     mock: <MockCalculadoraHero />,
   },
@@ -252,7 +260,7 @@ const CHAMADA_GERAL: Chamada = {
   titulo: "Da leitura pro seu próprio número.",
   frase:
     "A Pólia One pergunta da marca primeiro e depois faz a conta: custo, taxas e o lucro que a marca precisa viram um preço, e cada venda mostra quanto falta pro mês fechar.",
-  botao: "Quero começar grátis",
+  botao: "Quero começar pelo Vitrine",
   mock: <MockCalculadoraHero />,
 };
 
@@ -288,7 +296,7 @@ export function ChamadaBlog({ categoria }: { categoria?: string | null }) {
               Ver os planos
             </Link>
           </div>
-          <p className="mt-3 text-[13px] text-[var(--ink)]">Sem cartão no Grátis.</p>
+          <p className="mt-3 text-[13px] text-[var(--ink)]">{microEntrada()}</p>
         </div>
         <div>
           {c.mock}

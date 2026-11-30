@@ -6,11 +6,11 @@ import { toastErro } from "@/lib/toast";
 import { track } from "@/lib/analytics";
 import { linkCanonico } from "@/lib/seo";
 import {
-  BENEFICIOS_GRATIS,
   beneficiosNaOrdem,
   tiersPagos,
   type InfoTierPago,
   type TierPago,
+  DIAS_GARANTIA,
 } from "@/lib/planos";
 import { iniciarCompraPublica } from "@/lib/compra-publica.functions";
 import { campoDeBusca, lerOrigemCampanha, temOrigemCampanha } from "@/lib/origemCampanha";
@@ -27,7 +27,8 @@ type Ciclo = "mensal" | "anual";
 
 // Na URL o plano usa o nome visível (premium/pro). controle/projete são só as
 // chaves internas e não devem aparecer pra quem navega.
-const PLANO_DA_URL: Record<"premium" | "pro", TierPago> = {
+const PLANO_DA_URL: Record<"vitrine" | "premium" | "pro", TierPago> = {
+  vitrine: "vitrine",
   premium: "controle",
   pro: "projete",
 };
@@ -37,7 +38,7 @@ const PLANO_DA_URL: Record<"premium" | "pro", TierPago> = {
 // Stripe. Mesmo esquema tolerante do /auth/cadastro: nada aqui derruba a rota,
 // e a allowlist de verdade é lerOrigemCampanha (repetida no servidor).
 const searchSchema = z.object({
-  plano: z.enum(["premium", "pro"]).optional().catch(undefined),
+  plano: z.enum(["vitrine", "premium", "pro"]).optional().catch(undefined),
   // A landing tem toggle Mensal/Anual: o link chega com ?ciclo= e a tela já
   // abre no ciclo pedido. O cancel_url do Stripe também devolve com ele.
   ciclo: z.enum(["mensal", "anual"]).optional().catch(undefined),
@@ -65,13 +66,13 @@ export const Route = createFileRoute("/planos")({
       {
         name: "description",
         content:
-          "Grátis, Premium ou Pro. Escolha o plano, pague e receba por e-mail o link para entrar na Pólia. Cancele quando quiser.",
+          "Vitrine, Premium ou Pro. Escolha o plano, pague e receba por e-mail o link para entrar na Pólia. 7 dias de garantia em todo plano.",
       },
       { property: "og:title", content: "Planos · Pólia" },
       {
         property: "og:description",
         content:
-          "Grátis, Premium ou Pro. Escolha o plano, pague e receba por e-mail o link para entrar na Pólia.",
+          "Vitrine, Premium ou Pro. Escolha o plano, pague e receba por e-mail o link para entrar na Pólia.",
       },
     ],
     links: [linkCanonico("/planos")],
@@ -220,7 +221,8 @@ function PlanosPage() {
               </h1>
               <p className="mt-5 max-w-[56ch] text-[clamp(1.06rem,1.35vw,1.2rem)] leading-[1.6] text-[var(--ink-soft)]">
                 Pagou, a conta abre. A Pólia manda por e-mail o link para criar a senha e entrar.
-                Cancelar é um clique, e o que a marca guardou continua seu.
+                Todo plano tem {DIAS_GARANTIA} dias de garantia: cancelou nesse prazo, a Pólia
+                devolve o valor inteiro.
               </p>
             </Reveal>
 
@@ -253,34 +255,7 @@ function PlanosPage() {
             </div>
 
             <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-              {/* GRÁTIS: conta sem cobrança, vai direto pro cadastro */}
-              <div className="flex flex-col rounded-2xl border border-[var(--line)] bg-white p-6">
-                <span aria-hidden="true" className="mb-2 inline-block h-[22px]" />
-                <p className="text-[13px] font-semibold uppercase tracking-[1px] text-[var(--ink-soft)]">
-                  Grátis
-                </p>
-                <p className="mt-1 font-cabinet text-[32px] leading-none">R$ 0</p>
-                <p className="mt-1 text-[13px] text-[var(--muted)]">sem cobrança</p>
-                <ul className="mt-4 space-y-2">
-                  {BENEFICIOS_GRATIS.map((b) => (
-                    <li key={b.id} className="text-[14px] leading-snug text-[var(--ink-soft)]">
-                      {b.texto}
-                      <SeloDoBeneficio beneficio={b} />
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-auto pt-6">
-                  <Link
-                    to="/auth/cadastro"
-                    data-track="cadastro_cta_clicado"
-                    data-track-props='{"contexto":"planos_gratis"}'
-                    className={`${BTN_CONTORNO} w-full`}
-                  >
-                    Criar conta grátis
-                  </Link>
-                </div>
-              </div>
-
+              {/* O Grátis saiu em 30/11/2026 (PAY-57): três planos pagos, com garantia. */}
               {(Object.entries(tiers) as [TierPago, InfoTierPago][]).map(([id, t]) => {
                 const ativo = escolhido === id;
                 return (

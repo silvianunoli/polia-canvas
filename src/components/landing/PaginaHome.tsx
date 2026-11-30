@@ -11,6 +11,8 @@ import {
   FotoLanding,
   FraseAncora,
   H2,
+  LINHA_GARANTIA,
+  microEntrada,
   PlanosLanding,
   Rotulo,
   Secao,
@@ -69,24 +71,26 @@ const canaisHoje = ["WhatsApp", "Instagram", "Vitrine online", "Pedido feito pes
 /** Em breve no Pro (VND-05, VND-17, VND-30). */
 const canaisEmBreve = ["TikTok Shop", "Mercado Livre", "Shopee"];
 
-type Recurso = { titulo: string; texto: string; gratis?: boolean; mock: ReactNode };
+type Recurso = { titulo: string; texto: string; noVitrine?: boolean; mock: ReactNode };
 
 /**
  * Um bloco por módulo. Quem chega pela primeira vez não conhece os planos, então o
- * bloco só diz quando o módulo já vem no grátis (src/lib/planos.ts).
+ * bloco só diz quando o módulo já vem no plano de entrada, o Vitrine (src/lib/planos.ts).
+ * Era "Já vem no grátis" até o fim do Grátis (PAY-57, 30/11/2026).
  */
 const recursos: Recurso[] = [
   {
     titulo: "Pedidos",
     texto:
       "Cada pedido num cartão, com o nome da cliente e o dia da entrega. Do WhatsApp, do Instagram ou feito pessoalmente. Nada de rolar conversa às 23h.",
-    gratis: true,
+    noVitrine: true,
     mock: <MockQuadroPedidos />,
   },
   {
     titulo: "Vitrine online",
     texto:
       "A vitrine da marca num link, pronto pra bio do Instagram. A cliente escolhe, o pedido entra no seu quadro e segue pelo seu WhatsApp.",
+    noVitrine: true,
     mock: <MockVitrine />,
   },
   {
@@ -105,7 +109,7 @@ const recursos: Recurso[] = [
     titulo: "Calculadora de preço",
     texto:
       "Chega de mudar o valor três vezes antes de mandar. O custo, a taxa da maquininha e o lucro que a marca precisa viram o preço, e o desconto pode ser testado antes de ser dado.",
-    gratis: true,
+    noVitrine: true,
     mock: <MockCalculadoraHero />,
   },
   {
@@ -177,12 +181,15 @@ const praVoceQue = [
   "Vende bem, trabalha muito e no fim do mês se pergunta pra onde foi o dinheiro.",
 ];
 
-const riscoZero = [
-  "Começa grátis, sem cartão.",
-  "Nos 7 primeiros dias, todas as funções vêm liberadas pra você testar.",
-  "Cancelou? Você volta pro plano grátis, e nada do que anotou se perde.",
-  "Assinou e se arrependeu? Em 7 dias o dinheiro volta inteiro, sem explicar nada.",
-];
+/** Fim do Grátis (PAY-57, 30/11/2026): o risco zero agora é a garantia de 7 dias. */
+function riscoZero(precoVitrine: string): string[] {
+  return [
+    `Começa pelo Vitrine, a ${precoVitrine} por mês.`,
+    "Todo plano tem 7 dias de garantia, no mensal e no anual.",
+    "Assinou e se arrependeu? Cancelou em até 7 dias, a Pólia devolve o valor inteiro, sem pedir o motivo.",
+    "Depois disso, cancelar segue sendo um clique, e nada do que você anotou se perde.",
+  ];
+}
 
 /* ───────────────────────────── peças ───────────────────────────── */
 
@@ -336,7 +343,7 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
   const zonaFinal = useRef<HTMLDivElement>(null);
   const zonaRodape = useRef<HTMLDivElement>(null);
   const planos = montarPlanos();
-  const { controle: premium, projete: pro } = tiersPagos();
+  const { vitrine, controle: premium, projete: pro } = tiersPagos();
 
   return (
     <>
@@ -364,9 +371,7 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
             <BotaoCadastro busca={busca} contexto="hero" botaoRef={heroCta}>
               Quero organizar a minha marca
             </BotaoCadastro>
-            <p className="mt-3 text-[13px] text-[var(--muted)]">
-              Grátis pra começar, sem cartão. E os 7 primeiros dias com tudo liberado.
-            </p>
+            <p className="mt-3 text-[13px] text-[var(--muted)]">{microEntrada()}</p>
           </div>
           <div className="relative mx-auto mt-12 max-w-[520px]">
             <MockQuadroPedidos />
@@ -448,7 +453,7 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
                 {[
                   "Funciona no celular, no intervalo entre um pedido e outro.",
                   "Feita pra quem não entende de números.",
-                  "Você pode testar gratuitamente.",
+                  LINHA_GARANTIA,
                 ].map((l) => (
                   <li key={l} className="flex items-start gap-3 text-[17px] text-[var(--ink)]">
                     <Check
@@ -541,9 +546,9 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
                   <div className={i % 2 === 1 ? "md:order-2" : ""}>
                     <h3 className="flex flex-wrap items-center gap-3 text-[clamp(22px,2.2vw,28px)] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--ink)]">
                       {r.titulo}
-                      {r.gratis && (
+                      {r.noVitrine && (
                         <span className="font-accent rounded-full bg-[var(--secondary-light)] px-3 py-1 text-[11px] font-bold uppercase leading-none tracking-[0.06em] text-[var(--ink)]">
-                          Já vem no grátis
+                          Já vem no plano Vitrine
                         </span>
                       )}
                     </h3>
@@ -570,9 +575,7 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
               <BotaoCadastro busca={busca} contexto="por-dentro">
                 Quero organizar a minha marca
               </BotaoCadastro>
-              <p className="mt-3 text-[13px] text-[var(--muted)]">
-                Grátis pra começar, sem cartão.
-              </p>
+              <p className="mt-3 text-[13px] text-[var(--muted)]">{microEntrada()}</p>
             </div>
           </div>
         </Secao>
@@ -600,7 +603,7 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
           <p className={`mx-auto mt-10 text-center ${CORPO}`}>
             Cada app cobra a sua mensalidade e nenhum conversa com o outro.{" "}
             <b className="font-semibold text-[var(--ink)]">
-              Na Pólia One fica tudo junto, e dá pra começar sem pagar nada.
+              Na Pólia One fica tudo junto, a partir de {precoBR(vitrine.precoMensal)} por mês.
             </b>
           </p>
         </Secao>
@@ -661,7 +664,7 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
               Experimenta. Se não for pra você, tudo bem.
             </h2>
             <ul className="mx-auto mt-8 flex max-w-[520px] list-none flex-col gap-3 text-left">
-              {riscoZero.map((l) => (
+              {riscoZero(precoBR(vitrine.precoMensal)).map((l) => (
                 <li
                   key={l}
                   className="flex items-start gap-3 text-[17px] leading-[1.5] text-[var(--bg)]"
@@ -682,11 +685,12 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
         <Secao fundo="surface" id="planos" secaoRef={zonaPlanos} className="scroll-mt-[88px]">
           <Rotulo>Planos</Rotulo>
           <h2 className={`mt-4 mb-8 ${H2}`}>
-            Comece grátis. Mude de plano quando a marca pedir mais.
+            Comece pelo Vitrine. Mude de plano quando a marca pedir mais.
           </h2>
           <PlanosLanding planos={planos} busca={busca} />
           <p className={`mt-8 ${CORPO}`}>
-            No anual, o ano custa 10 mensalidades: Premium {precoBR(premium.precoAnual)}, Pro{" "}
+            No anual, o ano custa 10 mensalidades, 2 meses de presente: Vitrine{" "}
+            {precoBR(vitrine.precoAnual)}, Premium {precoBR(premium.precoAnual)}, Pro{" "}
             {precoBR(pro.precoAnual)}.
           </p>
           <FraseAncora className="mt-6">
@@ -713,8 +717,8 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
                   Agora, o seu negócio merece uma organização à altura do seu talento.
                 </p>
                 <p className="mt-4 text-[18px] leading-[1.6] text-[var(--ink)]">
-                  Vem botar ordem na casa hoje mesmo. São 7 dias totalmente grátis com tudo
-                  liberado. E o melhor: você nem precisa cadastrar o cartão de crédito pra começar.
+                  Vem botar ordem na casa hoje mesmo. Começa pelo Vitrine, e se em 7 dias não for
+                  pra você, a Pólia devolve o valor inteiro.
                 </p>
                 <div className="mt-8">
                   <BotaoCadastro busca={busca} contexto="final" invertido>

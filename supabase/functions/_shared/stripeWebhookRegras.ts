@@ -80,7 +80,29 @@ export function cancelamentoEncerraAcesso(
   planoDoPerfil: string | null | undefined,
   assinaturaFoiPaga: boolean,
 ): boolean {
-  return (planoDoPerfil === "controle" || planoDoPerfil === "projete") && assinaturaFoiPaga;
+  return ehPlanoPago(planoDoPerfil) && assinaturaFoiPaga;
+}
+
+/** Plano pago no perfil (o Vitrine entrou em 30/11/2026, PAY-57). */
+export function ehPlanoPago(plano: string | null | undefined): boolean {
+  return plano === "vitrine" || plano === "controle" || plano === "projete";
+}
+
+/** Dias da garantia de todo plano (PAY-57). Igual a DIAS_GARANTIA em src/lib/planos.ts. */
+export const DIAS_GARANTIA = 7;
+
+/**
+ * Garantia de 7 dias (PAY-57, decisão da Sil em 30/11/2026): quem cancela em
+ * até 7 dias do início da assinatura recebe o valor de volta e a assinatura
+ * termina na hora. Conta pelo start_date da assinatura (segundos), então a
+ * renovação do ano seguinte e a troca de plano no portal não reabrem o prazo.
+ */
+export function dentroDaGarantia(
+  inicioSegundos: number | null | undefined,
+  agoraMs: number = Date.now(),
+): boolean {
+  if (!inicioSegundos) return false;
+  return agoraMs - inicioSegundos * 1000 <= DIAS_GARANTIA * 24 * 60 * 60 * 1000;
 }
 
 // Origem de campanha (landing + UTMs) que o checkout público grava nos

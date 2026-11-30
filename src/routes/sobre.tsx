@@ -7,6 +7,7 @@ import { Reveal } from "@/components/site/Reveal";
 import { DadosEmpresa, LinhaDoTempo, type ItemLinhaDoTempo } from "@/components/site/SobreBlocos";
 import {
   BotaoCadastro,
+  microEntrada,
   CORPO,
   FotoLanding,
   FraseAncora,
@@ -407,8 +408,8 @@ function SobrePage() {
               O método que faltou pra mim agora tem nome.
             </h2>
             <p className={`mt-6 ${CORPO}`}>
-              A Pólia One começa pela marca, faz a conta do preço e mostra o mês. O Grátis abre a
-              Calculadora e o quadro de Pedidos.
+              A Pólia One começa pela marca, faz a conta do preço e mostra o mês. O plano Vitrine
+              abre a Calculadora, o quadro de Pedidos e a Vitrine online.
             </p>
             <div className="mt-8 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
               <div>
@@ -426,7 +427,7 @@ function SobrePage() {
                 Ver os planos
               </Link>
             </div>
-            <p className="mt-3 text-[13px] text-[var(--muted)]">Sem cartão no Grátis.</p>
+            <p className="mt-3 text-[13px] text-[var(--muted)]">{microEntrada()}</p>
           </Reveal>
         </Secao>
       </main>

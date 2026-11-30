@@ -12,10 +12,12 @@ export const GANHO_POR_ROTA: Record<string, string> = {
   // Botão "Resumo pro contador" do Financeiro: a tela já abre no Premium, o
   // que é do Pro é o resumo (08/10/2026).
   "/financeiro/resumo": "O {plano} monta o resumo do mês pro contador, em PDF e CSV.",
-  "/produtos":
-    "O Premium solta o limite: cada produto com o custo, o preço e quanto a marca lucra.",
-  "/calculadora":
-    "O {plano} abre o modo Encomenda: o preço de um pedido sob medida, material por material.",
+  // Produtos, Calculadora, Pedidos e Vitrine online abrem a partir do Vitrine
+  // (PAY-57, 30/11/2026). A Encomenda da Calculadora segue no Premium.
+  "/produtos": "O {plano} abre os Produtos sem limite, com foto, variação, custo e preço.",
+  "/calculadora": "O {plano} abre a Calculadora de preço pra produto e serviço.",
+  "/catalogo":
+    "O {plano} abre a Vitrine online: a cliente escolhe a peça e o pedido entra no quadro.",
   // Nome do plano pelo {plano}, nunca fixo: fixar o Premium aqui já vendeu por
   // R$ 29,90 uma tela que só abria no Pro e contradizia o selo logo acima.
   "/raiox": "O {plano} lê o seu mês e devolve onde o dinheiro está vazando.",
@@ -27,25 +29,19 @@ export const GANHO_POR_ROTA: Record<string, string> = {
   "/clientes": "O Premium mostra cada cliente com o status do pedido, da espera à entrega.",
   "/vendas":
     "O Premium registra cada venda, baixa o estoque sozinho e mostra quais produtos mais vendem e mais lucram.",
-  // Telas com cota no Grátis: a tela abre, o que o Premium muda é o limite.
-  "/pedidos": "O Premium tira o limite dos Pedidos: abertos sem teto.",
+  "/pedidos": "O {plano} abre o quadro de Pedidos sem limite, do combinado à entrega.",
+  "/metas": "O Premium abre as Metas: até 3 ativas por vez, com o quanto falta.",
   // Planner e Caderno: só a conta interna desde 28/10/2026 (ficam pra ela).
   "/caderno": "O Premium tira o limite do Caderno: notas sem teto.",
   "/planner": "O Premium tira o limite do Planner: quadros sem teto.",
-  "/aimer": "O Premium aumenta o teto diário do Assistente.",
+  "/aimer": "O Premium abre o Assistente pra tirar dúvida, com teto diário.",
 };
 
 // Telas que abrem no Grátis com limite. Sem frase própria, o fallback não
 // pode dizer "essa tela abre": ela já está aberta, o que muda é o limite
 // ("aumenta", não "tira": a IA do Planejamento tem teto até no Pro).
-export const ROTAS_COM_COTA = [
-  "/pedidos",
-  "/caderno",
-  "/planner",
-  "/produtos",
-  "/planejamento",
-  "/aimer",
-];
+// Desde o fim do Grátis (PAY-57) só sobram as ferramentas internas e o teto da IA.
+export const ROTAS_COM_COTA = ["/caderno", "/planner", "/planejamento"];
 
 /** O ganho concreto pra tela de onde ela veio, no nome do plano que a tela pede. */
 export function fraseDoGanho(rota: string | undefined, tituloDoPlano: string): string {

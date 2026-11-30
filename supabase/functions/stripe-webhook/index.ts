@@ -9,7 +9,9 @@ import {
   cancelamentoEncerraAcesso,
   cancelamentoFoiAgendadoNesteEvento,
   compraSemValor,
+  dentroDaGarantia,
   ehCortesia,
+  ehPlanoPago,
   fimDaCortesia,
   formatarDataBR,
   mascararEmail,
@@ -73,7 +75,12 @@ if (PRICE_PROJETE_MENSAL) PRICE_TO_PLANO[PRICE_PROJETE_MENSAL] = "projete";
 if (PRICE_PROJETE_ANUAL) PRICE_TO_PLANO[PRICE_PROJETE_ANUAL] = "projete";
 // Prices da virada de 01/12/2026 (Premium R$ 39,90/R$ 399, Pro R$ 79,90/R$ 799).
 // Os de cima seguem no mapa: as assinaturas de fundadora continuam neles.
+// PAY-57 (30/11/2026): plano Vitrine (R$ 19,90/R$ 199) e Pro a R$ 69,90/R$ 699.
 for (const [nome, plano] of [
+  ["STRIPE_PRICE_ID_VITRINE_MENSAL", "vitrine"],
+  ["STRIPE_PRICE_ID_VITRINE_ANUAL", "vitrine"],
+  ["STRIPE_PRICE_ID_PROJETE_MENSAL_6990", "projete"],
+  ["STRIPE_PRICE_ID_PROJETE_ANUAL_6990", "projete"],
   ["STRIPE_PRICE_ID_CONTROLE_MENSAL_DEZ2026", "controle"],
   ["STRIPE_PRICE_ID_CONTROLE_ANUAL_DEZ2026", "controle"],
   ["STRIPE_PRICE_ID_PROJETE_MENSAL_DEZ2026", "projete"],
@@ -244,7 +251,7 @@ async function marcarPlanoCancelado(userId: string) {
     .from("profiles")
     .update({ plano: "cancelada" })
     .eq("id", userId)
-    .in("plano", ["controle", "projete"]);
+    .in("plano", ["vitrine", "controle", "projete"]);
 }
 
 // A assinatura chegou a ser paga alguma vez? Fatura "paid" inclui a de valor
@@ -265,7 +272,10 @@ const msgErro = (err: unknown) => (err instanceof Error ? err.message : String(e
 // reentrega e pra eventos simultâneos da mesma assinatura: pula pagamento que
 // já tem estorno e usa chave de idempotência por pagamento. Devolve um resumo
 // pro alerta. Pode jogar: quem chama trata.
-async function estornarUltimaFatura(subscription: Stripe.Subscription): Promise<string> {
+async function estornarUltimaFatura(
+  subscription: Stripe.Subscription,
+  motivo: "compra_duplicada" | "garantia_7_dias" = "compra_duplicada",
+): Promise<string> {
   const invoiceId =
     typeof subscription.latest_invoice === "string"
       ? subscription.latest_invoice
@@ -296,10 +306,15 @@ async function estornarUltimaFatura(subscription: Stripe.Subscription): Promise<
     const estorno = await stripe.refunds.create(
       {
         ...alvo,
-        reason: "duplicate",
-        metadata: { motivo: "compra_duplicada", assinatura: subscription.id },
+        reason: motivo === "compra_duplicada" ? "duplicate" : "requested_by_customer",
+        metadata: { motivo, assinatura: subscription.id },
       },
-      { idempotencyKey: `polia-estorno-duplicada-${paymentIntent ?? charge}` },
+      {
+        idempotencyKey:
+          motivo === "compra_duplicada"
+            ? `polia-estorno-duplicada-${paymentIntent ?? charge}`
+            : `polia-estorno-garantia-${paymentIntent ?? charge}`,
+      },
     );
     feitos.push(`${estorno.id} (${estorno.status}, ${estorno.amount / 100} ${estorno.currency})`);
   }
@@ -696,7 +711,7 @@ async function enviarEmailCancelamentoAgendado(email: string, dataFimAcesso: str
     ? `O cancelamento está confirmado. O acesso à Pólia One continua até ${dataFimAcesso}.`
     : "O cancelamento está confirmado. O acesso à Pólia One continua até o fim do período já pago.";
   const paragrafo2 =
-    "Até lá, nada muda. Depois, a conta volta pro plano Grátis e os dados continuam guardados.";
+    "Até lá, nada muda. Depois, a conta fica parada até uma nova assinatura, e os dados continuam guardados.";
   return await enviarViaResend(
     "Cancelamento confirmado",
     `${paragrafo1}\n\n${paragrafo2}\n\n${SITE_URL}/configuracoes\n\nAlguma dúvida? Fale com a Pólia: ${SITE_URL}/ajuda`,
@@ -715,7 +730,8 @@ async function enviarEmailCancelamentoAgendado(email: string, dataFimAcesso: str
 // Texto curto do fim de verdade (customer.subscription.deleted). O aviso com a
 // data já saiu quando ela pediu o cancelamento; este só fecha o ciclo.
 async function enviarEmailAssinaturaTerminou(email: string) {
-  const paragrafo1 = "A assinatura da Pólia One terminou, e a conta voltou pro plano Grátis.";
+  const paragrafo1 =
+    "A assinatura da Pólia One terminou, e a conta ficou parada até uma nova assinatura.";
   const paragrafo2 = "Os produtos, os pedidos e os dados continuam guardados, caso queira voltar.";
   return await enviarViaResend(
     "Sua assinatura terminou",
@@ -729,6 +745,28 @@ async function enviarEmailAssinaturaTerminou(email: string) {
     }),
     email,
     "e-mail de assinatura encerrada",
+  );
+}
+
+// Garantia de 7 dias (PAY-57): cancelou dentro do prazo, a assinatura terminou na
+// hora e o valor foi estornado. Substitui o "terminou" nesse caso.
+async function enviarEmailGarantia(email: string) {
+  const paragrafo1 =
+    "O cancelamento entrou nos 7 dias de garantia. A assinatura terminou e a Pólia devolveu o valor pago.";
+  const paragrafo2 =
+    "O estorno aparece na fatura do cartão em até duas faturas, conforme o banco. Os produtos, os pedidos e os dados continuam guardados, caso queira voltar.";
+  return await enviarViaResend(
+    "Cancelamento com reembolso",
+    `${paragrafo1}\n\n${paragrafo2}\n\n${SITE_URL}/planos\n\nAlguma dúvida? Fale com a Pólia: ${SITE_URL}/ajuda`,
+    emailPolia({
+      preheader: paragrafo1,
+      headline: "Cancelamento com reembolso",
+      paragrafos: [paragrafo1, paragrafo2],
+      ctaLabel: "Ver os planos",
+      ctaUrl: `${SITE_URL}/planos`,
+    }),
+    email,
+    "e-mail de cancelamento na garantia",
   );
 }
 
@@ -1364,11 +1402,18 @@ Deno.serve(async (req) => {
           )
         ) {
           const userId = resultado.userId;
-          const dataFim = fimDoAcesso(atual);
-          posRegistro.push(async () => {
-            const email = await buscarEmailPorUserId(userId);
-            if (email) await enviarEmailCancelamentoAgendado(email, dataFim);
-          });
+          if (dentroDaGarantia(atual.start_date)) {
+            // Garantia de 7 dias (PAY-57): pediu pra cancelar dentro do prazo,
+            // termina agora. O customer.subscription.deleted que vem em seguida
+            // estorna a fatura e manda o e-mail do reembolso.
+            await stripe.subscriptions.cancel(atual.id);
+          } else {
+            const dataFim = fimDoAcesso(atual);
+            posRegistro.push(async () => {
+              const email = await buscarEmailPorUserId(userId);
+              if (email) await enviarEmailCancelamentoAgendado(email, dataFim);
+            });
+          }
         }
         break;
       }
@@ -1399,10 +1444,33 @@ Deno.serve(async (req) => {
           const plano = (perfil as { plano?: string } | null)?.plano ?? "";
           // Só consulta as faturas quando o plano é pago (é a única leitura
           // extra ao Stripe e quase todo deleted é de tentativa abandonada).
-          const pago =
-            (plano === "controle" || plano === "projete") &&
-            (await assinaturaFoiPaga(subscription.id));
+          const pago = ehPlanoPago(plano) && (await assinaturaFoiPaga(subscription.id));
           tinhaAcesso = cancelamentoEncerraAcesso(plano, pago);
+        }
+        // Garantia de 7 dias (PAY-57): terminou dentro do prazo (pedido pelo
+        // portal, que o webhook cancela na hora, ou cancelamento imediato):
+        // estorna a fatura paga. Cortesia não pagou nada. Falha vira alerta pra
+        // resolver à mão e não segura o resto do evento.
+        let reembolsou = false;
+        if (
+          userId &&
+          tinhaAcesso &&
+          !ehCortesia(subscription.metadata) &&
+          dentroDaGarantia(subscription.start_date)
+        ) {
+          try {
+            const resumo = await estornarUltimaFatura(subscription, "garantia_7_dias");
+            reembolsou = true;
+            void dispararAlerta("garantia_reembolso", "Reembolso da garantia de 7 dias", {
+              assinatura: subscription.id,
+              resumo,
+            });
+          } catch (err) {
+            void dispararAlerta("garantia_reembolso_erro", "Reembolso da garantia falhou", {
+              assinatura: subscription.id,
+              erro: msgErro(err),
+            });
+          }
         }
         if (userId && tinhaAcesso) {
           await supabaseAdmin.from("profiles").update({ plano: "cancelada" }).eq("id", userId);
@@ -1416,7 +1484,9 @@ Deno.serve(async (req) => {
           // curto de "terminou", depois do registro do evento.
           posRegistro.push(async () => {
             const email = await buscarEmailPorUserId(userId);
-            if (email) await enviarEmailAssinaturaTerminou(email);
+            if (!email) return;
+            if (reembolsou) await enviarEmailGarantia(email);
+            else await enviarEmailAssinaturaTerminou(email);
           });
         }
         break;

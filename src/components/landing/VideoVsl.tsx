@@ -4,6 +4,7 @@ import { track } from "@/lib/analytics";
 import {
   BotaoCadastro,
   CORPO,
+  microEntrada,
   Rotulo,
   Secao,
   type BuscaCadastro,
@@ -16,7 +17,8 @@ import {
  * Fonte, roteiro e render: polia-one-vsl/ na raiz do workspace. Trocar o vídeo =
  * subir com o mesmo nome, a URL não muda.
  *
- * Duas versões: "gratis" termina pedindo "Quero começar grátis" (landing-a/b) e
+ * Duas versões: "gratis" (o nome do arquivo ficou) termina pedindo o botão de entrada
+ * das landing-a/b, que desde o fim do Grátis (PAY-57) é "Quero começar pelo Vitrine", e
  * "premium" termina pedindo "Quero o Premium" (premium-a/b). A narração acaba com
  * "toca no botão aqui embaixo", então o botão certo fica sempre colado no vídeo.
  */
@@ -149,7 +151,7 @@ export function HeroComVideo({
   rotulo,
   titulo,
   subtitulo,
-  micro = "Sem cartão no Grátis.",
+  micro,
   botaoRef,
 }: {
   busca: BuscaCadastro;
@@ -172,7 +174,7 @@ export function HeroComVideo({
       <PlayerVsl busca={busca} className="mx-auto mt-10 max-w-[1040px]" />
       <div className="mt-8 flex flex-col items-center text-center">
         <BotaoCadastro busca={busca} contexto="hero" botaoRef={botaoRef} />
-        <p className="mt-3 text-[13px] text-[var(--muted)]">{micro}</p>
+        <p className="mt-3 text-[13px] text-[var(--muted)]">{micro ?? microEntrada()}</p>
       </div>
     </Secao>
   );

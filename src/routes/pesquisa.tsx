@@ -438,17 +438,17 @@ function TelaContato({
         </h2>
         <p className="mt-3 text-[16px] leading-[1.55] text-[var(--ink-soft)]">
           Deixa nome e e-mail aqui embaixo pra receber o que sai de novo na Pólia, sem spam. Quem
-          quiser entrar agora tem o plano Grátis, sem cartão.
+          quiser entrar agora começa pelo plano Vitrine, com 7 dias de garantia.
         </p>
         <div className="mt-4">
           <Link
-            to="/auth/cadastro"
+            to="/planos"
             search={{ origem: "pesquisa" }}
-            data-track="cadastro_cta_clicado"
+            data-track="plano_cta_clicado"
             data-track-props='{"contexto":"pesquisa_contato"}'
             className={`inline-flex min-h-[44px] items-center text-[16px] font-semibold text-[var(--secondary-text)] underline decoration-1 underline-offset-4 hover:decoration-2 ${FOCO_SUAVE}`}
           >
-            Quero começar grátis
+            Ver os planos
           </Link>
         </div>
 
@@ -586,7 +586,7 @@ function TelaFim() {
         </h2>
         <p className="mt-3 text-[16px] leading-[1.55] text-[var(--ink-soft)]">
           Cada resposta orienta o que a Pólia constrói a seguir pra quem toca a própria marca. A
-          Pólia One já está aberta, com plano Grátis.
+          Pólia One já está aberta, a partir do plano Vitrine.
         </p>
         <LinkPlanos />
       </div>
@@ -732,7 +732,8 @@ function PesquisaPage() {
               A pesquisa está fechada por enquanto.
             </h1>
             <p className="mt-3 text-[16px] leading-[1.55] text-[var(--ink-soft)]">
-              Obrigada pelo interesse. Enquanto isso, a Pólia One já está aberta, com plano Grátis.
+              Obrigada pelo interesse. Enquanto isso, a Pólia One já está aberta, a partir do plano
+              Vitrine.
             </p>
             <LinkPlanos />
           </div>
@@ -752,7 +753,8 @@ function PesquisaPage() {
               A resposta já entrou. Obrigada de novo.
             </h1>
             <p className="mt-3 text-[16px] leading-[1.55] text-[var(--ink-soft)]">
-              Não precisa responder outra vez. A Pólia One já está aberta, com plano Grátis.
+              Não precisa responder outra vez. A Pólia One já está aberta, a partir do plano
+              Vitrine.
             </p>
             <LinkPlanos />
           </div>

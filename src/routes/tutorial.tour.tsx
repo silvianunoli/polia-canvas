@@ -1,7 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
-import { BotaoCadastro, CORPO, Rotulo, Secao } from "@/components/landing/BlocosLanding";
+import {
+  BotaoCadastro,
+  CORPO,
+  microEntrada,
+  Rotulo,
+  Secao,
+} from "@/components/landing/BlocosLanding";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { PlayerTutorial } from "@/components/tutorial/PlayerTutorial";
@@ -67,7 +73,7 @@ function TourPublicoPage() {
               Ver os planos
             </Link>
           </div>
-          <p className="mt-3 text-[13px] text-[var(--muted)]">Sem cartão no Grátis.</p>
+          <p className="mt-3 text-[13px] text-[var(--muted)]">{microEntrada()}</p>
         </Secao>
       </main>
       <SiteFooter semMargemTopo />

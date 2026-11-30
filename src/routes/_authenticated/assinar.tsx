@@ -18,11 +18,10 @@ import { gtagEvent } from "@/lib/gtag";
 import { pixelCompra } from "@/lib/metaPixel";
 import { tiktokCompra, tiktokIniciouCheckout, type Quem } from "@/lib/tiktokPixel";
 import {
+  DIAS_GARANTIA,
   ehBeta,
-  tierDoPlano,
   valorDoPlano,
   resumoDoPlano,
-  BENEFICIOS_GRATIS,
   tiersPagos,
   type InfoTierPago,
   beneficiosNaOrdem,
@@ -41,6 +40,9 @@ type CicloId = "mensal" | "anual";
 
 interface AssinarSearch {
   plano?: TierId;
+  // Conta sem plano (fim do Grátis, PAY-57) que tentou abrir uma tela: o guard
+  // de _authenticated.tsx manda pra cá com travada=1.
+  travada?: 1;
   // "onboarding": veio do fim do onboarding e vê o "ÚLTIMO PASSO". Quem chega
   // da /upgrade no meio do uso ou com a conta cancelada vê um título neutro.
   de?: "onboarding";
@@ -53,8 +55,10 @@ interface AssinarSearch {
   redirect_status?: string;
 }
 
-// Status em que a conta já tem o plano pago gravado (ver webhook).
-const PLANOS_PAGOS = ["controle", "projete"];
+// Plano pago gravado no perfil (ver webhook), do de entrada pro mais completo.
+const ORDEM_PAGO: Record<string, number> = { vitrine: 1, controle: 2, projete: 3 };
+const ehTierPago = (p: unknown): p is TierId =>
+  p === "vitrine" || p === "controle" || p === "projete";
 const ESPERA_PLANO_MS = 20_000;
 const INTERVALO_PLANO_MS = 1_000;
 
@@ -76,7 +80,8 @@ export const Route = createFileRoute("/_authenticated/assinar")({
     ],
   }),
   validateSearch: (search: Record<string, unknown>): AssinarSearch => ({
-    plano: search.plano === "controle" || search.plano === "projete" ? search.plano : undefined,
+    plano: ehTierPago(search.plano) ? search.plano : undefined,
+    travada: search.travada === 1 || search.travada === "1" ? 1 : undefined,
     de: search.de === "onboarding" ? "onboarding" : undefined,
     rota:
       typeof search.rota === "string" &&
@@ -102,8 +107,8 @@ export const Route = createFileRoute("/_authenticated/assinar")({
 
     // Quem pode ver esta tela (09/10/2026, pedido da Sil: os planos lado a
     // lado em qualquer plano):
-    //  - Grátis e cancelada: escolhem e pagam aqui;
-    //  - Premium ou Pro com assinatura ativa no Stripe: veem o Premium e o Pro
+    //  - Sem plano (antigo Grátis) e cancelada: escolhem e pagam aqui;
+    //  - Vitrine, Premium ou Pro com assinatura ativa no Stripe: veem os três
     //    lado a lado, o seu marcado, e trocam pelo portal (cobra a diferença);
     //  - Premium liberado pela Pólia, sem assinatura, pedindo o Pro: compra o
     //    Pro aqui pelo checkout normal.
@@ -112,7 +117,7 @@ export const Route = createFileRoute("/_authenticated/assinar")({
     // (ver _authenticated.tsx).
     const plano = (profile as { plano?: string | null } | null)?.plano;
     if (ehBeta(plano)) throw redirect({ to: "/painel" });
-    if (plano === "controle" || plano === "projete") {
+    if (ehTierPago(plano)) {
       const { data: assinatura } = await supabase
         .from("assinaturas" as never)
         .select("status")
@@ -121,7 +126,8 @@ export const Route = createFileRoute("/_authenticated/assinar")({
       const status = (assinatura as { status: string } | null)?.status;
       const ativa = status ? ["active", "past_due", "trialing"].includes(status) : false;
       if (ativa) return;
-      if (plano === "controle" && search.plano === "projete") return;
+      // Plano liberado à mão pedindo um maior: compra aqui pelo checkout normal.
+      if (search.plano && ORDEM_PAGO[search.plano] > ORDEM_PAGO[plano]) return;
       // Teste de 7 dias do Pro (GRW-66): o plano é 'projete' sem assinatura, e
       // é justamente quem precisa conseguir assinar aqui antes do teste acabar.
       const { data: teste } = await supabase
@@ -157,8 +163,7 @@ function AssinarPage() {
   // Assinante (Premium ou Pro com assinatura ativa) vê os dois planos pagos
   // e troca pelo portal; não passa pelo checkout de novo.
   const meta = useUserMeta();
-  const planoAtual: TierId | null =
-    meta.plano === "controle" || meta.plano === "projete" ? meta.plano : null;
+  const planoAtual: TierId | null = ehTierPago(meta.plano) ? meta.plano : null;
   const assinante = !!planoAtual && !!assinaturaQuery.data?.ativa;
   // Quem já assina troca pelo portal, que cobra o preço público.
   const tiers = assinante ? tiersPagos() : tiersPagosDaConta(!!precoHonradoQuery.data?.honrado);
@@ -171,7 +176,7 @@ function AssinarPage() {
     : "o fim do período já pago";
   const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false);
   const [cancelando, setCancelando] = useState(false);
-  const voltarProGratis = async () => {
+  const cancelar = async () => {
     setCancelando(true);
     try {
       const resultado = await cancelarAssinatura();
@@ -182,8 +187,12 @@ function AssinarPage() {
         );
         return;
       }
-      track("assinatura_cancelada", { origem: "planos" });
-      toastSucesso("Assinatura cancelada. Fica ativa até o fim do período já pago.");
+      track("assinatura_cancelada", { origem: "planos", garantia: resultado.garantia });
+      toastSucesso(
+        resultado.garantia
+          ? "Assinatura cancelada dentro da garantia. A Pólia devolve o valor pago e manda a confirmação por e-mail."
+          : "Assinatura cancelada. Fica ativa até o fim do período já pago.",
+      );
       setConfirmandoCancelamento(false);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["assinatura-status"] }),
@@ -230,9 +239,9 @@ function AssinarPage() {
     async (tierComprado: TierId | null) => {
       setAtivando(true);
       const liberou = (plano: string | null | undefined) => {
-        if (!plano || !PLANOS_PAGOS.includes(plano)) return false;
-        // Comprou o Pro: o Premium que ela já tinha não conta como liberado.
-        return tierComprado !== "projete" || plano === "projete";
+        if (!plano || !ORDEM_PAGO[plano]) return false;
+        // Comprou um plano maior: o menor que ela já tinha não conta como liberado.
+        return ORDEM_PAGO[plano] >= ORDEM_PAGO[tierComprado ?? "vitrine"];
       };
       const limite = Date.now() + ESPERA_PLANO_MS;
       let pronto = false;
@@ -341,6 +350,11 @@ function AssinarPage() {
             ÚLTIMO PASSO
           </p>
         )}
+        {search.travada && !ganhoDaTela && (
+          <p className="mb-2 text-center text-[10px] font-accent font-bold uppercase tracking-[2px] text-[var(--muted)]">
+            A conta está sem plano
+          </p>
+        )}
         {ganhoDaTela && search.plano && (
           <p className="mb-2 text-center text-[10px] font-accent font-bold uppercase tracking-[2px] text-[var(--muted)]">
             Recurso do plano {tiersPagos()[search.plano].titulo}
@@ -356,9 +370,11 @@ function AssinarPage() {
               : ganhoDaTela
             : assinante
               ? "A troca é feita na página de pagamento, que cobra só a diferença do mês. O que já está guardado continua no lugar."
-              : vemDoOnboarding
-                ? "O seu negócio já está montado. Escolhe o plano, que ele abre na sua conta assim que o pagamento entra."
-                : "O plano abre na sua conta assim que o pagamento entra. O que já está guardado continua no lugar."}
+              : search.travada
+                ? "A Pólia One abre assim que um plano entra. O que a marca já guardou aqui continua guardado, e todo plano tem 7 dias de garantia."
+                : vemDoOnboarding
+                  ? "O seu negócio já está montado. Escolhe o plano, que ele abre na sua conta assim que o pagamento entra."
+                  : "O plano abre na sua conta assim que o pagamento entra. O que já está guardado continua no lugar."}
         </p>
 
         {/* Ciclo mensal/anual. Assinante escolhe o ciclo no portal, na troca. */}
@@ -388,34 +404,9 @@ function AssinarPage() {
           ))}
         </div>
 
+        {/* O Grátis saiu em 30/11/2026 (PAY-57): três planos pagos, todos com
+            7 dias de garantia. */}
         <div className="grid gap-4 sm:grid-cols-3">
-          {/* Assinante também vê o Grátis (pedido da Sil, 09/10/2026: "precisa
-              aparecer tudo"). Voltar pro Grátis é cancelar a assinatura, com a
-              mesma confirmação de Configurações; o plano pago segue até o fim
-              do período já pago. */}
-          <PlanoCard
-            titulo="Grátis"
-            preco="R$ 0"
-            periodo="sem cobrança"
-            beneficios={BENEFICIOS_GRATIS.filter((b) => !b.soParaVisitante)}
-            botaoLabel={
-              !assinante
-                ? "Continuar no Grátis"
-                : cancelaNoFim
-                  ? `Volta pro Grátis em ${dataFimPeriodo}`
-                  : "Voltar pro Grátis"
-            }
-            carregando={false}
-            desabilitado={
-              planoIniciando !== null ||
-              trocando !== null ||
-              assinaturaQuery.isLoading ||
-              (assinante && cancelaNoFim)
-            }
-            onAssinar={() =>
-              assinante ? setConfirmandoCancelamento(true) : navigate({ to: "/painel" })
-            }
-          />
           {(Object.entries(tiers) as [TierId, InfoTierPago][]).map(([tierId, tier]) => (
             <PlanoCard
               key={tierId}
@@ -448,13 +439,29 @@ function AssinarPage() {
           ))}
         </div>
 
-        <p
-          hidden={assinante}
-          className="mt-6 text-center font-sans text-[12px] text-[var(--muted)]"
-        >
-          cancela quando quiser, direto em Configurações. Volta pro plano Grátis, sem apagar nada do
-          que a marca guardou.
+        <p className="mt-6 text-center font-sans text-[12px] text-[var(--muted)]">
+          {DIAS_GARANTIA} dias de garantia em todo plano: cancelou nesse prazo, a Pólia devolve o
+          valor inteiro. Depois disso, o cancelamento vale no fim do período já pago, sem apagar
+          nada do que a marca guardou.
         </p>
+        {assinante && (
+          <p className="mt-3 text-center">
+            {cancelaNoFim ? (
+              <span className="font-sans text-[13px] text-[var(--muted)]">
+                Assinatura cancelada. O plano segue até {dataFimPeriodo}.
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmandoCancelamento(true)}
+                disabled={planoIniciando !== null || trocando !== null}
+                className="font-sans text-[13px] text-[var(--secondary-text)] underline underline-offset-2 hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
+              >
+                Cancelar a assinatura
+              </button>
+            )}
+          </p>
+        )}
       </div>
 
       <ConfirmarAcao
@@ -462,20 +469,22 @@ function AssinarPage() {
         onOpenChange={(aberto) => {
           if (!cancelando) setConfirmandoCancelamento(aberto);
         }}
-        titulo="Voltar pro plano Grátis?"
+        titulo="Cancelar a assinatura?"
         descricao={
           <>
             O {planoAtual ? tiersPagos()[planoAtual].titulo : "plano"} continua ativo até{" "}
-            {dataFimPeriodo}. Depois, a conta volta pro plano Grátis: os dados continuam guardados,
-            e as telas do plano pago deixam de abrir. Não tem nova cobrança.
+            {dataFimPeriodo}. Depois, a conta fica sem plano: os dados continuam guardados, e as
+            telas deixam de abrir até uma nova assinatura. Não tem nova cobrança. Se a assinatura
+            começou há {DIAS_GARANTIA} dias ou menos, ela termina agora e a Pólia devolve o valor
+            pago.
           </>
         }
         textoCancelar="Manter assinatura"
-        textoConfirmar="Voltar pro Grátis"
+        textoConfirmar="Cancelar a assinatura"
         textoCarregando="Cancelando…"
         destrutivo
         carregando={cancelando}
-        onConfirmar={voltarProGratis}
+        onConfirmar={cancelar}
       />
 
       {clientSecret && (
@@ -547,7 +556,7 @@ function PlanoCard({
   titulo: string;
   preco: string;
   periodo: string;
-  /** Linha de abertura ("Tudo do Grátis, mais:"). */
+  /** Linha de abertura ("Tudo do Vitrine, mais:"). */
   base?: string;
   beneficios: Beneficio[];
   destaque?: boolean;

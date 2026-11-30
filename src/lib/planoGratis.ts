@@ -1,8 +1,8 @@
 import { ehBeta, tierDoPlano } from "@/lib/planos";
 
 /**
- * A usuária está no plano Grátis, do jeito que a trava de rota entende
- * (08/10/2026). Usado pelas cotas de Produtos, Caderno, Planner e Calculadora.
+ * A conta está sem plano (o antigo Grátis, chave "confere"; desde 30/11/2026,
+ * PAY-57, é a conta travada), do jeito que a trava de rota entende (08/10/2026). Usado pelas cotas de Produtos, Caderno, Planner e Calculadora.
  *
  * Existe porque essas telas checavam `plano === "confere"`:
  *  - conta cancelada (plano "cancelada") passava como paga e ficava sem cota,

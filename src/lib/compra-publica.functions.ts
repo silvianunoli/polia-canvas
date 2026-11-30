@@ -15,7 +15,14 @@ const inputSchema = z.object({
   // a conta da compra paga não nascia.
   email: z.string().trim().toLowerCase().email().max(255),
   // A chave interna (controle/projete) fica; o nome visível é Premium/Pro.
-  plano: z.enum(["controle_mensal", "controle_anual", "projete_mensal", "projete_anual"]),
+  plano: z.enum([
+    "vitrine_mensal",
+    "vitrine_anual",
+    "controle_mensal",
+    "controle_anual",
+    "projete_mensal",
+    "projete_anual",
+  ]),
   turnstileToken: z.string().optional(),
   // Honeypot: campo invisível que só um bot preenche.
   hp: z.string().optional(),
@@ -60,8 +67,9 @@ export const ERRO_JA_ASSINA =
 
 const STATUS_COM_ACESSO = ["active", "trialing", "past_due"];
 
-// Na URL o plano usa o nome visível (premium/pro), igual ao que a /planos lê.
-const PLANO_NA_URL: Record<string, "premium" | "pro"> = {
+// Na URL o plano usa o nome visível (vitrine/premium/pro), igual ao que a /planos lê.
+const PLANO_NA_URL: Record<string, "vitrine" | "premium" | "pro"> = {
+  vitrine: "vitrine",
   controle: "premium",
   projete: "pro",
 };

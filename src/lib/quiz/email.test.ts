@@ -38,14 +38,16 @@ describe("e-mail do diagnóstico", () => {
     expect(text).toContain(territorio.conta);
   });
 
-  // O quiz terminava só no Instagram. O botão do e-mail leva pro cadastro
-  // Grátis com origem=quiz; o Instagram continua como link de texto.
-  it("leva o cadastro grátis no botão e o Instagram no texto", () => {
+  // O quiz terminava só no Instagram. O botão do e-mail leva pros planos com
+  // origem=quiz (era o cadastro Grátis até o PAY-57); o Instagram continua como
+  // link de texto.
+  it("leva os planos no botão e o Instagram no texto", () => {
     const { text, html } = montar();
-    const cadastro = "https://one.usepolia.com.br/auth/cadastro?origem=quiz";
-    expect(text).toContain(`Quero começar grátis: ${cadastro}`);
-    expect(html).toContain(`href="${cadastro}"`);
-    expect(html).toContain("Quero começar grátis");
+    const planos = "https://one.usepolia.com.br/planos?origem=quiz";
+    expect(text).toContain(`Quero ver os planos: ${planos}`);
+    expect(html).toContain(`href="${planos}"`);
+    expect(html).toContain("Quero ver os planos");
+    expect(text).not.toMatch(/gr[aá]tis/i);
     expect(text).toContain("https://www.instagram.com/polialab/");
     expect(html).toContain('href="https://www.instagram.com/polialab/"');
   });

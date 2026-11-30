@@ -481,23 +481,23 @@ function TelaResultado({
         Seus próximos passos chegam no seu e-mail.
       </p>
 
-      {/* O resultado terminava só no Instagram (08/10/2026): o cadastro Grátis
-          vira a ação principal, com origem=quiz, igual ao botão do e-mail
-          (src/lib/quiz/email.ts). */}
+      {/* O resultado terminava só no Instagram (08/10/2026): a ação principal
+          era o cadastro Grátis; desde o fim do Grátis (PAY-57, 30/11/2026) são
+          os planos, com origem=quiz, igual ao botão do e-mail (src/lib/quiz/email.ts). */}
       <p className="mt-4 text-[16px] leading-[1.55] text-[var(--ink-soft)]">
-        A Pólia One organiza o preço, os pedidos e a meta do mês num lugar só. O plano Grátis abre
-        sem cartão.
+        A Pólia One organiza o preço, os pedidos e a meta do mês num lugar só. Começa pelo plano
+        Vitrine, com 7 dias de garantia.
       </p>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Link
-          to="/auth/cadastro"
+          to="/planos"
           search={{ origem: "quiz" }}
-          data-track="cadastro_cta_clicado"
+          data-track="plano_cta_clicado"
           data-track-props='{"contexto":"quiz_resultado"}'
           className={`${BTN_PRIMARIO} ${CTA_LARGO}`}
         >
-          Quero começar grátis
+          Quero ver os planos
           <span aria-hidden="true">→</span>
         </Link>
         <a

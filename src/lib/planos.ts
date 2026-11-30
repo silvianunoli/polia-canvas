@@ -1,24 +1,44 @@
-// Fonte única do mapa de planos. Nome visível Grátis/Premium/Pro (desde
-// 14/09/2026); chave interna confere/controle/projete, que fica porque está no
-// banco, nas migrations e nos segredos do Stripe. Fase 1: gating de
-// rota + cotas, sem IA e sem separar Premium de Pro tecnicamente ainda
-// (ambos mapeiam pro tier "controle" até a Fase 2/3 definirem o exclusivo do
-// Pro).
+// Fonte única do mapa de planos. Nome visível Vitrine/Premium/Pro; chave interna
+// vitrine/controle/projete, que fica porque está no banco, nas migrations e nos
+// segredos do Stripe.
+//
+// FIM DO GRÁTIS (PAY-57, decisão da Sil em 30/11/2026): não existe mais plano
+// gratuito. A chave "confere" (o antigo Grátis) e "cancelada" passam a ser
+// "sem plano": a conta fica travada até assinar, com os dados guardados. Abre
+// só Configurações, Ajuda, Chamados e a tela de assinar. O plano de entrada é o
+// Vitrine (R$ 19,90), que abre Vitrine online, Produtos, Pedidos e Calculadora.
+// Todo plano tem 7 dias de garantia: cancelou nesse prazo, o valor volta.
 
-export type Plano = "beta" | "confere" | "controle" | "projete" | "cancelada";
-export type Tier = "confere" | "controle";
-export type TierPago = "controle" | "projete";
+export type Plano = "beta" | "confere" | "vitrine" | "controle" | "projete" | "cancelada";
+/**
+ * Nível de acesso. "confere" = sem plano (conta travada); como tier de ROTA quer
+ * dizer "abre até pra conta sem plano". "vitrine" = plano Vitrine. "controle" =
+ * Premium e Pro (o exclusivo do Pro é o portão de `ROTAS_PROJETE`).
+ */
+export type Tier = "confere" | "vitrine" | "controle";
+export type TierPago = "vitrine" | "controle" | "projete";
+
+const ORDEM_TIER: Record<Tier, number> = { confere: 0, vitrine: 1, controle: 2 };
+
+/** Dias de garantia de todo plano pago (PAY-57): cancelou nesse prazo, o valor volta inteiro. */
+export const DIAS_GARANTIA = 7;
 
 // beta = acesso total, tratado à parte (nunca passa pelo tier system).
-// controle/projete = tier "controle" (Fase 1: idênticos em acesso).
-// confere/cancelada/valor desconhecido = tier "confere" (nunca bloqueia tudo).
+// controle/projete = tier "controle". vitrine = tier "vitrine".
+// confere/cancelada/valor desconhecido = tier "confere" (sem plano, travada).
 export function ehBeta(plano: string | null | undefined): boolean {
   return plano === "beta";
 }
 
 export function tierDoPlano(plano: string | null | undefined): Tier {
   if (plano === "controle" || plano === "projete") return "controle";
+  if (plano === "vitrine") return "vitrine";
   return "confere";
+}
+
+/** Tem um plano que dá acesso (pago ou beta). Falso = conta travada. */
+export function temPlanoAtivo(plano: string | null | undefined): boolean {
+  return ehBeta(plano) || tierDoPlano(plano) !== "confere";
 }
 
 /**
@@ -37,9 +57,10 @@ export function temProjete(plano: string | null | undefined): boolean {
  * Vitrine online (/catalogo e /loja): Premium e Pro desde 22/11/2026 (Sil:
  * "precisa valer para a conta premium tbm"). Antes era só do Pro. A ligação
  * do site feito pela Pólia Lab (catálogo online por domínio) segue no Pro.
+ * Desde 30/11/2026 (PAY-57) também é o coração do plano Vitrine.
  */
 export function temVitrine(plano: string | null | undefined): boolean {
-  return temProjete(plano) || plano === "controle";
+  return temProjete(plano) || plano === "controle" || plano === "vitrine";
 }
 
 // ── Virada de preços (PAY-43/44/45, decisão da Sil em 30/10/2026) ───────────
@@ -88,15 +109,19 @@ export function ehRotaProjete(pathname: string, agora: number = Date.now()): boo
   return rotas.some((p) => bateRota(p, pathname));
 }
 
-/** Qual plano pago a rota exige — pra nomear o certo na tela de upgrade. */
+/**
+ * Qual plano pago a rota exige — pra nomear o certo na tela de upgrade. Rota
+ * que abre até sem plano (Configurações, Ajuda) devolve o Vitrine, o de entrada.
+ */
 export function tierPagoDaRota(pathname: string, agora: number = Date.now()): TierPago {
-  return ehRotaProjete(pathname, agora) ? "projete" : "controle";
+  if (ehRotaProjete(pathname, agora)) return "projete";
+  return tierMinimoDaRota(pathname) === "controle" ? "controle" : "vitrine";
 }
 
 /**
- * Link da tela de upgrade já com o plano que a rota exige (Pro pra Raio-x,
- * Projeção e Catálogo; Premium pro resto). Com "controle" fixo, a
- * usuária do Grátis via "Recurso do plano Premium" numa tela do Pro.
+ * Link da tela de upgrade já com o plano que a rota exige (Pro pra Agenda das
+ * redes, Vitrine pra Produtos e Pedidos, Premium pro resto). Com "controle"
+ * fixo, a usuária via "Recurso do plano Premium" numa tela do Pro.
  */
 export function hrefUpgrade(rota: string): string {
   return `/upgrade?rota=${encodeURIComponent(rota)}&tier=${tierPagoDaRota(rota)}`;
@@ -117,39 +142,35 @@ export function recursoLiberado(pathname: string, plano: string | null | undefin
 // Tier mínimo por prefixo de rota. Não listado = "controle" por padrão (nega
 // por padrão). Onboarding e Assinar ficam de fora — são isentos por completo,
 // tratados em _authenticated.tsx, não aqui.
+// Desde 30/11/2026 (PAY-57): "confere" aqui = abre até pra conta sem plano.
 const ROTAS_TIER: { prefixo: string; tier: Tier }[] = [
-  { prefixo: "/painel", tier: "confere" },
+  // Painel é a tela inicial do Vitrine; conta sem plano vai pra /assinar.
+  { prefixo: "/painel", tier: "vitrine" },
   // Abas do app Android (AND-07): Hoje é o Painel enxuto e Mais só lista as
-  // telas, cada uma com o próprio cadeado. Sem estas linhas o Grátis caía no upgrade.
-  { prefixo: "/hoje", tier: "confere" },
+  // telas, cada uma com o próprio cadeado.
+  { prefixo: "/hoje", tier: "vitrine" },
   { prefixo: "/mais", tier: "confere" },
   { prefixo: "/configuracoes", tier: "confere" },
   { prefixo: "/chamados", tier: "confere" },
-  // Planejamento, Marca e Mercado: só a conta interna desde 31/10/2026
-  // (lib/ferramentasInternas). O tier fica pra quando a conta interna abre.
-  { prefixo: "/planejamento", tier: "confere" },
-  { prefixo: "/aimer", tier: "confere" }, // todo plano abre o chat; teto diário e modo data-aware são no servidor
-  { prefixo: "/produtos", tier: "confere" }, // cotada, ver COTAS_CONFERE
-  // Ferramenta independente do catálogo. Calcular é livre no Grátis; a cota só
-  // pega ao guardar o resultado como produto.
-  { prefixo: "/calculadora", tier: "confere" },
-  // Quadro de Pedidos (GRW-93): todo plano; o Grátis tem até 15 abertos (banco).
-  { prefixo: "/pedidos", tier: "confere" },
-  // Planner e Caderno: só a conta interna desde 28/10/2026 (lib/ferramentasInternas).
-  { prefixo: "/planner", tier: "confere" }, // cotada
-  { prefixo: "/caderno", tier: "confere" }, // cotada
-  { prefixo: "/como-usar", tier: "confere" }, // tutorial narrado: todo plano assiste
-  { prefixo: "/raiox", tier: "controle" }, // Pro-only por dentro, mesmo padrão do Resumo/Encomenda
-  { prefixo: "/projecao", tier: "controle" }, // Pro-only por dentro, mesmo padrão do Raio-x
-  { prefixo: "/catalogo", tier: "controle" }, // Vitrine online: Premium e Pro desde 22/11/2026
-  { prefixo: "/agenda-redes", tier: "controle" },
+  { prefixo: "/como-usar", tier: "confere" }, // tutorial narrado: a conta travada também lê
   // Loja da marca (22/11/2026): serviço do Pólia Lab, vale pra quem tem a loja, em qualquer plano.
   { prefixo: "/loja-da-marca", tier: "confere" },
-  // Metas é do plano Grátis desde 03/09/2026 (decisão COPY-03): o card do plano
-  // grátis promete "até 3 metas acompanhadas" e a rota redirecionava pro
-  // upgrade — a usuária tinha zero metas, não três. O teto de 3 ativas por vez
-  // vale pra todo plano e mora em LIMITE_METAS_ATIVAS (src/lib/metaDoMes.ts).
-  { prefixo: "/metas", tier: "confere" },
+  // O plano Vitrine (PAY-57): Produtos e Pedidos sem limite, Calculadora e a Vitrine online.
+  { prefixo: "/produtos", tier: "vitrine" },
+  { prefixo: "/calculadora", tier: "vitrine" },
+  { prefixo: "/pedidos", tier: "vitrine" },
+  { prefixo: "/catalogo", tier: "vitrine" },
+  // Planejamento, Marca, Mercado, Planner e Caderno: só a conta interna
+  // (lib/ferramentasInternas), que é beta.
+  { prefixo: "/planejamento", tier: "controle" },
+  { prefixo: "/planner", tier: "controle" },
+  { prefixo: "/caderno", tier: "controle" },
+  // Assistente e Metas saíram do plano de entrada com o fim do Grátis (PAY-57).
+  { prefixo: "/aimer", tier: "controle" },
+  { prefixo: "/metas", tier: "controle" },
+  { prefixo: "/raiox", tier: "controle" },
+  { prefixo: "/projecao", tier: "controle" },
+  { prefixo: "/agenda-redes", tier: "controle" },
   { prefixo: "/clientes", tier: "controle" },
   // Vendas e Mais vendidos (VND-03): Premium até a Sil fechar o VND-01.
   { prefixo: "/vendas", tier: "controle" },
@@ -169,10 +190,7 @@ export function tierMinimoDaRota(pathname: string): Tier {
 
 export function rotaLiberada(pathname: string, plano: string | null | undefined): boolean {
   if (ehBeta(plano)) return true;
-  const tierUsuaria = tierDoPlano(plano);
-  const tierNecessario = tierMinimoDaRota(pathname);
-  if (tierNecessario === "confere") return true;
-  return tierUsuaria === "controle";
+  return ORDEM_TIER[tierDoPlano(plano)] >= ORDEM_TIER[tierMinimoDaRota(pathname)];
 }
 
 export const COTAS_CONFERE = {
@@ -187,7 +205,7 @@ export const COTAS_CONFERE = {
 
 /** Mensagem do limite de cartões, igual na tela e no erro do banco. */
 export const MSG_LIMITE_CARTOES =
-  "O plano Grátis guarda até 100 cartões no Planner. Pra criar mais, assine o Premium.";
+  "Essa conta guarda até 100 cartões no Planner. Pra criar mais, assine o Premium.";
 
 // O teto de 3 metas ativas NÃO entra aqui de propósito. Ele não é cota de
 // plano: é regra de foco, vale igual pro plano Grátis, pro Premium e pro Pro
@@ -295,6 +313,37 @@ export const BENEFICIOS_GRATIS: Beneficio[] = [
   },
 ];
 
+// O plano Vitrine (PAY-57, 30/11/2026): a porta de entrada depois do fim do Grátis.
+const INFO_VITRINE: InfoTierPago = {
+  titulo: "Vitrine",
+  precoMensal: 19.9,
+  precoAnual: 199,
+  base: "Pra vender com tudo anotado:",
+  beneficios: [
+    {
+      id: "vitrine",
+      texto:
+        "Vitrine online da marca: a cliente escolhe a peça, a variação e confirma, e o pedido entra no quadro",
+      novoAte: "2026-12-31",
+    },
+    { id: "catalogo", texto: "Produtos sem limite, com foto, variação, custo e preço" },
+    { id: "pedidos", texto: "Quadro de Pedidos sem limite, do combinado à entrega" },
+    {
+      id: "calculadora",
+      texto:
+        "Calculadora de preço pra produto e serviço: material pelo pacote, mão de obra pelo tempo, custo fixo rateado e o seu salário na conta, com simulação de desconto",
+    },
+    {
+      id: "importar-produtos",
+      texto: "Produtos entram de uma planilha (CSV), com revisão antes de gravar",
+    },
+    {
+      id: "tutorial-suporte",
+      texto: "Tutorial narrado de cada parte e suporte por chamado, direto na ferramenta",
+    },
+  ],
+};
+
 export type InfoTierPago = {
   titulo: string;
   precoMensal: number;
@@ -311,6 +360,7 @@ export type InfoTierPago = {
 // Vale até a virada; depois, TIERS_PAGOS_DEZ_2026 (o nome ficou da data antiga).
 // Lido sempre por `tiersPagos()`, nunca direto, pra a troca acontecer na hora.
 const TIERS_PAGOS_ATE_NOV_2026: Record<TierPago, InfoTierPago> = {
+  vitrine: INFO_VITRINE,
   controle: {
     titulo: "Premium",
     precoMensal: 29.9,
@@ -446,7 +496,12 @@ const TIERS_PAGOS_ATE_NOV_2026: Record<TierPago, InfoTierPago> = {
 
 // Os quatro recursos que descem do Pro pro Premium na virada, na ordem em que
 // entram na lista do Premium (logo depois do Financeiro). "Novo" em dezembro.
-const IDS_QUE_DESCEM = ["raiox", "projecao", "resumo-contador", "encomenda", "vitrine"];
+const IDS_QUE_DESCEM = ["raiox", "projecao", "resumo-contador", "encomenda"];
+// A Vitrine online saiu do Pro em 22/11 e, desde 30/11 (PAY-57), mora no plano
+// Vitrine, que o Premium inclui inteiro ("Tudo do Vitrine").
+const IDS_QUE_SAEM_DO_PRO = [...IDS_QUE_DESCEM, "vitrine"];
+// O que o Premium repetia do Vitrine (catálogo e pedidos sem limite) sai da lista dele.
+const IDS_DO_PREMIUM_QUE_O_VITRINE_JA_TEM = ["catalogo", "pedidos"];
 const NOVO_DEZ_2026 = "2026-12-31";
 
 function montarTiersDez2026(): Record<TierPago, InfoTierPago> {
@@ -456,23 +511,34 @@ function montarTiersDez2026(): Record<TierPago, InfoTierPago> {
     if (!b) throw new Error(`Benefício "${id}" não está na lista do Pro.`);
     return { ...b, novoAte: NOVO_DEZ_2026 };
   });
-  const posFinanceiro = controle.beneficios.findIndex((b) => b.id === "financeiro") + 1;
+  const premiumSemRepetir = controle.beneficios.filter(
+    (b) => !IDS_DO_PREMIUM_QUE_O_VITRINE_JA_TEM.includes(b.id),
+  );
+  const posFinanceiro = premiumSemRepetir.findIndex((b) => b.id === "financeiro") + 1;
   return {
+    vitrine: INFO_VITRINE,
     controle: {
       ...controle,
       precoMensal: 39.9,
       precoAnual: 399,
+      base: "Tudo do Vitrine, mais:",
       beneficios: [
-        ...controle.beneficios.slice(0, posFinanceiro),
+        ...premiumSemRepetir.slice(0, posFinanceiro),
         ...descem,
-        ...controle.beneficios.slice(posFinanceiro),
+        ...premiumSemRepetir.slice(posFinanceiro),
+        // A agenda do Google saiu do Calendário em 02/11/2026 (decisão da Sil).
+        { id: "calendario", texto: "Calendário com o dia de cada entrega" },
+        // Metas e Assistente eram do Grátis; com o fim dele (PAY-57) começam no Premium.
+        { id: "metas", texto: "Até 3 metas ativas por vez" },
+        { id: "assistente", texto: "Assistente pra tirar dúvida, com teto diário" },
       ],
     },
     projete: {
       ...projete,
-      precoMensal: 79.9,
-      precoAnual: 799,
-      beneficios: projete.beneficios.filter((b) => !IDS_QUE_DESCEM.includes(b.id)),
+      // PAY-57 (30/11/2026): Pro desce de R$ 79,90 pra R$ 69,90.
+      precoMensal: 69.9,
+      precoAnual: 699,
+      beneficios: projete.beneficios.filter((b) => !IDS_QUE_SAEM_DO_PRO.includes(b.id)),
     },
   };
 }
@@ -503,7 +569,7 @@ export function resumoDoPlano(
 ): string | null {
   const [tier, ciclo] = (plano ?? "").split("_");
   const valor = valorDoPlano(plano, agora, tiers);
-  if (valor === null || (tier !== "controle" && tier !== "projete")) return null;
+  if (valor === null || !ehTierPago(tier)) return null;
   const preco = valor.toLocaleString("pt-BR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -519,8 +585,12 @@ export function valorDoPlano(
   tiers: Record<TierPago, InfoTierPago> = tiersPagos(agora),
 ): number | null {
   const [tier, ciclo] = (plano ?? "").split("_");
-  if (tier !== "controle" && tier !== "projete") return null;
+  if (!ehTierPago(tier)) return null;
   if (ciclo === "mensal") return tiers[tier].precoMensal;
   if (ciclo === "anual") return tiers[tier].precoAnual;
   return null;
+}
+
+function ehTierPago(t: string | undefined): t is TierPago {
+  return t === "vitrine" || t === "controle" || t === "projete";
 }

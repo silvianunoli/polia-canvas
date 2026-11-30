@@ -1,7 +1,6 @@
 import { useRef } from "react";
-import { Link } from "@tanstack/react-router";
 import { Archive, Camera, MousePointerClick, RotateCcw, Tag, Wallet } from "lucide-react";
-import { BENEFICIOS_GRATIS, beneficiosNaOrdem, depoisDaVirada, tiersPagos } from "@/lib/planos";
+import { beneficiosNaOrdem, depoisDaVirada, tiersPagos } from "@/lib/planos";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import {
   BarraCtaMobile,
@@ -36,15 +35,15 @@ import { precoBR } from "@/components/landing/preco";
 
 /**
  * Landings que vendem o Premium (15/10/2026), pra uma campanha própria no Meta,
- * otimizada pra compra. As landings de cadastro (/landing-a, /landing-b) seguem
- * como estão na campanha de cadastro, que traz conta Grátis barata.
+ * otimizada pra compra. As landings de entrada (/landing-a, /landing-b) vendem o
+ * Vitrine desde o fim do Grátis (PAY-57, 30/11/2026).
  *
  * Uma página, dois ângulos de topo: "a" (o próximo orçamento) e "b" (a marca vale
  * mais). Daqui pra baixo é igual. Estrutura e copy aprovadas pela Sil no
  * wireframe WIREFRAME-LANDINGS-PREMIUM.html (raiz do workspace).
  *
  * O botão principal vai direto pro pagamento do Premium em /planos (só e-mail e
- * cartão; a conta nasce depois). O Grátis fica como link, nunca com o mesmo peso.
+ * cartão; a conta nasce depois). O Vitrine fica como link, nunca com o mesmo peso.
  */
 
 const TOPO = {
@@ -81,9 +80,9 @@ const dores: ItemLista[] = [
 const semRisco: ItemLista[] = [
   {
     icone: RotateCcw,
-    titulo: "7 dias pra desistir.",
+    titulo: "7 dias de garantia.",
     texto:
-      "Nos primeiros 7 dias depois de assinar, dá pra desistir sem explicar o motivo, e o valor volta inteiro.",
+      "Cancelou nos primeiros 7 dias depois de assinar, a Pólia devolve o valor inteiro, sem pedir o motivo.",
   },
   {
     icone: MousePointerClick,
@@ -93,21 +92,24 @@ const semRisco: ItemLista[] = [
   {
     icone: Archive,
     titulo: "Nada se perde.",
-    texto: "Cancelou, a conta volta pro Grátis e o que foi escrito continua lá.",
+    texto:
+      "Cancelou, a conta fica parada até uma nova assinatura, e o que foi escrito continua lá.",
   },
 ];
 
 // Preço e lista saem de tiersPagos() na hora de montar a tela, pra trocar
-// sozinhos na virada de preços (01/12/2026, src/lib/planos.ts).
+// sozinhos na virada de preços (src/lib/planos.ts).
 function montarPlanos(agora: number = Date.now()): PlanoLanding[] {
-  const { controle: premium, projete: pro } = tiersPagos(agora);
+  const { vitrine, controle: premium, projete: pro } = tiersPagos(agora);
   const virou = depoisDaVirada(agora);
   return [
     {
-      nome: "Grátis",
-      praQuem: "Pra fazer os primeiros preços e anotar os primeiros pedidos.",
-      mensal: "R$ 0",
-      itens: beneficiosNaOrdem(BENEFICIOS_GRATIS, ["calculadora", "catalogo"]),
+      nome: "Vitrine",
+      praQuem: "Pra fazer os preços, abrir a loja online e anotar os pedidos.",
+      mensal: precoBR(vitrine.precoMensal),
+      anual: precoBR(vitrine.precoAnual),
+      base: vitrine.base,
+      itens: beneficiosNaOrdem(vitrine.beneficios, ["calculadora", "pedidos"]),
     },
     {
       nome: "Premium",
@@ -135,9 +137,9 @@ function montarPlanos(agora: number = Date.now()): PlanoLanding[] {
 
 const perguntas = [
   {
-    pergunta: "Por que não começar pelo Grátis?",
+    pergunta: "Por que não começar pelo Vitrine?",
     resposta:
-      "Dá pra começar. O Grátis faz o preço de até 5 produtos. O Premium é pra quem já vende e quer o mês inteiro na mesma conta: pedidos, dinheiro do mês e catálogo sem limite.",
+      "Dá pra começar. O Vitrine abre a Calculadora, os Produtos, o quadro de Pedidos e a Vitrine online. O Premium é pra quem já vende e quer o mês inteiro na mesma conta: vendas, estoque, clientes e o dinheiro do mês.",
   },
   {
     pergunta: "Pago e depois crio a conta?",
@@ -145,10 +147,11 @@ const perguntas = [
       "Isso. Depois do pagamento chega um e-mail com o link pra criar a senha e entrar na Pólia One.",
   },
   {
-    // Termos, seção 8 (06/10/2026): só na contratação, não na renovação.
+    // Garantia de 7 dias (PAY-57, 30/11/2026): conta a partir da assinatura; o
+    // cancelamento nesse prazo devolve o valor sozinho (stripe-webhook).
     pergunta: "E se eu assinar e me arrepender?",
     resposta:
-      "Nos primeiros 7 dias depois de assinar, dá pra desistir sem explicar o motivo, e o valor volta inteiro. Vale pro mensal e pro anual. O pedido é feito pelo e-mail privacidade@usepolia.com.br, a partir do e-mail da conta.",
+      "Todo plano tem 7 dias de garantia, contados da assinatura. Cancelou nesse prazo, a Pólia devolve o valor inteiro, sem pedir o motivo. Vale pro mensal e pro anual, e o cancelamento é em Configurações, num clique.",
   },
   {
     pergunta: "Conecta com banco, marketplace ou Instagram?",
@@ -169,8 +172,9 @@ const perguntas = [
 
 export function PaginaPremium({ busca, angulo }: { busca: BuscaCadastro; angulo: "a" | "b" }) {
   const planos = montarPlanos();
-  const { controle: premium, projete: pro } = tiersPagos();
+  const { vitrine, controle: premium, projete: pro } = tiersPagos();
   const PRECO_PREMIUM = precoBR(premium.precoMensal);
+  const PRECO_VITRINE = precoBR(vitrine.precoMensal);
   const heroCta = useRef<HTMLAnchorElement>(null);
   const zonaPlanos = useRef<HTMLElement>(null);
   const zonaFinal = useRef<HTMLDivElement>(null);
@@ -207,12 +211,12 @@ export function PaginaPremium({ busca, angulo }: { busca: BuscaCadastro; angulo:
                 Quero o Premium · {PRECO_PREMIUM} por mês
               </BotaoPremium>
               <div className="mt-2">
-                <LinkCadastro busca={busca} contexto="hero_gratis">
-                  ou começar no Grátis, sem cartão
+                <LinkCadastro busca={busca} contexto="hero_vitrine" plano="vitrine">
+                  ou começar pelo Vitrine, a {PRECO_VITRINE} por mês
                 </LinkCadastro>
               </div>
               <p className="mt-2 text-[13px] text-[var(--muted)]">
-                7 dias pra desistir com o valor de volta. Cancelar é um clique.
+                7 dias de garantia: cancelou nesse prazo, a Pólia devolve o valor inteiro.
               </p>
             </div>
           </div>
@@ -337,7 +341,8 @@ export function PaginaPremium({ busca, angulo }: { busca: BuscaCadastro; angulo:
           </h2>
           <PlanosLanding planos={planos} busca={busca} foco="premium" />
           <p className={`mt-8 ${CORPO}`}>
-            No anual, o ano custa 10 mensalidades: Premium {precoBR(premium.precoAnual)}, Pro{" "}
+            No anual, o ano custa 10 mensalidades, 2 meses de presente: Vitrine{" "}
+            {precoBR(vitrine.precoAnual)}, Premium {precoBR(premium.precoAnual)}, Pro{" "}
             {precoBR(pro.precoAnual)}.
           </p>
         </Secao>
@@ -400,18 +405,9 @@ export function PaginaPremium({ busca, angulo }: { busca: BuscaCadastro; angulo:
               </BotaoPremium>
               <div className="mt-2">
                 {/* Link em tinta: o turquesa do texto de link some sobre o fundo turquesa. */}
-                <Link
-                  to="/auth/cadastro"
-                  search={busca}
-                  data-track="cadastro_cta_clicado"
-                  data-track-props={JSON.stringify({
-                    contexto: "final_gratis",
-                    landing: busca.origem ?? null,
-                  })}
-                  className="inline-flex min-h-[44px] items-center text-[16px] font-semibold text-[var(--ink)] underline decoration-1 underline-offset-4 hover:decoration-2"
-                >
-                  ou começar no Grátis, sem cartão
-                </Link>
+                <LinkCadastro busca={busca} contexto="final_vitrine" plano="vitrine" claro>
+                  ou começar pelo Vitrine, a {PRECO_VITRINE} por mês
+                </LinkCadastro>
               </div>
             </div>
           </Secao>

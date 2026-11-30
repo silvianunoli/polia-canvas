@@ -32,7 +32,11 @@ export const GRUPOS_TUTORIAL = [
 
 export type GrupoTutorial = (typeof GRUPOS_TUTORIAL)[number];
 
-export type PlanoVisivel = "Grátis" | "Premium" | "Pro";
+/**
+ * "Todos" = a tela abre até pra conta sem plano (Configurações, Ajuda). Desde o fim
+ * do Grátis (PAY-57, 30/11/2026) não existe plano gratuito: o de entrada é o Vitrine.
+ */
+export type PlanoVisivel = "Todos" | "Vitrine" | "Premium" | "Pro";
 
 export type Tutorial = {
   slug: string;
@@ -90,7 +94,7 @@ const LISTA = [
     bomSaber: [
       "Só o primeiro passo que falta fica aceso. Os outros esperam a vez.",
       'A janela abre sozinha uma vez por dia em cada aparelho. Fechou? O botão "Primeiros passos · N de 3", ao lado do botão principal do Painel, abre de novo.',
-      "Conta nova começa com 7 dias do Pro. Com um pedido lançado e entregue durante o teste, ele ganha mais 7 dias. O preço não precisa estar calculado.",
+      "A conta já nasce no plano escolhido na assinatura. Todo plano tem 7 dias de garantia: cancelou nesse prazo, a Pólia devolve o valor inteiro.",
       'O nome da marca fica em Configurações, em "Seu negócio", junto com o logo e a cor.',
       'No alto da tela ficam o "Suporte" e o sino. O sino junta pedido novo da loja, resposta do suporte e novidade da Pólia One. O "Suporte" leva pra "Abrir um chamado", "Seus chamados", "Central de ajuda" e "Rever o tour". No menu lateral, "Suporte" fica logo abaixo de "Configurações" e abre os chamados. No app, o "Suporte" e o sino ficam na aba Mais.',
     ],
@@ -101,9 +105,9 @@ const LISTA = [
           "Não. Os passos só abrem depois dela, porque o nicho muda as sugestões das outras telas. É um clique.",
       },
       {
-        pergunta: "O que acontece quando o teste do Pro acaba",
+        pergunta: "O que acontece se a assinatura acabar",
         resposta:
-          "A conta volta pro Grátis, com tudo guardado. As telas pagas aparecem com cadeado no menu.",
+          "A conta fica parada, com tudo guardado: abrem só Configurações, Ajuda, Chamados e a tela de assinar. Assinou de novo, tudo volta como estava.",
       },
     ],
   },
@@ -131,7 +135,7 @@ const LISTA = [
       {
         titulo: "Registrar uma entrada pelo Painel",
         itens: [
-          'No bloco "Entrou e saiu este mês", clique em "Registrar". No plano Grátis, com venda no mês, o botão "Registrar entrada ou saída" do topo abre o mesmo registro.',
+          'No bloco "Entrou e saiu este mês", clique em "Registrar". No plano Vitrine, com venda no mês, o botão "Registrar entrada ou saída" do topo abre o mesmo registro.',
           'Escolha "Entrada" ou "Saída", preencha o "Valor (R$)" e a "Data".',
           'Escolha a categoria. Venda entra como "Venda de produto" ou "Prestação de serviço".',
           'Clique em "Salvar lançamento".',
@@ -139,7 +143,7 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "No Grátis, o Painel lança entradas e saídas só do mês atual. O histórico dos outros meses fica no Financeiro, do Premium.",
+      "No Vitrine, o Painel lança entradas e saídas só do mês atual. O histórico dos outros meses fica no Financeiro, do Premium.",
       'A Meta do mês nasce em Metas, em "Criar a Meta do mês".',
       'Saída lançada em "Insumos / estoque" não sai de novo do "Quanto lucrou": o material já está no custo de cada produto vendido.',
       'Saída em "Compra de equipamento" também fica fora do "Quanto lucrou": a máquina se paga aos poucos, pela reserva.',
@@ -159,9 +163,9 @@ const LISTA = [
           'Pedidos conta só as entradas com a categoria "Venda de produto" ou "Prestação de serviço". Edite o lançamento e troque a categoria.',
       },
       {
-        pergunta: "Dá pra lançar o mês passado no Grátis",
+        pergunta: "Dá pra lançar o mês passado no Vitrine",
         resposta:
-          "Não. No Grátis vale só o mês atual. Os outros meses ficam no Financeiro, do Premium.",
+          "Não. No Vitrine vale só o mês atual. Os outros meses ficam no Financeiro, do Premium.",
       },
     ],
   },
@@ -205,10 +209,10 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "Os seis módulos abrem em todo plano, inclusive no Grátis. A Marca, o Mapa de Mercado e o Financeiro que nascem deles são do Premium.",
+      "O Planejamento é só da conta interna. A Marca, o Mapa de Mercado e o Financeiro nascem dos módulos dele.",
       "Os módulos abrem em ordem, porque cada resposta usa a anterior.",
       "Cada seção precisa de pelo menos uma resposta pra fechar.",
-      "A ajuda da IA vale nos módulos 1, 2, 3 e 6. Por mês, são 1 uso no Grátis, 30 no Premium e 60 no Pro.",
+      "A ajuda da IA vale nos módulos 1, 2, 3 e 6, com um número de usos por mês.",
       "O Módulo 4, Quanto vale, guarda a conta do mês e a Meta do mês: mínimo, mês bom e celebrar.",
     ],
     duvidas: [
@@ -245,7 +249,7 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "Perguntas por dia: 5 no Grátis, 30 no Premium e 100 no Pro.",
+      "O Assistente é do Premium e do Pro. Perguntas por dia: 30 no Premium e 100 no Pro.",
       "No Pro, o Assistente lê os números do mês antes de responder. Nos outros planos, ele responde sem olhar a conta.",
       "A conversa acompanha a troca de tela, mas não fica guardada. Recarregou a página, ela recomeça.",
       "Dúvida de imposto ou de contrato é com o contador ou o advogado.",
@@ -254,7 +258,7 @@ const LISTA = [
     duvidas: [
       {
         pergunta: "O Assistente sabe os meus números",
-        resposta: "Só no Pro, inclusive no teste do Pro.",
+        resposta: "Só no Pro.",
       },
       {
         pergunta: "Por que não consigo mais escrever",
@@ -269,8 +273,10 @@ const LISTA = [
     rota: "/configuracoes",
     outrasRotas: ["/assinar"],
     abrir: "Abrir Configurações",
-    resumo: "O que abre em cada plano, onde ver o seu e como trocar, mudar o cartão ou cancelar.",
-    trecho: "plano",
+    resumo:
+      "O que abre em cada plano, a garantia de 7 dias, onde ver o seu plano e como trocar, mudar o cartão ou cancelar.",
+    // trecho "plano" fora desde 30/11/2026 (PAY-57): o clipe fala do Grátis e dos
+    // 7 dias de Pro da conta nova, que acabaram. Volta quando a narração nova sair.
     passos: [
       {
         titulo: "Ver o seu plano",
@@ -296,20 +302,36 @@ const LISTA = [
         titulo: "Cancelar",
         itens: [
           'Em "Assinatura", clique em "Cancelar assinatura" e confirme.',
-          "O plano continua até o fim do período já pago. Depois, a conta volta pro Grátis, com tudo guardado.",
+          "Nos 7 primeiros dias da assinatura, o plano termina na hora e a Pólia devolve o valor inteiro, pelo mesmo meio de pagamento.",
+          "Depois desse prazo, o plano continua até o fim do período já pago. Aí a conta fica parada até uma nova assinatura, com tudo guardado.",
+        ],
+      },
+      {
+        titulo: "Conta sem plano",
+        itens: [
+          "Conta sem assinatura ativa fica parada: os dados continuam guardados, e abrem só Configurações, Ajuda, Chamados e a tela de assinar.",
+          "Na tela de assinar, escolha o plano e o ciclo e faça o pagamento. O acesso volta na hora, com tudo como estava.",
         ],
       },
     ],
     bomSaber: [
-      "Grátis, R$ 0: Painel, Calculadora, Produtos (até 5), Pedidos (até 15 abertos), Metas e Assistente.",
-      `Premium, ${reaisDoPlano(PRECOS.controle.precoMensal)} por mês: Produtos e Pedidos sem limite, mais Vendas, Financeiro, Clientes, Calendário, Projeção, Raio-x, Encomenda, Equipamentos, Resumo pro contador e a Vitrine online ligada aos Pedidos.`,
-      `Pro, ${reaisDoPlano(PRECOS.projete.precoMensal)} por mês: tudo do Premium, mais a conexão com o Mercado Livre.`,
-      "Nos 7 dias seguintes à contratação, dá pra desistir e receber o valor de volta.",
+      `Vitrine, ${reaisDoPlano(PRECOS.vitrine.precoMensal)} por mês: Painel, Vitrine online, Produtos e Pedidos sem limite e a Calculadora de preço. O resto do sistema aparece com cadeado no menu.`,
+      `Premium, ${reaisDoPlano(PRECOS.controle.precoMensal)} por mês: tudo do Vitrine, mais Vendas, Estoque, Financeiro, Clientes, Calendário, Metas, Assistente, Projeção, Raio-x, Encomenda, Equipamentos e Resumo pro contador.`,
+      `Pro, ${reaisDoPlano(PRECOS.projete.precoMensal)} por mês: tudo do Premium, mais a conexão com o Mercado Livre e o Assistente que lê os números do mês antes de responder.`,
+      `No anual, o ano custa 10 mensalidades: Vitrine ${reaisDoPlano(PRECOS.vitrine.precoAnual)}, Premium ${reaisDoPlano(PRECOS.controle.precoAnual)} e Pro ${reaisDoPlano(PRECOS.projete.precoAnual)}.`,
+      "Todo plano tem 7 dias de garantia, contados da assinatura: cancelou nesse prazo, a Pólia devolve o valor inteiro. A renovação e a troca de plano não abrem um prazo novo.",
+      "A Pólia One não tem plano gratuito nem teste do Pro pra conta nova. A conta nasce no plano escolhido, já pago.",
     ],
     duvidas: [
       {
         pergunta: "Se eu cancelar, perco os dados",
-        resposta: "Não. As telas pagas deixam de abrir, mas tudo continua guardado.",
+        resposta:
+          "Não. A conta fica parada, mas tudo continua guardado. Assinou de novo, tudo volta como estava.",
+      },
+      {
+        pergunta: "A minha conta era do plano Grátis. E agora",
+        resposta:
+          "O plano Grátis acabou em 30/11/2026. A conta segue com tudo guardado e abre de novo assim que um plano é assinado, a partir do Vitrine.",
       },
       {
         pergunta: "Como troco o cartão",
@@ -411,7 +433,7 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "No plano Grátis cabem 5 produtos ativos. No Premium e no Pro, sem limite.",
+      "Produtos abre em todo plano, do Vitrine ao Pro, sem limite de produtos.",
       "Produto não se apaga, só fica inativo, pra não perder o histórico de venda.",
       "A planilha aceita .csv ou .txt, até 5 MB e até 1000 produtos por vez.",
       'As abas "Materiais e receitas", "Estoque" e "Equipamentos" ficam na mesma tela, ao lado do "Catálogo", cada uma com o número do que tem nela.',
@@ -472,7 +494,7 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "Calcular é livre em todo plano. No Grátis com 5 produtos no catálogo, a conta funciona, mas guardar pede o Premium.",
+      "A Calculadora abre em todo plano, do Vitrine ao Pro, e guarda o preço no produto sem limite.",
       'A aba "Encomenda (sob medida)" mostra o preço no Premium e no Pro.',
       "Com a Meta do mês criada, a Calculadora mostra quantas vendas desse produto fecham a meta.",
       'No Premium, "Quanto esse preço deixa em cada canal" compara o lucro por canal, com as taxas salvas em Vendas.',
@@ -686,7 +708,7 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "O Financeiro é do Premium e do Pro. No Grátis, a entrada e a saída do mês são lançadas pelo Painel.",
+      "O Financeiro é do Premium e do Pro. No Vitrine, a entrada e a saída do mês são lançadas pelo Painel.",
       'A barra "Onde o mês está agora" compara o que entrou com a Meta do mês, que nasce em Metas. Ela aparece no mês de hoje, quando a meta existe.',
       'O mês escolhido no topo vale pra tela toda: os cartões "Entrou", "Saiu" e "Lucro do mês", a aba "Lançamentos" e o "Fechamento". "A pagar" e "A receber" mostram tudo o que está em aberto, de qualquer mês.',
       'O número ao lado de cada aba conta o que tem nela. Em "A pagar", ele fica vermelho quando tem conta atrasada.',
@@ -762,7 +784,7 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "Metas abre em todo plano, inclusive no Grátis.",
+      "Metas é do Premium e do Pro.",
       "São até 3 metas ativas por vez. A Meta do mês não entra nessa conta.",
       "A Meta do mês não muda de nome: Painel, Financeiro, Calculadora, Projeção e Raio-x encontram ela por esse nome.",
     ],
@@ -970,7 +992,7 @@ const LISTA = [
     ],
     bomSaber: [
       'O quadro "Pedidos" já vem pronto, é sempre o primeiro da lista e não conta no limite de quadros. Ele tem tutorial próprio.',
-      "No plano Grátis cabe 1 quadro e até 100 cartões. No Premium e no Pro, sem limite.",
+      "Sem limite de quadros nem de cartões.",
       "As colunas podem ser renomeadas no lápis, mas são sempre seis.",
       "Todo cartão com prazo aparece no Calendário.",
       "Apagar um cartão ou um quadro não tem volta.",
@@ -1037,7 +1059,7 @@ const LISTA = [
       'Pedido pago na hora entra no Financeiro na hora. "Ainda não" deixa o valor a receber até a entrega.',
       "Atrasado é o pedido aberto com o dia da entrega já passado. O cartão avisa em vermelho.",
       '"Entregue" mostra o que foi entregue nos últimos 7 dias, contando a entrega combinada ou o dia em que o pedido chegou em "Entregue". Pedido atrasado que você finaliza hoje continua ali. Os mais antigos continuam em Vendas.',
-      "No plano Grátis cabem 15 pedidos abertos ao mesmo tempo. No Premium e no Pro, sem limite.",
+      "O quadro de Pedidos abre em todo plano, do Vitrine ao Pro, sem limite de pedidos abertos.",
       'Lançar a próxima encomenda e levar um pedido até "Entregue" são os dois primeiros dos Primeiros passos do Painel.',
       'O cartão mostra quanto o pedido lucra quando o produto tem custo. Sem custo, ele avisa "falta o custo pra mostrar o lucro": coloque em Produtos e a Pólia One corrige a venda.',
       "Pedido novo que chega pela Vitrine online também aparece no sino, no alto da tela, com o nome da cliente e o valor.",
@@ -1048,11 +1070,6 @@ const LISTA = [
         pergunta: "Cancelei um pedido. O que acontece",
         resposta:
           "Os itens voltam pro estoque, o valor sai do Financeiro e o pedido sai do quadro. Em Vendas, ele fica como cancelado.",
-      },
-      {
-        pergunta: 'Por que o botão "Novo pedido" está apagado',
-        resposta:
-          'No Grátis, o quadro já tem 15 pedidos abertos. Mova pra "Entregue" os que já saíram e o botão volta.',
       },
       {
         pergunta: "Combinei outro dia com a cliente",
@@ -1146,7 +1163,7 @@ const LISTA = [
       'Pedido da loja entra em Pedidos como "a receber", em "A fazer", e a cliente vira ficha em Clientes pelo WhatsApp.',
       "O endereço da loja fica com a marca: depois de usado, não passa pra outra conta.",
       'Produto de "Pronta entrega" ganha a etiqueta na vitrine. Pedido só com pronta entrega entra em Pedidos com entrega pra hoje; misturado com encomenda, vale o prazo de produção da loja.',
-      "A Vitrine online é do Premium e do Pro. No Grátis, a loja fecha e mostra que não está aberta agora; os produtos e as fotos continuam guardados.",
+      "A Vitrine online abre em todo plano, do Vitrine ao Pro. Conta sem assinatura ativa fica com a loja fechada, mostrando que não está aberta agora; os produtos e as fotos continuam guardados.",
       "Cada pedido novo da loja aparece no sino, no alto da tela, com o nome da cliente e o valor.",
       'Em "Endereço", o bloco "No domínio da marca" pede a loja num endereço próprio, como suamarca.com.br. Quem liga o domínio é o Pólia Lab, como serviço à parte: "Pedir o domínio próprio" abre um chamado já escrito, e a resposta chega em Seus chamados. Com o domínio ligado, o bloco mostra o endereço.',
       'Com 8 produtos ou mais, a loja ganha o campo "Buscar produto": ele acha pelo nome, sem ligar pra acento, e soma com a categoria escolhida.',
@@ -1471,11 +1488,25 @@ export function vizinhosDoTutorial(slug: string): {
   return { anterior: ORDENADOS[i - 1], proximo: ORDENADOS[i + 1] };
 }
 
-/** Plano que a tela pede, com o nome visível (Grátis/Premium/Pro). */
+/**
+ * Plano que a tela pede, com o nome visível. Rota de tier "confere" abre até pra
+ * conta sem plano (Configurações, Ajuda): "Todos". Rota "vitrine" é do Vitrine, o
+ * plano de entrada desde o fim do Grátis (PAY-57, 30/11/2026).
+ */
 export function planoDoTutorial(t: Tutorial): PlanoVisivel {
   if (t.plano) return t.plano;
   if (ehRotaProjete(t.rota)) return "Pro";
-  return tierMinimoDaRota(t.rota) === "confere" ? "Grátis" : "Premium";
+  const tier = tierMinimoDaRota(t.rota);
+  if (tier === "confere") return "Todos";
+  return tier === "vitrine" ? "Vitrine" : "Premium";
+}
+
+/**
+ * A tela abre em qualquer plano (o Vitrine é o de entrada e todo plano o inclui):
+ * a lista não põe etiqueta e a página diz "todos os planos".
+ */
+export function abreEmTodoPlano(plano: PlanoVisivel): boolean {
+  return plano === "Todos" || plano === "Vitrine";
 }
 
 function normalizar(s: string): string {

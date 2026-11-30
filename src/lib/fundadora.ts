@@ -36,6 +36,7 @@ export function tiersPagosDaConta(
   if (!temPrecoHonrado || !dentroDoPrazoFundadora(agora)) return hoje;
   const antigo = tiersPagosDeFundadora();
   return {
+    vitrine: hoje.vitrine,
     controle: {
       ...hoje.controle,
       precoMensal: antigo.controle.precoMensal,

@@ -13,6 +13,7 @@ export interface Cortesia {
 export function nomeDoPlanoCortesia(chave: string | null | undefined): string | null {
   if (chave === "projete") return "Pro";
   if (chave === "controle") return "Premium";
+  if (chave === "vitrine") return "Vitrine";
   return null;
 }
 
@@ -29,7 +30,9 @@ function liberouNaConta(c: Cortesia): string {
 // Sem data, não promete o "sem cobrança": cupom sem fim não cancela sozinho.
 function ateQuando(c: Cortesia): string[] {
   return c.ate
-    ? [`O acesso vai até ${c.ate}. Depois disso a conta volta pro plano Grátis, sem nenhuma cobrança.`]
+    ? [
+        `O acesso vai até ${c.ate}. Depois disso a cortesia termina sem nenhuma cobrança, e a conta fica parada até uma assinatura, com os dados guardados.`,
+      ]
     : [];
 }
 
@@ -48,9 +51,10 @@ export function contextoDaAtivacao(c?: Cortesia | null): string {
 }
 
 export function cortesiaDoContexto(contexto: string): Cortesia | null {
-  const m = /^e-mail de ativação \(cortesia(?: (Premium|Pro))?(?: até (\d{2}\/\d{2}\/\d{4}))?\)$/.exec(
-    contexto,
-  );
+  const m =
+    /^e-mail de ativação \(cortesia(?: (Vitrine|Premium|Pro))?(?: até (\d{2}\/\d{2}\/\d{4}))?\)$/.exec(
+      contexto,
+    );
   return m ? { plano: m[1] ?? null, ate: m[2] ?? null } : null;
 }
 

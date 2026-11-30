@@ -132,9 +132,10 @@ describe("tutoriais por ferramenta", () => {
     try {
       const mod = await import("./tutoriais");
       const planos = mod.tutorialPorSlug("planos")!.bomSaber.join(" ");
+      expect(planos).toContain("R$ 19,90");
       expect(planos).toContain("R$ 39,90");
-      expect(planos).toContain("R$ 79,90");
-      expect(planos).not.toMatch(/29,90|47,90/);
+      expect(planos).toContain("R$ 69,90");
+      expect(planos).not.toMatch(/29,90|47,90|79,90/);
       expect(mod.tutorialPorSlug("raiox")!.bomSaber[0]).toBe("O Raio-x é do Premium e do Pro.");
     } finally {
       vi.useRealTimers();
@@ -142,7 +143,10 @@ describe("tutoriais por ferramenta", () => {
   });
 
   it("nomeia o plano visível de cada tela", () => {
-    expect(planoDoTutorial(tutorialPorSlug("metas")!)).toBe("Grátis");
+    // Fim do Grátis (PAY-57, 30/11/2026): Metas subiu pro Premium, Pedidos é do Vitrine.
+    expect(planoDoTutorial(tutorialPorSlug("metas")!)).toBe("Premium");
+    expect(planoDoTutorial(tutorialPorSlug("pedidos")!)).toBe("Vitrine");
+    expect(planoDoTutorial(tutorialPorSlug("planos")!)).toBe("Todos");
     expect(planoDoTutorial(tutorialPorSlug("financeiro")!)).toBe("Premium");
     expect(planoDoTutorial(tutorialPorSlug("raiox")!)).toBe("Premium");
     // A tela abre em todo plano, mas conectar o canal é do Pro.

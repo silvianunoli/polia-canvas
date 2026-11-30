@@ -12,6 +12,11 @@ vi.hoisted(() => {
   process.env.STRIPE_PRICE_ID_CONTROLE_ANUAL_DEZ2026 = "price_controle_anual_novo";
   process.env.STRIPE_PRICE_ID_PROJETE_MENSAL_DEZ2026 = "price_projete_mensal_novo";
   process.env.STRIPE_PRICE_ID_PROJETE_ANUAL_DEZ2026 = "price_projete_anual_novo";
+  // PAY-57 (30/11/2026): Pro a 69,90/699 e o plano Vitrine.
+  process.env.STRIPE_PRICE_ID_PROJETE_MENSAL_6990 = "price_projete_mensal_6990";
+  process.env.STRIPE_PRICE_ID_PROJETE_ANUAL_6990 = "price_projete_anual_6990";
+  process.env.STRIPE_PRICE_ID_VITRINE_MENSAL = "price_vitrine_mensal";
+  process.env.STRIPE_PRICE_ID_VITRINE_ANUAL = "price_vitrine_anual";
 });
 
 // createServerFn vira um builder de mentira: guarda o validador e devolve o
@@ -129,7 +134,8 @@ describe("precoParaPlano", () => {
 
   it("depois da virada, cobra o Price novo", () => {
     expect(precoParaPlano("controle_mensal", DEPOIS)).toBe("price_controle_mensal_novo");
-    expect(precoParaPlano("projete_anual", DEPOIS)).toBe("price_projete_anual_novo");
+    expect(precoParaPlano("projete_anual", DEPOIS)).toBe("price_projete_anual_6990");
+    expect(precoParaPlano("vitrine_mensal", DEPOIS)).toBe("price_vitrine_mensal");
   });
 
   it("com o preço honrado, segue no Price antigo depois da virada", () => {
@@ -216,7 +222,7 @@ describe("iniciarAssinatura", () => {
     expect(stripeMock.subscriptions.create).toHaveBeenCalledWith(
       expect.objectContaining({
         customer: "cus_novo",
-        items: [{ price: "price_projete_anual_novo" }],
+        items: [{ price: "price_projete_anual_6990" }],
         metadata: { fundadora: "nao" },
         payment_behavior: "default_incomplete",
         // Sem o caminho inteiro o Stripe não devolve o confirmation_secret.
@@ -229,7 +235,7 @@ describe("iniciarAssinatura", () => {
         user_id: "u-1",
         stripe_customer_id: "cus_novo",
         stripe_subscription_id: "sub_1",
-        price_id: "price_projete_anual_novo",
+        price_id: "price_projete_anual_6990",
         status: "incomplete",
         current_period_end: new Date(1_800_000_000 * 1000).toISOString(),
       }),
@@ -266,7 +272,11 @@ describe("iniciarAssinatura", () => {
     };
 
     expect(stripeMock.subscriptions.create).not.toHaveBeenCalled();
-    expect(dispararAlerta).toHaveBeenCalledWith("checkout_erro", expect.any(String), expect.anything());
+    expect(dispararAlerta).toHaveBeenCalledWith(
+      "checkout_erro",
+      expect.any(String),
+      expect.anything(),
+    );
     expect(r.error).toBe("A Pólia One não conseguiu iniciar sua assinatura agora. Tenta de novo.");
   });
 
@@ -616,6 +626,7 @@ describe("cancelarAssinatura", () => {
     expect(await cancelar({ context })).toEqual({
       ok: false,
       error: "Você não tem uma assinatura ativa pra cancelar.",
+      garantia: false,
     });
     expect(stripeMock.subscriptions.update).not.toHaveBeenCalled();
   });
@@ -626,9 +637,12 @@ describe("cancelarAssinatura", () => {
     );
     const update = consulta({ error: null });
     from.mockReturnValueOnce(update);
-    stripeMock.subscriptions.update.mockResolvedValue({ cancel_at_period_end: true });
+    stripeMock.subscriptions.update.mockResolvedValue({
+      cancel_at_period_end: true,
+      start_date: Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60,
+    });
 
-    expect(await cancelar({ context })).toEqual({ ok: true, error: null });
+    expect(await cancelar({ context })).toEqual({ ok: true, error: null, garantia: false });
     expect(stripeMock.subscriptions.update).toHaveBeenCalledWith("sub_1", {
       cancel_at_period_end: true,
     });
@@ -642,7 +656,19 @@ describe("cancelarAssinatura", () => {
     );
     from.mockReturnValueOnce(consulta({ error: { message: "db" } }));
     stripeMock.subscriptions.update.mockResolvedValue({ cancel_at_period_end: true });
-    expect(await cancelar({ context })).toEqual({ ok: true, error: null });
+    expect(await cancelar({ context })).toEqual({ ok: true, error: null, garantia: false });
+  });
+
+  it("garantia de 7 dias (PAY-57): assinatura de 2 dias avisa que o valor volta", async () => {
+    from.mockReturnValueOnce(
+      consulta({ data: { stripe_subscription_id: "sub_1", status: "active" } }),
+    );
+    from.mockReturnValueOnce(consulta({ error: null }));
+    stripeMock.subscriptions.update.mockResolvedValue({
+      cancel_at_period_end: true,
+      start_date: Math.floor(Date.now() / 1000) - 2 * 24 * 60 * 60,
+    });
+    expect(await cancelar({ context })).toEqual({ ok: true, error: null, garantia: true });
   });
 
   it("exceção da Stripe devolve ok false", async () => {
@@ -653,6 +679,7 @@ describe("cancelarAssinatura", () => {
     expect(await cancelar({ context })).toEqual({
       ok: false,
       error: "A Pólia One não conseguiu cancelar sua assinatura agora. Tenta de novo.",
+      garantia: false,
     });
   });
 });

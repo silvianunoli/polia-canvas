@@ -6,8 +6,10 @@ describe("resumoDoPlano (PAY-31: o diálogo de pagamento diz plano e preço)", (
   it("monta plano, preço e ciclo", () => {
     expect(resumoDoPlano("controle_mensal")).toBe("Premium, R$ 39,90 por mês");
     expect(resumoDoPlano("controle_anual")).toBe("Premium, R$ 399,00 por ano");
-    expect(resumoDoPlano("projete_mensal")).toBe("Pro, R$ 79,90 por mês");
-    expect(resumoDoPlano("projete_anual")).toBe("Pro, R$ 799,00 por ano");
+    expect(resumoDoPlano("projete_mensal")).toBe("Pro, R$ 69,90 por mês");
+    expect(resumoDoPlano("projete_anual")).toBe("Pro, R$ 699,00 por ano");
+    expect(resumoDoPlano("vitrine_mensal")).toBe("Vitrine, R$ 19,90 por mês");
+    expect(resumoDoPlano("vitrine_anual")).toBe("Vitrine, R$ 199,00 por ano");
   });
 
   it("com o preço honrado, o diálogo diz o que a conta paga", () => {
@@ -26,7 +28,9 @@ import {
   ehRotaProjete,
   recursoLiberado,
   rotaLiberada,
+  temPlanoAtivo,
   temProjete,
+  temVitrine,
   tierDoPlano,
   tierMinimoDaRota,
   tierPagoDaRota,
@@ -52,7 +56,7 @@ describe("tierMinimoDaRota", () => {
   });
 
   it("casa prefixo com subrota, mas não com nome parecido", () => {
-    expect(tierMinimoDaRota("/planejamento/modulo/3")).toBe("confere");
+    expect(tierMinimoDaRota("/pedidos/123")).toBe("vitrine");
     expect(tierMinimoDaRota("/planejamentos-secretos")).toBe("controle");
   });
 });
@@ -62,9 +66,40 @@ describe("rotaLiberada", () => {
     expect(rotaLiberada("/financeiro", "beta")).toBe(true);
   });
 
-  it("libera rota confere pra todo mundo", () => {
-    expect(rotaLiberada("/painel", "confere")).toBe(true);
-    expect(rotaLiberada("/planejamento", null)).toBe(true);
+  it("libera rota confere pra todo mundo, até pra conta sem plano", () => {
+    expect(rotaLiberada("/configuracoes", "confere")).toBe(true);
+    expect(rotaLiberada("/chamados", null)).toBe(true);
+    expect(rotaLiberada("/como-usar/pedidos", "cancelada")).toBe(true);
+  });
+
+  it("conta sem plano (fim do Grátis, PAY-57) fica travada", () => {
+    for (const rota of ["/painel", "/produtos", "/pedidos", "/calculadora", "/metas", "/aimer"]) {
+      expect(rotaLiberada(rota, "confere")).toBe(false);
+      expect(rotaLiberada(rota, "cancelada")).toBe(false);
+    }
+    expect(temPlanoAtivo("confere")).toBe(false);
+    expect(temPlanoAtivo("cancelada")).toBe(false);
+    expect(temPlanoAtivo(null)).toBe(false);
+    expect(temPlanoAtivo("vitrine")).toBe(true);
+    expect(temPlanoAtivo("beta")).toBe(true);
+  });
+
+  it("o Vitrine abre Painel, Vitrine online, Produtos, Pedidos e Calculadora, e o resto tem cadeado", () => {
+    for (const rota of ["/painel", "/catalogo", "/produtos", "/pedidos", "/calculadora"]) {
+      expect(recursoLiberado(rota, "vitrine")).toBe(true);
+    }
+    for (const rota of [
+      "/metas",
+      "/aimer",
+      "/vendas",
+      "/financeiro",
+      "/clientes",
+      "/calendario",
+      "/raiox",
+    ]) {
+      expect(recursoLiberado(rota, "vitrine")).toBe(false);
+    }
+    expect(temVitrine("vitrine")).toBe(true);
   });
 
   it("bloqueia rota paga no confere", () => {
@@ -74,18 +109,17 @@ describe("rotaLiberada", () => {
 
   // COPY-03 (03/09/2026): o card do Confere promete "até 3 metas acompanhadas".
   // Enquanto /metas exigia Controle, a promessa entregava zero.
-  it("abre /metas no confere, que é o que a landing promete", () => {
-    expect(rotaLiberada("/metas", "confere")).toBe(true);
-    expect(recursoLiberado("/metas", "confere")).toBe(true);
-    expect(tierMinimoDaRota("/metas")).toBe("confere");
+  it("Metas começa no Premium desde o fim do Grátis", () => {
+    expect(rotaLiberada("/metas", "controle")).toBe(true);
+    expect(tierMinimoDaRota("/metas")).toBe("controle");
   });
 
   // A Calculadora virou ferramenta própria e abre no plano Grátis: calcular não
   // gasta cota, só guardar como produto (cota do catálogo, em /produtos).
-  it("abre /calculadora no confere", () => {
-    expect(rotaLiberada("/calculadora", "confere")).toBe(true);
-    expect(recursoLiberado("/calculadora", "confere")).toBe(true);
-    expect(tierMinimoDaRota("/calculadora")).toBe("confere");
+  it("abre /calculadora a partir do Vitrine", () => {
+    expect(rotaLiberada("/calculadora", "vitrine")).toBe(true);
+    expect(recursoLiberado("/calculadora", "vitrine")).toBe(true);
+    expect(tierMinimoDaRota("/calculadora")).toBe("vitrine");
   });
 
   // COPY-04 (03/09/2026): o registro de entrada/saída abriu pro Confere por um
@@ -146,8 +180,8 @@ describe("recursoLiberado", () => {
   });
 
   it("mantém o comportamento das demais rotas", () => {
-    expect(recursoLiberado("/painel", "confere")).toBe(true);
-    expect(recursoLiberado("/financeiro", "confere")).toBe(false);
+    expect(recursoLiberado("/painel", "vitrine")).toBe(true);
+    expect(recursoLiberado("/financeiro", "vitrine")).toBe(false);
     expect(recursoLiberado("/financeiro", "controle")).toBe(true);
   });
 
@@ -158,7 +192,9 @@ describe("recursoLiberado", () => {
 
 describe("tierPagoDaRota", () => {
   it("nomeia o plano certo pra tela de upgrade", () => {
-    expect(tierPagoDaRota("/catalogo")).toBe("controle");
+    expect(tierPagoDaRota("/catalogo")).toBe("vitrine");
+    expect(tierPagoDaRota("/pedidos")).toBe("vitrine");
+    expect(tierPagoDaRota("/agenda-redes")).toBe("projete");
     expect(tierPagoDaRota("/raiox")).toBe("controle");
     expect(tierPagoDaRota("/financeiro")).toBe("controle");
   });
@@ -176,8 +212,10 @@ describe("valorDoPlano", () => {
   it("devolve o preço cobrado de cada plano pago", () => {
     expect(valorDoPlano("controle_mensal")).toBe(39.9);
     expect(valorDoPlano("controle_anual")).toBe(399);
-    expect(valorDoPlano("projete_mensal")).toBe(79.9);
-    expect(valorDoPlano("projete_anual")).toBe(799);
+    expect(valorDoPlano("projete_mensal")).toBe(69.9);
+    expect(valorDoPlano("projete_anual")).toBe(699);
+    expect(valorDoPlano("vitrine_mensal")).toBe(19.9);
+    expect(valorDoPlano("vitrine_anual")).toBe(199);
   });
 
   it("chave desconhecida ou vazia volta null", () => {
@@ -277,8 +315,8 @@ describe("lista de benefícios dos planos", () => {
 });
 
 describe("abas do app Android (AND-07)", () => {
-  it("Hoje e Mais abrem no Grátis; o cadeado fica em cada tela listada", () => {
-    expect(rotaLiberada("/hoje", "confere")).toBe(true);
+  it("Hoje abre no Vitrine e Mais até sem plano; o cadeado fica em cada tela listada", () => {
+    expect(rotaLiberada("/hoje", "vitrine")).toBe(true);
     expect(rotaLiberada("/mais", "confere")).toBe(true);
     expect(rotaLiberada("/vendas", "confere")).toBe(false);
   });
@@ -291,13 +329,14 @@ describe("virada de preços, antecipada pra 06/11/2026 (PAY-43/44/45)", () => {
     expect(depoisDaVirada(DEZ)).toBe(true);
   });
 
-  it("preços: 29,90/299 e 47,90/479 antes da virada; 39,90/399 e 79,90/799 depois", () => {
+  it("preços: 29,90/299 e 47,90/479 antes da virada; 39,90/399 e 69,90/699 depois (PAY-57)", () => {
     const nov = tiersPagos(NOV);
     const dez = tiersPagos(DEZ);
     expect([nov.controle.precoMensal, nov.controle.precoAnual]).toEqual([29.9, 299]);
     expect([nov.projete.precoMensal, nov.projete.precoAnual]).toEqual([47.9, 479]);
     expect([dez.controle.precoMensal, dez.controle.precoAnual]).toEqual([39.9, 399]);
-    expect([dez.projete.precoMensal, dez.projete.precoAnual]).toEqual([79.9, 799]);
+    expect([dez.projete.precoMensal, dez.projete.precoAnual]).toEqual([69.9, 699]);
+    expect([dez.vitrine.precoMensal, dez.vitrine.precoAnual]).toEqual([19.9, 199]);
   });
 
   it("o preço de antes da virada segue disponível em qualquer data", () => {

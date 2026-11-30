@@ -45,13 +45,13 @@ describe("testePro", () => {
     expect(textoFaixaTeste(teste(0.3), agora)?.texto).toMatch(/^Último dia/);
   });
 
-  it("depois que acaba lembra por 3 dias, só quem voltou pro Grátis", () => {
+  it("depois que acaba lembra por 3 dias, só quem terminou sem assinar", () => {
     const voltou = teste(-1, {
       encerradoEm: new Date(agora - 2 * DIA).toISOString(),
       resultado: "voltou_gratis",
     });
     expect(testeAcabouHaPouco(voltou, agora)).toBe(true);
-    expect(textoFaixaTeste(voltou, agora)?.cta).toBe("Quero o Pro de volta");
+    expect(textoFaixaTeste(voltou, agora)?.cta).toBe("Ver os planos");
     expect(
       testeAcabouHaPouco(
         { ...voltou, encerradoEm: new Date(agora - 4 * DIA).toISOString() },

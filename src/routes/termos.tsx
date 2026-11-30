@@ -63,7 +63,7 @@ function TermosPage() {
                 Termos de uso
               </h1>
               <p className="mt-3 text-[14px] text-[var(--ink-soft)]">
-                Última atualização: 06/10/2026
+                Última atualização: 30/11/2026
               </p>
 
               <p className="mt-6 text-[17px] leading-[1.7] text-[var(--ink-soft)]">
@@ -72,8 +72,8 @@ function TermosPage() {
                 usuária concorda com o que está aqui.
               </p>
               <p className="mt-4 text-[15px] leading-[1.7] text-[var(--ink-soft)]">
-                A Pólia é operada por Nunoli Soluções Digitais Ltda, CNPJ 18.305.925/0001-06,
-                com sede na Rua Kenkiti Shimomoto, São Paulo/SP (“Pólia”, “nós”). Contato:{" "}
+                A Pólia é operada por Nunoli Soluções Digitais Ltda, CNPJ 18.305.925/0001-06, com
+                sede na Rua Kenkiti Shimomoto, São Paulo/SP (“Pólia”, “nós”). Contato:{" "}
                 <a href="mailto:oi@usepolia.com.br" className={LINK}>
                   oi@usepolia.com.br
                 </a>
@@ -127,25 +127,29 @@ function TermosPage() {
               <h2 id="planos">4. Planos e pagamento</h2>
               <ul>
                 <li>
-                  Os valores e ciclos de cobrança vigentes são os informados na seção de{" "}
-                  <Link to="/" hash="planos" className={LINK}>
+                  A Pólia tem três planos pagos: Vitrine, Premium e Pro. Os valores, ciclos de
+                  cobrança e o que cada plano inclui são os informados na página de{" "}
+                  <Link to="/planos" className={LINK}>
                     Planos
                   </Link>
-                  .
+                  . Não há plano gratuito nem período de teste gratuito.
                 </li>
                 <li>
-                  Antes de assinar, dá pra testar a Pólia à vontade no plano Grátis, sem prazo.
+                  O pagamento é feito na contratação. A cobrança é recorrente e renova
+                  automaticamente, todo mês ou todo ano, conforme o ciclo escolhido. Ao cancelar, a
+                  cobrança para a partir dali. Não há mais nenhuma renovação.
                 </li>
                 <li>
-                  A cobrança é recorrente e renova automaticamente. Ao cancelar, a cobrança para a
-                  partir dali. Não há mais nenhuma renovação.
+                  Todo plano tem garantia de 7 dias, contados da contratação: quem cancela nesse
+                  prazo recebe de volta o valor integral pago (o que também cumpre o direito de
+                  arrependimento do art. 49 do Código de Defesa do Consumidor). As renovações
+                  automáticas e a troca de plano (do Premium para o Pro, por exemplo) não abrem um
+                  novo prazo. Como cancelar está na seção 8.
                 </li>
                 <li>
-                  Quem assina um plano pago tem 7 dias, contados da contratação, para desistir e
-                  receber o valor de volta por inteiro (direito de arrependimento, art. 49 do Código
-                  de Defesa do Consumidor). As renovações automáticas e a troca de plano pago (do
-                  Premium para o Pro, por exemplo) não abrem um novo prazo.
-                  Como pedir está na seção 8.
+                  Conta sem assinatura ativa fica bloqueada: os dados continuam guardados, e só
+                  abrem as configurações da conta, a ajuda, os chamados de suporte e a tela de
+                  assinatura. Ao assinar de novo, o acesso volta com os dados como estavam.
                 </li>
                 <li>Impostos aplicáveis podem incidir conforme a legislação brasileira.</li>
               </ul>
@@ -179,24 +183,28 @@ function TermosPage() {
 
               <h2 id="cancelamento">8. Cancelamento</h2>
               <p>
-                O cancelamento pode ser feito quando quiser, direto no aplicativo, sem precisar
-                ligar ou justificar. O acesso continua até o fim do ciclo já pago. Nós podemos
-                encerrar contas que violem estes termos, avisando quando for possível.
+                O cancelamento pode ser feito quando quiser, direto no aplicativo, em Configurações,
+                sem precisar ligar ou justificar. Fora do prazo de garantia, o acesso continua até o
+                fim do ciclo já pago e, depois dele, a conta fica bloqueada com os dados guardados,
+                como descrito na seção 4. Nós podemos encerrar contas que violem estes termos,
+                avisando quando for possível.
               </p>
               <p>
-                <strong className="text-[var(--ink)]">Arrependimento em 7 dias.</strong> Nos 7 dias
-                seguintes à contratação de um plano pago, mensal ou anual, a usuária pode desistir
-                sem justificar e recebe de volta o valor integral pago. O prazo vale só para a
-                contratação: as renovações automáticas, mensais ou anuais, e a troca entre planos
-                pagos (do Premium para o Pro, por exemplo) não dão direito a novo arrependimento. O pedido é feito por e-mail para{" "}
+                <strong className="text-[var(--ink)]">Garantia de 7 dias.</strong> Nos 7 dias
+                seguintes à contratação de qualquer plano, mensal ou anual, a usuária pode cancelar
+                sem justificar e recebe de volta o valor integral pago. O cancelamento feito no
+                aplicativo dentro desse prazo encerra a assinatura na hora e dispara o reembolso
+                automaticamente. O prazo vale só para a contratação: as renovações automáticas,
+                mensais ou anuais, e a troca entre planos (do Premium para o Pro, por exemplo) não
+                dão direito a nova garantia. Quem preferir pode pedir por e-mail para{" "}
                 <a href="mailto:privacidade@usepolia.com.br" className={LINK}>
                   privacidade@usepolia.com.br
                 </a>
-                , com o e-mail da conta. A assinatura é cancelada, a conta volta para o plano
-                Grátis com os dados guardados, e o valor é devolvido pelo mesmo meio de pagamento.
-                O prazo para o estorno aparecer na fatura depende do cartão ou do banco. Quando o
-                meio de pagamento não permite estorno direto, como o boleto, a Pólia combina a
-                devolução com a usuária por e-mail.
+                , com o e-mail da conta. Depois do reembolso, a conta fica bloqueada com os dados
+                guardados, e o valor é devolvido pelo mesmo meio de pagamento. O prazo para o
+                estorno aparecer na fatura depende do cartão ou do banco. Quando o meio de pagamento
+                não permite estorno direto, como o boleto, a Pólia combina a devolução com a usuária
+                por e-mail.
               </p>
 
               <h2 id="garantias">9. Garantias e responsabilidade</h2>

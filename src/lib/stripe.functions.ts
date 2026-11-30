@@ -12,6 +12,7 @@ import {
   soDigitos,
   tipoDocumento,
 } from "../../supabase/functions/_shared/documentoFiscal";
+import { dentroDaGarantia } from "../../supabase/functions/_shared/stripeWebhookRegras";
 
 let _stripe: Stripe | undefined;
 
@@ -27,12 +28,17 @@ export function stripeClient(): Stripe {
 }
 
 export type PlanoAssinatura =
+  | "vitrine_mensal"
+  | "vitrine_anual"
   | "controle_mensal"
   | "controle_anual"
   | "projete_mensal"
   | "projete_anual";
 
 const ENV_PRICE_POR_PLANO: Record<PlanoAssinatura, string | undefined> = {
+  // Plano Vitrine (PAY-57, 30/11/2026): nasceu depois da virada, só tem um par.
+  vitrine_mensal: process.env.STRIPE_PRICE_ID_VITRINE_MENSAL,
+  vitrine_anual: process.env.STRIPE_PRICE_ID_VITRINE_ANUAL,
   controle_mensal: process.env.STRIPE_PRICE_ID_CONTROLE_MENSAL,
   controle_anual: process.env.STRIPE_PRICE_ID_CONTROLE_ANUAL,
   projete_mensal: process.env.STRIPE_PRICE_ID_PROJETE_MENSAL,
@@ -42,11 +48,16 @@ const ENV_PRICE_POR_PLANO: Record<PlanoAssinatura, string | undefined> = {
 // Prices da virada (src/lib/planos.ts): Premium R$ 39,90 / R$ 399 e Pro R$ 79,90 /
 // R$ 799. Os de cima continuam existindo no Stripe: cobram quem assinou antes da
 // virada (assinatura não muda de Price sozinha) e quem tem o preço honrado.
+// PAY-57 (30/11/2026): o Pro desce pra R$ 69,90 / R$ 699 em Prices novos
+// (STRIPE_PRICE_ID_PROJETE_*_6990). Os *_DEZ2026 do Pro (79,90/799) seguem no
+// mapa de infoDoPreco e no webhook enquanto alguma assinatura usar.
 const ENV_PRICE_DEZ_2026: Record<PlanoAssinatura, string | undefined> = {
+  vitrine_mensal: process.env.STRIPE_PRICE_ID_VITRINE_MENSAL,
+  vitrine_anual: process.env.STRIPE_PRICE_ID_VITRINE_ANUAL,
   controle_mensal: process.env.STRIPE_PRICE_ID_CONTROLE_MENSAL_DEZ2026,
   controle_anual: process.env.STRIPE_PRICE_ID_CONTROLE_ANUAL_DEZ2026,
-  projete_mensal: process.env.STRIPE_PRICE_ID_PROJETE_MENSAL_DEZ2026,
-  projete_anual: process.env.STRIPE_PRICE_ID_PROJETE_ANUAL_DEZ2026,
+  projete_mensal: process.env.STRIPE_PRICE_ID_PROJETE_MENSAL_6990,
+  projete_anual: process.env.STRIPE_PRICE_ID_PROJETE_ANUAL_6990,
 };
 
 export function precoParaPlano(
@@ -59,9 +70,7 @@ export function precoParaPlano(
     if (novo) return novo;
     // Sem o secret novo, cobra o Price antigo em vez de travar o checkout, e
     // avisa: a tela já mostra o preço novo, então isso precisa de conserto.
-    console.error(
-      `[Stripe] Missing STRIPE_PRICE_ID_${plano.toUpperCase()}_DEZ2026 environment variable; usando o Price antigo.`,
-    );
+    console.error(`[Stripe] Falta o secret do Price atual de "${plano}"; usando o Price antigo.`);
   }
   const priceId = ENV_PRICE_POR_PLANO[plano];
   if (!priceId) {
@@ -94,7 +103,7 @@ async function lerAssinatura(userId: string): Promise<AssinaturaRow | null> {
 interface InfoPreco {
   valorCentavos: number;
   intervalo: "month" | "year";
-  tier: "controle" | "projete";
+  tier: "vitrine" | "controle" | "projete";
 }
 
 // Sem chamada extra ao Stripe: os valores são os mesmos que a gente cadastrou
@@ -121,6 +130,26 @@ function infoDoPreco(priceId: string | null): InfoPreco | null {
   });
   add(process.env.STRIPE_PRICE_ID_PROJETE_ANUAL, {
     valorCentavos: 47900,
+    intervalo: "year",
+    tier: "projete",
+  });
+  add(process.env.STRIPE_PRICE_ID_VITRINE_MENSAL, {
+    valorCentavos: 1990,
+    intervalo: "month",
+    tier: "vitrine",
+  });
+  add(process.env.STRIPE_PRICE_ID_VITRINE_ANUAL, {
+    valorCentavos: 19900,
+    intervalo: "year",
+    tier: "vitrine",
+  });
+  add(process.env.STRIPE_PRICE_ID_PROJETE_MENSAL_6990, {
+    valorCentavos: 6990,
+    intervalo: "month",
+    tier: "projete",
+  });
+  add(process.env.STRIPE_PRICE_ID_PROJETE_ANUAL_6990, {
+    valorCentavos: 69900,
     intervalo: "year",
     tier: "projete",
   });
@@ -169,7 +198,14 @@ function ehRecursoInexistente(err: unknown): boolean {
 }
 
 const iniciarAssinaturaInput = z.object({
-  plano: z.enum(["controle_mensal", "controle_anual", "projete_mensal", "projete_anual"]),
+  plano: z.enum([
+    "vitrine_mensal",
+    "vitrine_anual",
+    "controle_mensal",
+    "controle_anual",
+    "projete_mensal",
+    "projete_anual",
+  ]),
 });
 
 export const iniciarAssinatura = createServerFn({ method: "POST" })
@@ -557,7 +593,11 @@ export const cancelarAssinatura = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const assinatura = await lerAssinatura(context.userId);
     if (!assinatura?.stripe_subscription_id || !STATUS_ATIVOS.has(assinatura.status)) {
-      return { ok: false, error: "Você não tem uma assinatura ativa pra cancelar." };
+      return {
+        ok: false,
+        error: "Você não tem uma assinatura ativa pra cancelar.",
+        garantia: false,
+      };
     }
 
     try {
@@ -572,12 +612,15 @@ export const cancelarAssinatura = createServerFn({ method: "POST" })
       if (updateError) {
         console.error("[Stripe] Falha ao salvar cancelamento local:", updateError);
       }
-      return { ok: true, error: null };
+      // Garantia de 7 dias (PAY-57): o webhook vê o cancelamento agendado,
+      // encerra na hora e estorna. A tela só precisa saber pra dizer isso.
+      return { ok: true, error: null, garantia: dentroDaGarantia(subscription.start_date) };
     } catch (err) {
       console.error("[Stripe] Erro ao cancelar assinatura:", err);
       return {
         ok: false,
         error: "A Pólia One não conseguiu cancelar sua assinatura agora. Tenta de novo.",
+        garantia: false,
       };
     }
   });

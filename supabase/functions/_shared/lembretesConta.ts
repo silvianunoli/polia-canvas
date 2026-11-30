@@ -83,6 +83,11 @@ const SITE = "https://one.usepolia.com.br";
 // só o texto. Regra de voz: sem travessão, sem exclamação, sem emoji, a Pólia
 // como sujeito da promessa, e nada de piada em e-mail de dinheiro ou de plano.
 //
+// Fim do Grátis (PAY-57, 30/11/2026): conta nova não ganha mais teste do Pro. Os
+// três e-mails do teste seguem pra quem ainda está num teste aberto, e o fim do
+// teste agora deixa a conta parada (dados guardados) até uma assinatura, em vez
+// de voltar pro Grátis.
+//
 // O "modulo_d7" (O Planejamento ficou no meio) saiu em 31/10/2026, junto com o
 // Planejamento da Pólia One. Fora desta lista, o tipo não passa no ehTipoRegua
 // e não sai, mesmo que o banco ainda devolva a conta (a migration
@@ -150,7 +155,7 @@ export function montarEmailRegua(
           `A Pólia One abriu o plano Pro na sua conta até ${dataCurta(d.testeFim)}. Não precisa de cartão, e no fim não vira cobrança sozinho.`,
           "No Pro entram a Encomenda na Calculadora, a Projeção, que mostra quantas vendas faltam pra meta do mês, o Raio-x do mês e o catálogo online ligado aos Pedidos.",
           "Um bom começo: calcular o preço de um produto e guardar. Com ele guardado, a Projeção já mostra quantas vendas o mês pede.",
-          "No fim do prazo a conta volta pro Grátis, e o que a marca guardou continua guardado.",
+          "No fim do prazo, a conta fica parada até uma assinatura, e o que a marca guardou continua guardado.",
         ],
         ctaLabel: "Quero abrir a Pólia One",
         url: `${SITE}/painel`,
@@ -160,10 +165,11 @@ export function montarEmailRegua(
       c = {
         assunto: "Faltam 2 dias do Pro na sua conta",
         headline: "O teste do Pro está acabando",
-        preheader: `Termina em ${dataCurta(d.testeFim)}, e a conta volta pro Grátis sem cobrança.`,
+        preheader: `Termina em ${dataCurta(d.testeFim)}, sem cobrança. Os dados ficam guardados.`,
         paragrafos: [
-          `O teste do Pro termina em ${dataCurta(d.testeFim)}. Depois disso, a conta volta pro Grátis sozinha, sem cobrança, e o que a marca guardou continua guardado.`,
-          "No Grátis, o quadro segue com até 15 pedidos abertos. O Premium guarda pedidos sem limite e abre o Financeiro, com quanto a marca lucrou no mês.",
+          `O teste do Pro termina em ${dataCurta(d.testeFim)}. Depois disso, a conta fica parada até uma assinatura, sem cobrança, e o que a marca guardou continua guardado.`,
+          "O plano Vitrine abre a Vitrine online, os Produtos e o quadro de Pedidos sem limite. O Premium soma o Financeiro, com quanto a marca lucrou no mês.",
+          "Todo plano tem 7 dias de garantia: cancelou nesse prazo, a Pólia devolve o valor inteiro.",
         ],
         ctaLabel: "Quero assinar o Premium",
         url: `${SITE}/assinar?plano=controle`,
@@ -172,11 +178,12 @@ export function montarEmailRegua(
     case "teste_acabou":
       c = {
         assunto: "O teste do Pro terminou",
-        headline: "A conta voltou pro Grátis",
-        preheader: "Nada foi apagado. O que a marca guardou continua lá.",
+        headline: "Os dados da marca estão guardados",
+        preheader: "Nada foi apagado. A conta abre de novo com a assinatura.",
         paragrafos: [
-          "A conta voltou pro plano Grátis, e nada foi apagado. O quadro de Pedidos segue com até 15 pedidos abertos.",
-          "Quando a semana pedir mais, o Premium guarda pedidos sem limite e abre o Financeiro.",
+          "O teste do Pro terminou, e nada foi apagado. A conta fica parada até uma assinatura: os dados continuam guardados, e Configurações, Ajuda e Chamados seguem abertos.",
+          "O plano Vitrine abre a Vitrine online, os Produtos e o quadro de Pedidos sem limite. O Premium soma o Financeiro, com quanto a marca lucrou no mês.",
+          "Todo plano tem 7 dias de garantia: cancelou nesse prazo, a Pólia devolve o valor inteiro.",
         ],
         ctaLabel: "Quero assinar o Premium",
         url: `${SITE}/assinar?plano=controle`,

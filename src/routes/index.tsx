@@ -14,14 +14,14 @@ import { PaginaHome } from "@/components/landing/PaginaHome";
 // citação "girando dinheiro" como fala espontânea e o selo "Mais escolhido".
 // Copy em COPY-SITE-HOME-SOBRE.md (Parte 1), na raiz do workspace.
 //
-// Nomes de plano visíveis (Grátis, Premium, Pro) moram em PaginaMarcaB.tsx.
+// Nomes de plano visíveis (Vitrine, Premium, Pro) moram em PaginaMarcaB.tsx.
 
 // Topo "o escritório da sua marca" desde 27/10/2026 (COPY-34, POSICIONAMENTO-POLIA-ONE.md).
 // Virou "o sistema da sua marca" em 31/10/2026 (decisão da Sil, junto com a
 // saída do Planejamento): pedidos, estoque e lucro num lugar só, no celular.
 const TITULO = "Pólia One · O sistema da sua marca";
 const DESCRICAO =
-  "A Pólia One é o sistema de gestão da sua marca: pedidos, estoque, vendas e lucro num lugar só, no celular. Comece no Grátis, sem cartão.";
+  "A Pólia One é o sistema de gestão da sua marca: pedidos, estoque, vendas e lucro num lugar só, no celular. Comece pelo plano Vitrine, com 7 dias de garantia.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -45,7 +45,7 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const { escondendoHome } = useAppEntryGate();
   // Sem validateSearch, como nas landings: UTM de link da bio ou de post chega
-  // inteira ao cadastro, e quem vem da home fica marcado com origem "home".
+  // inteira à página dos planos, e quem vem da home fica marcado com origem "home".
   const searchStr = useLocation({ select: (l) => l.searchStr });
   const busca: BuscaCadastro = { origem: "home", ...lerUtmsDaQuery(searchStr) };
 

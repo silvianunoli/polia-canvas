@@ -15,9 +15,10 @@ import type { Faixa, Territorio } from "./perguntas";
 
 const INSTAGRAM_URL = "https://www.instagram.com/polialab/";
 // Mesmo destino do botão da tela de resultado (src/routes/quiz.index.tsx), com
-// a origem marcada pra o cadastro saber que veio do quiz.
-export const CADASTRO_QUIZ_URL = "https://one.usepolia.com.br/auth/cadastro?origem=quiz";
-export const CTA_CADASTRO_QUIZ = "Quero começar grátis";
+// a origem marcada pra a compra saber que veio do quiz. Era o cadastro Grátis
+// até o fim do Grátis (PAY-57, 30/11/2026); agora é a página dos planos.
+export const CADASTRO_QUIZ_URL = "https://one.usepolia.com.br/planos?origem=quiz";
+export const CTA_CADASTRO_QUIZ = "Quero ver os planos";
 
 export interface EmailDiagnostico {
   subject: string;
@@ -47,7 +48,7 @@ export function montarEmailDiagnostico({
   const ondeLabel = "No seu caso, esse é o ponto que apareceu no diagnóstico:";
   const contaLabel = "O que fazer agora";
   const ponte =
-    "A Pólia One organiza o preço, os pedidos e a meta do mês num lugar só. O plano Grátis abre sem cartão.";
+    "A Pólia One organiza o preço, os pedidos e a meta do mês num lugar só. Começa pelo plano Vitrine, com 7 dias de garantia: cancelou nesse prazo, a Pólia devolve o valor inteiro.";
   const instagramTexto = "Mais conta de preço e de marca no Instagram:";
 
   const text = [

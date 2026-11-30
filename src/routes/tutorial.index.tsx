@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { BotaoCadastro, CORPO, Rotulo, Secao } from "@/components/landing/BlocosLanding";
+import {
+  BotaoCadastro,
+  CORPO,
+  microEntrada,
+  Rotulo,
+  Secao,
+} from "@/components/landing/BlocosLanding";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { ChamadaTour } from "@/components/tutorial/ChamadaTour";
@@ -51,7 +57,7 @@ function TutoriaisPublicoPage() {
               contexto="tutorial_cta"
               className="max-md:w-full"
             />
-            <p className="mt-3 text-[13px] text-[var(--muted)]">Sem cartão no Grátis.</p>
+            <p className="mt-3 text-[13px] text-[var(--muted)]">{microEntrada()}</p>
           </div>
         </Secao>
       </main>

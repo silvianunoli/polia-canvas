@@ -12,6 +12,8 @@ import {
   normalizarEmail,
   origemDaSessao,
   semEmails,
+  dentroDaGarantia,
+  ehPlanoPago,
 } from "../../supabase/functions/_shared/stripeWebhookRegras";
 
 // HIG-18 (08/10/2026): o stripe-webhook roda em Deno e não tinha teste nenhum.
@@ -152,5 +154,22 @@ describe("cortesia (campanha UGC)", () => {
     expect(fimDaCortesia(["di_123"])).toBeNull();
     expect(fimDaCortesia([])).toBeNull();
     expect(fimDaCortesia(null)).toBeNull();
+  });
+});
+
+describe("garantia de 7 dias (PAY-57)", () => {
+  const DIA = 24 * 60 * 60;
+  const agora = Date.parse("2026-12-10T12:00:00-03:00");
+  const seg = Math.floor(agora / 1000);
+  it("vale até 7 dias do início da assinatura", () => {
+    expect(dentroDaGarantia(seg - 2 * DIA, agora)).toBe(true);
+    expect(dentroDaGarantia(seg - 7 * DIA, agora)).toBe(true);
+    expect(dentroDaGarantia(seg - 7 * DIA - 60, agora)).toBe(false);
+    expect(dentroDaGarantia(null, agora)).toBe(false);
+  });
+  it("o Vitrine conta como plano pago no fim da assinatura", () => {
+    expect(ehPlanoPago("vitrine")).toBe(true);
+    expect(cancelamentoEncerraAcesso("vitrine", true)).toBe(true);
+    expect(ehPlanoPago("confere")).toBe(false);
   });
 });

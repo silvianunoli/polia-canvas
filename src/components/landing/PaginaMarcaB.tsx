@@ -18,7 +18,7 @@ import {
   Tag,
   Wallet,
 } from "lucide-react";
-import { BENEFICIOS_GRATIS, beneficiosNaOrdem, depoisDaVirada, tiersPagos } from "@/lib/planos";
+import { beneficiosNaOrdem, depoisDaVirada, tiersPagos } from "@/lib/planos";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Reveal } from "@/components/site/Reveal";
 import { HighlightWord } from "@/components/site/HighlightWord";
@@ -34,6 +34,7 @@ import {
   FraseAncora,
   H2,
   ListaEditorial,
+  microEntrada,
   NotaPesquisa,
   NumeroProva,
   ParaQuem,
@@ -198,13 +199,13 @@ const oQueMuda: Array<{ grupo: string; itens: ItemLista[] }> = [
         titulo: "Orçamento sem chute.",
         texto:
           "A Calculadora sugere o preço a partir do custo real, das taxas e do lucro que a marca precisa. Funciona pra produto e pra serviço cobrado por hora.",
-        planos: ["Grátis"],
+        planos: ["Vitrine"],
       },
       {
         icone: Percent,
         titulo: "Desconto com a conta feita.",
         texto: "Antes de ceder, a Pólia One mostra quanto aquele desconto tira do seu lucro.",
-        planos: ["Grátis"],
+        planos: ["Vitrine"],
       },
     ],
   },
@@ -222,8 +223,8 @@ const oQueMuda: Array<{ grupo: string; itens: ItemLista[] }> = [
         icone: PackageCheck,
         titulo: "Pedido por pedido.",
         texto:
-          "Cada encomenda no quadro, da espera à entrega. Entregou, vira venda no Financeiro com um clique.",
-        planos: ["Grátis até 15", "Premium sem limite"],
+          "Cada encomenda no quadro, da espera à entrega. No Premium, o pedido entregue vira venda no Financeiro com um clique.",
+        planos: ["Vitrine"],
       },
       {
         icone: Wallet,
@@ -336,7 +337,7 @@ const negocios = [
 
 /** Home: a primeira linha do "sim" fala da operação espalhada. */
 const praQuemSimEscritorio = [
-  "Vende pelo WhatsApp, Instagram, feira ou marketplace, e anota cada venda num lugar diferente.",
+  "Vende pelo WhatsApp, Instagram ou marketplace, e anota cada venda num lugar diferente.",
   ...praQuemSim,
 ];
 
@@ -347,17 +348,20 @@ const praQuemNao = [
 ];
 
 // Preço e lista saem de tiersPagos() na hora de montar a tela, pra trocar
-// sozinhos na virada de preços (01/12/2026, src/lib/planos.ts). Exportado pra home
-// (PaginaHome.tsx), que monta os mesmos planos.
+// sozinhos na virada de preços (src/lib/planos.ts). Exportado pra home
+// (PaginaHome.tsx), que monta os mesmos planos. Desde o fim do Grátis (PAY-57,
+// 30/11/2026) o primeiro card é o Vitrine, o plano de entrada.
 export function montarPlanos(agora: number = Date.now()): PlanoLanding[] {
-  const { controle: premium, projete: pro } = tiersPagos(agora);
+  const { vitrine, controle: premium, projete: pro } = tiersPagos(agora);
   const virou = depoisDaVirada(agora);
   return [
     {
-      nome: "Grátis",
-      praQuem: "Pra quem quer o preço na conta e os pedidos num lugar só.",
-      mensal: "R$ 0",
-      itens: BENEFICIOS_GRATIS,
+      nome: "Vitrine",
+      praQuem: "Pra quem quer a loja online, o preço na conta e os pedidos num lugar só.",
+      mensal: precoBR(vitrine.precoMensal),
+      anual: precoBR(vitrine.precoAnual),
+      base: vitrine.base,
+      itens: beneficiosNaOrdem(vitrine.beneficios),
     },
     {
       nome: "Premium",
@@ -423,16 +427,16 @@ export const PERGUNTAS_MARCA_B = [
     resposta: "Hoje cada conta é de uma pessoa.",
   },
   {
-    // Termos, seção 8 (06/10/2026): vale só na contratação, não na renovação nem
-    // na troca de Premium pro Pro. A resposta não promete mais do que isso.
+    // Garantia de 7 dias (PAY-57, 30/11/2026): conta a partir da assinatura; o
+    // cancelamento nesse prazo devolve o valor sozinho (stripe-webhook).
     pergunta: "E se eu assinar e me arrepender?",
     resposta:
-      "Nos primeiros 7 dias depois de assinar, dá pra desistir sem explicar o motivo, e o valor volta inteiro. Vale pro mensal e pro anual. O pedido é feito pelo e-mail privacidade@usepolia.com.br, a partir do e-mail da conta.",
+      "Todo plano tem 7 dias de garantia, contados da assinatura. Cancelou nesse prazo, a Pólia devolve o valor inteiro, sem pedir o motivo. Vale pro mensal e pro anual, e o cancelamento é em Configurações, num clique.",
   },
   {
-    pergunta: "E se eu cancelar um plano pago?",
+    pergunta: "E se eu cancelar depois dos 7 dias?",
     resposta:
-      "O plano vale até o fim do período pago. Depois a conta volta pro Grátis, com tudo o que você escreveu guardado.",
+      "O plano vale até o fim do período pago. Depois a conta fica parada até uma nova assinatura, com tudo o que você escreveu guardado.",
   },
 ];
 
@@ -500,7 +504,7 @@ export function PaginaMarcaB({
   const zonaFinal = useRef<HTMLDivElement>(null);
   const zonaRodape = useRef<HTMLDivElement>(null);
   const planos = montarPlanos();
-  const { controle: premium, projete: pro } = tiersPagos();
+  const { vitrine, controle: premium, projete: pro } = tiersPagos();
 
   // O mesmo bloco em dois lugares: logo depois do topo na /landing-b, perto dos
   // planos na home (COPY-39).
@@ -551,9 +555,6 @@ export function PaginaMarcaB({
                   ? "A Pólia One é o sistema da sua marca: pedidos, estoque e lucro num lugar só, no celular."
                   : "A Pólia One liga a sua marca, o custo de cada produto e a meta do mês. Na hora do orçamento, o preço sai dessa conta."
             }
-            micro={
-              escritorio && !nicho ? "Sem cartão. Conta nova começa com 7 dias de Pro." : undefined
-            }
           />
         ) : (
           <Secao className="!pb-[clamp(64px,8vw,96px)] !pt-[clamp(40px,5vw,64px)]">
@@ -583,7 +584,7 @@ export function PaginaMarcaB({
                 )}
                 <div className="mt-8">
                   <BotaoCadastro busca={busca} contexto="hero" botaoRef={heroCta} />
-                  <p className="mt-3 text-[13px] text-[var(--muted)]">Sem cartão no Grátis.</p>
+                  <p className="mt-3 text-[13px] text-[var(--muted)]">{microEntrada()}</p>
                 </div>
               </div>
 
@@ -877,7 +878,7 @@ export function PaginaMarcaB({
                 n: "02",
                 titulo: "O pedido no quadro",
                 texto:
-                  "O pedido do WhatsApp, da feira ou do Instagram entra no quadro de Pedidos com a cliente e o dia da entrega, e anda de A fazer até Entregue. O cartão mostra quanto cada pedido lucra.",
+                  "O pedido do WhatsApp, do Direct ou do Instagram entra no quadro de Pedidos com a cliente e o dia da entrega, e anda de A fazer até Entregue. O cartão mostra quanto cada pedido lucra.",
                 mock: <MockQuadroPedidos />,
               },
               // Home (COPY-37): o caminho passa pela venda antes do mês.
@@ -911,9 +912,7 @@ export function PaginaMarcaB({
             <>
               <div className="mt-12">
                 <BotaoCadastro busca={busca} contexto="como-funciona" />
-                <p className="mt-3 text-[13px] text-[var(--muted)]">
-                  Sem cartão. Conta nova começa com 7 dias de Pro.
-                </p>
+                <p className="mt-3 text-[13px] text-[var(--muted)]">{microEntrada()}</p>
               </div>
               <Ponte>E é isso que muda no dia a dia da marca.</Ponte>
             </>
@@ -1014,23 +1013,25 @@ export function PaginaMarcaB({
               )}
             </div>
           </div>
-          {escritorio && <Ponte>Dá pra começar hoje, sem pagar nada.</Ponte>}
+          {escritorio && <Ponte>Dá pra começar hoje pelo Vitrine, com 7 dias de garantia.</Ponte>}
         </Secao>
 
         {/* B11 · PLANOS */}
         <Secao fundo="surface" id="planos" secaoRef={zonaPlanos} className="scroll-mt-[88px]">
           <Rotulo>Planos</Rotulo>
-          <h2 className={`mt-4 mb-8 ${H2}`}>Começa no Grátis. Sobe quando a conta pedir.</h2>
+          <h2 className={`mt-4 mb-8 ${H2}`}>Começa no Vitrine. Sobe quando a conta pedir.</h2>
           <PlanosLanding planos={planos} busca={busca} />
           <p className={`mt-8 ${CORPO}`}>
-            No anual, o ano custa 10 mensalidades: Premium {precoBR(premium.precoAnual)}, Pro{" "}
+            No anual, o ano custa 10 mensalidades, 2 meses de presente: Vitrine{" "}
+            {precoBR(vitrine.precoAnual)}, Premium {precoBR(premium.precoAnual)}, Pro{" "}
             {precoBR(pro.precoAnual)}.
           </p>
           <FraseAncora className="mt-6">
             Um desconto dado no chute pode custar mais do que um mês de assinatura.
           </FraseAncora>
           <p className={`mt-6 ${CORPO}`}>
-            Cancelar é um clique. A conta volta pro Grátis e o que você escreveu continua seu.
+            Cancelar é um clique. Nos 7 primeiros dias, a Pólia devolve o valor inteiro. Depois
+            disso, a conta fica parada até uma nova assinatura, e o que você escreveu continua seu.
           </p>
         </Secao>
 
@@ -1051,12 +1052,12 @@ export function PaginaMarcaB({
                 </h2>
                 <p className="mt-5 text-[18px] leading-[1.6] text-[var(--ink)]">
                   {escritorio
-                    ? "A marca já cresceu. Agora o sistema acompanha. Começa no Grátis, com 7 dias de Pro."
+                    ? "A marca já cresceu. Agora o sistema acompanha. Começa pelo Vitrine, com 7 dias de garantia."
                     : "A Pólia One deixa o preço pronto antes dele."}
                 </p>
                 <div className="mt-8">
                   <BotaoCadastro busca={busca} contexto="final" invertido />
-                  <p className="mt-3 text-[13px] text-[var(--ink)]">Sem cartão no Grátis.</p>
+                  <p className="mt-3 text-[13px] text-[var(--ink)]">{microEntrada()}</p>
                 </div>
               </div>
               <FotoLanding

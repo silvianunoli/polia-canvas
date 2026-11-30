@@ -174,7 +174,7 @@ export function origemDaTelaDePreco(search: string): Record<string, string> | nu
   const rota = p.get("rota");
   if (rota && /^\/[a-z0-9\-/]{0,60}$/.test(rota)) out.rota = rota;
   const tier = p.get("tier") ?? p.get("plano");
-  if (tier === "controle" || tier === "projete") out.tier = tier;
+  if (tier === "vitrine" || tier === "controle" || tier === "projete") out.tier = tier;
   return Object.keys(out).length ? out : null;
 }
 

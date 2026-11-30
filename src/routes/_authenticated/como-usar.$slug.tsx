@@ -6,7 +6,7 @@ import { ConteudoTutorial } from "@/components/tutorial/ConteudoTutorial";
 import { useUserMeta } from "@/hooks/useUserMeta";
 import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
 import { recursoLiberado, temProjete } from "@/lib/planos";
-import { planoDoTutorial, tutorialPorSlug } from "@/lib/tutoriais";
+import { abreEmTodoPlano, planoDoTutorial, tutorialPorSlug } from "@/lib/tutoriais";
 
 // Um tutorial por ferramenta, dentro do app (28/10/2026). O botão do topo abre
 // a tela; se o plano não cobre, leva pro upgrade com o plano certo, igual ao
@@ -67,7 +67,7 @@ function TutorialFerramentaPage() {
 
   return (
     <PaginaLogada
-      eyebrow={plano === "Grátis" ? "Tutorial" : `Tutorial · ${plano}`}
+      eyebrow={abreEmTodoPlano(plano) ? "Tutorial" : `Tutorial · ${plano}`}
       titulo={t.nome}
       subtitulo={t.resumo}
       acao={acao}

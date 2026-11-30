@@ -1,12 +1,18 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
-import { BotaoCadastro, CORPO, Rotulo, Secao } from "@/components/landing/BlocosLanding";
+import {
+  BotaoCadastro,
+  CORPO,
+  microEntrada,
+  Rotulo,
+  Secao,
+} from "@/components/landing/BlocosLanding";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { ConteudoTutorial } from "@/components/tutorial/ConteudoTutorial";
 import { jsonLdFaq, tagJsonLd } from "@/lib/jsonld";
 import { linkCanonico } from "@/lib/seo";
-import { planoDoTutorial, tutorialPorSlug } from "@/lib/tutoriais";
+import { abreEmTodoPlano, planoDoTutorial, tutorialPorSlug } from "@/lib/tutoriais";
 
 // Tutorial público de uma ferramenta (28/10/2026). Mesmo conteúdo de
 // /como-usar/$slug; aqui o botão leva ao cadastro em vez de abrir a tela.
@@ -45,7 +51,7 @@ function TutorialPublicoPage() {
       <main id="conteudo">
         <Secao>
           <Rotulo>
-            {plano === "Grátis" ? "Tutorial · todos os planos" : `Tutorial · ${plano}`}
+            {abreEmTodoPlano(plano) ? "Tutorial · todos os planos" : `Tutorial · ${plano}`}
           </Rotulo>
           <h1 className="mt-3 max-w-[20ch] text-[clamp(34px,5vw,56px)] font-bold leading-[1.05] tracking-[-0.02em] text-balance text-[var(--ink)]">
             {t.nome}
@@ -70,7 +76,7 @@ function TutorialPublicoPage() {
               Ver os planos
             </Link>
           </div>
-          <p className="mt-3 text-[13px] text-[var(--muted)]">Sem cartão no Grátis.</p>
+          <p className="mt-3 text-[13px] text-[var(--muted)]">{microEntrada()}</p>
         </Secao>
       </main>
       <SiteFooter semMargemTopo />

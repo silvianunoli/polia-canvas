@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { tiersPagos, ehBeta, temProjete, tierDoPlano, type TierPago } from "@/lib/planos";
+
+const ehTierPago = (t: unknown): t is TierPago =>
+  t === "vitrine" || t === "controle" || t === "projete";
 import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
 import { useUserMeta } from "@/hooks/useUserMeta";
 
@@ -24,17 +27,16 @@ export const Route = createFileRoute("/_authenticated/upgrade")({
   }),
   validateSearch: (search: Record<string, unknown>): UpgradeSearch => ({
     rota: typeof search.rota === "string" ? search.rota : undefined,
-    tier: search.tier === "controle" || search.tier === "projete" ? search.tier : undefined,
+    tier: ehTierPago(search.tier) ? search.tier : undefined,
   }),
   component: UpgradePage,
 });
 
 // Desde 09/10/2026 (pedido da Sil: "precisa aparecer tudo") esta rota só
 // decide pra onde ir. Quem não tem o recurso vai pra /assinar, que mostra o
-// Grátis, o Premium e o Pro lado a lado em qualquer plano: no Grátis escolhe e
-// paga; no Premium ou no Pro o plano dela vem marcado, a troca abre no portal
-// do Stripe (cobra só a diferença) e o Grátis vira "Voltar pro Grátis". Aqui
-// só sobra a tela de quem o plano já cobre.
+// Vitrine, o Premium e o Pro lado a lado em qualquer plano: sem plano escolhe e
+// paga; com plano, o dela vem marcado e a troca abre no portal do Stripe
+// (cobra só a diferença). Aqui só sobra a tela de quem o plano já cobre.
 function UpgradePage() {
   const search = Route.useSearch();
   const tierId: TierPago = search.tier ?? TIER_PADRAO;
@@ -45,7 +47,9 @@ function UpgradePage() {
     !meta.carregando &&
     (tierId === "projete"
       ? temProjete(meta.plano)
-      : ehBeta(meta.plano) || tierDoPlano(meta.plano) === "controle");
+      : tierId === "vitrine"
+        ? ehBeta(meta.plano) || tierDoPlano(meta.plano) !== "confere"
+        : ehBeta(meta.plano) || tierDoPlano(meta.plano) === "controle");
   const navigate = useNavigate();
   const vaiProsPlanos = !meta.carregando && !jaCobre;
   useEffect(() => {

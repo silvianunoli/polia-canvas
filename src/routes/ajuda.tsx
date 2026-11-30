@@ -150,12 +150,12 @@ const CATEGORIAS = [
       {
         pergunta: "Registrar uma venda",
         resposta:
-          "No plano Grátis, a venda entra pelo Painel, em registrar entrada: uma linha por venda. No Premium, dá pra lançar direto no Financeiro. E o pedido que chega em Entregue no quadro de Pedidos lança o valor com um clique, sem digitar de novo.",
+          "No plano Vitrine, a venda entra pelo Painel, em registrar entrada: uma linha por venda. No Premium, dá pra lançar direto no Financeiro. E o pedido que chega em Entregue no quadro de Pedidos lança o valor com um clique, sem digitar de novo.",
       },
       {
         pergunta: "Entender o resumo do mês",
         resposta:
-          "No plano Grátis, o Painel mostra o que entrou e o que saiu no mês. No Premium, o Financeiro mostra entradas, saídas e quanto lucrou, com uma régua que compara o mês atual com a Meta do mês.",
+          "No plano Vitrine, o Painel mostra o que entrou e o que saiu no mês. No Premium, o Financeiro mostra entradas, saídas e quanto lucrou, com uma régua que compara o mês atual com a Meta do mês.",
       },
       {
         pergunta: "De onde vêm esses valores",
@@ -176,17 +176,22 @@ const CATEGORIAS = [
       {
         pergunta: "Como cancelar",
         resposta:
-          "Também em Configurações, num clique. O acesso ao plano pago continua até o fim do período já pago, e depois disso a conta volta pro plano Grátis, sem apagar nada do que a marca guardou.",
+          "Também em Configurações, num clique. Nos 7 primeiros dias da assinatura, o cancelamento encerra o plano na hora e a Pólia devolve o valor inteiro. Depois disso, o acesso continua até o fim do período já pago, e então a conta fica parada até uma nova assinatura, sem apagar nada do que a marca guardou.",
       },
       {
-        pergunta: "Desistir nos primeiros 7 dias",
+        pergunta: "Garantia de 7 dias",
         resposta:
-          "Nos 7 dias seguintes à contratação de um plano pago, mensal ou anual, dá pra desistir sem justificar e receber o valor inteiro de volta. Vale só pra contratação, não pras renovações nem pra troca do Premium pro Pro. É só escrever pra privacidade@usepolia.com.br com o e-mail da conta. A conta volta pro plano Grátis, com tudo guardado, e o estorno sai pelo mesmo meio de pagamento.",
+          "Todo plano, mensal ou anual, tem 7 dias de garantia contados da assinatura. Cancelou em Configurações nesse prazo, a Pólia devolve o valor inteiro, sem pedir justificativa, pelo mesmo meio de pagamento. O prazo conta da primeira assinatura: a renovação e a troca de plano não abrem um prazo novo. Depois do cancelamento, a conta fica parada até uma nova assinatura, com tudo guardado.",
       },
       {
         pergunta: "Como funciona a cobrança",
         resposta:
-          "Os planos pagos são assinatura, no cartão (ou no Apple Pay, quando o aparelho tem). A cobrança se repete todo mês ou todo ano, conforme o ciclo escolhido na hora de assinar. O plano Grátis não pede cartão.",
+          "Os três planos, Vitrine, Premium e Pro, são assinatura, no cartão (ou no Apple Pay, quando o aparelho tem). A cobrança é feita na hora de assinar e se repete todo mês ou todo ano, conforme o ciclo escolhido. No anual, o ano custa 10 mensalidades.",
+      },
+      {
+        pergunta: "Conta sem plano",
+        resposta:
+          "A Pólia One não tem mais plano gratuito. Conta sem assinatura ativa fica parada: os dados continuam guardados, e abrem só Configurações, Ajuda, Chamados e a tela de assinar. Assinou de novo, tudo volta como estava.",
       },
     ],
   },
@@ -728,17 +733,17 @@ function AjudaPage() {
                 </h2>
                 <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.65] text-[var(--ink-soft)]">
                   A Pólia começa ajudando você a reconhecer o que a marca realmente vale, e a cobrar
-                  de acordo. O plano Grátis já abre a calculadora de preço e o quadro de Pedidos,
-                  sem cartão de crédito.
+                  de acordo. O plano Vitrine já abre a calculadora de preço, o quadro de Pedidos e a
+                  Vitrine online, com 7 dias de garantia.
                 </p>
                 <div className="mt-8">
                   <Link
-                    to="/auth/cadastro"
-                    data-track="cadastro_cta_clicado"
+                    to="/planos"
+                    data-track="plano_cta_clicado"
                     data-track-props='{"contexto":"ajuda_sem_conta"}'
                     className={BTN_PRIMARIO}
                   >
-                    Criar conta grátis
+                    Ver os planos
                     <span aria-hidden="true">→</span>
                   </Link>
                 </div>
