@@ -20,7 +20,6 @@ import {
   MAX_CHAMADA,
   MAX_FRASE_EM_BREVE,
   MAX_SUBCHAMADA,
-  painelAparece,
   problemaDaFraseEmBreve,
   problemaDoPainel,
   MAX_TITULO,
@@ -188,22 +187,24 @@ function LojaDaMarcaPage() {
    * saía sem "Salvar banners" e o banner seguia no ar. O que mais estiver pendente nesta
    * tela vai junto, pra nada se perder quando a tela relê o banco.
    */
-  const excluirBanner = async (i: number): Promise<boolean> => {
-    if (!titulos || !painel) return false;
-    const novos = banners.filter((_, j) => j !== i);
-    const problema = problemaParaSalvar(titulos, novos) ?? problemaDoPainel(painel);
+  const gravarJa = async (
+    novosBanners: BannerDaLoja[],
+    novoPainel: PainelDaLoja,
+    comparar: { banners: BannerDaLoja[]; painel: PainelDaLoja },
+  ): Promise<boolean> => {
+    if (!titulos) return false;
+    const problema = problemaParaSalvar(titulos, novosBanners) ?? problemaDoPainel(novoPainel);
     if (problema) {
       setErro(`O banner não foi excluído: ${problema}`);
       return false;
     }
     const outrasMudancas =
       titulosMudaram ||
-      JSON.stringify(painel) !== JSON.stringify(dados.painel) ||
-      JSON.stringify(novos) !==
-        JSON.stringify(dados.banners.filter((b) => b.imagemPath !== banners[i].imagemPath));
+      JSON.stringify(novosBanners) !== JSON.stringify(comparar.banners) ||
+      JSON.stringify(novoPainel) !== JSON.stringify(comparar.painel);
     setErro(null);
     setSalvando(true);
-    const r = await salvarVitrineDaLoja(titulos, novos, painel, {
+    const r = await salvarVitrineDaLoja(titulos, novosBanners, novoPainel, {
       banners: dados.banners,
       painel: dados.painel,
     });
@@ -212,7 +213,8 @@ function LojaDaMarcaPage() {
       setErro(r.error);
       return false;
     }
-    setBanners(novos);
+    setBanners(novosBanners);
+    setPainel(novoPainel);
     toastSucesso(
       outrasMudancas
         ? "Banner excluído. As outras mudanças desta tela foram salvas junto."
@@ -220,6 +222,37 @@ function LojaDaMarcaPage() {
     );
     await recarregar();
     return true;
+  };
+
+  /** Lixeira do banner de imagem: grava na hora (30/11/2026). */
+  const excluirBanner = async (i: number): Promise<boolean> => {
+    if (!painel) return false;
+    const alvo = banners[i];
+    return gravarJa(
+      banners.filter((_, k) => k !== i),
+      painel,
+      {
+        banners: dados.banners.filter((b) => b.imagemPath !== alvo.imagemPath),
+        painel: dados.painel,
+      },
+    );
+  };
+
+  /**
+   * Lixeira do banner com texto (o painel de abertura). A Sil via ele como "um dos 3
+   * banners" e não achava como tirar no bloco separado: agora ele está na lista, com a
+   * mesma lixeira, e excluir só esconde (a chamada, o texto e a imagem ficam guardados).
+   */
+  const excluirBannerComTexto = async (): Promise<boolean> => {
+    if (!painel) return false;
+    return gravarJa(
+      banners,
+      { ...painel, mostrar: false },
+      {
+        banners: dados.banners,
+        painel: { ...dados.painel, mostrar: false },
+      },
+    );
   };
 
   const barraSalvar = (rotulo: string, outraAba: "banners" | "carrosseis") => (
@@ -310,20 +343,16 @@ function LojaDaMarcaPage() {
 
         <TabsContent value="banners" forceMount className="space-y-6 data-[state=inactive]:hidden">
           {painel && (
-            <PainelDeAbertura
+            <Banners
               userId={userId}
+              banners={banners}
+              onMudar={setBanners}
+              onExcluir={excluirBanner}
               painel={painel}
-              aparece={painelAparece(painel, banners)}
-              temBanner={banners.length > 0}
-              onMudar={setPainel}
+              onMudarPainel={setPainel}
+              onExcluirPainel={excluirBannerComTexto}
             />
           )}
-          <Banners
-            userId={userId}
-            banners={banners}
-            onMudar={setBanners}
-            onExcluir={excluirBanner}
-          />
           {barraSalvar("Salvar banners", "carrosseis")}
         </TabsContent>
 
@@ -392,22 +421,21 @@ function LojaDaMarcaPage() {
 }
 
 /**
- * Painel de abertura (30/11/2026): o primeiro slide do topo da loja, com chamada, texto,
- * capa e o botão "Ver produtos". Não é banner, por isso antes não aparecia aqui e a Sil
- * não conseguia tirar. Grava junto com os banners.
+ * Banner com texto (30/11/2026): o primeiro slide do topo da loja, com chamada, texto,
+ * imagem e o botão "Ver produtos". No banco é o painel de abertura (conteudo.chamada,
+ * subchamada, capa_path, mostrar_painel), mas pra quem usa é um banner como os outros:
+ * fica na mesma lista, com a mesma lixeira.
  */
-function PainelDeAbertura({
+function BannerComTexto({
   userId,
   painel,
-  aparece,
-  temBanner,
   onMudar,
+  onExcluir,
 }: {
   userId: string;
   painel: PainelDaLoja;
-  aparece: boolean;
-  temBanner: boolean;
   onMudar: (p: PainelDaLoja) => void;
+  onExcluir: () => Promise<boolean>;
 }) {
   const [subindo, setSubindo] = useState(false);
   const mudar = (m: Partial<PainelDaLoja>) => onMudar({ ...painel, ...m });
@@ -419,57 +447,49 @@ function PainelDeAbertura({
       return toastErro(r.error ?? "A Pólia One não conseguiu subir a imagem agora.");
     mudar({ capaPath: r.path });
   };
-  const semChamada = painel.mostrar && !painel.chamada.trim();
+  const semChamada = !painel.chamada.trim();
 
   return (
-    <Secao
-      titulo="Painel de abertura"
-      texto={
-        'O primeiro slide do topo da loja: a chamada, um texto curto, a imagem de capa e o botão "Ver produtos". Desmarque pra o carrossel começar direto no primeiro banner.'
-      }
-    >
-      <label className="flex min-h-11 cursor-pointer items-center gap-3">
-        <input
-          type="checkbox"
-          className="h-4 w-4 accent-[var(--secondary-text)]"
-          checked={painel.mostrar}
-          onChange={(e) => mudar({ mostrar: e.target.checked })}
-        />
-        <span className="font-sans text-[15px] font-semibold text-[var(--ink)]">
-          Mostrar o painel antes dos banners
-        </span>
-      </label>
-      <p className="font-sans text-[13px] text-[var(--ink-soft)]">
-        {aparece
-          ? temBanner
-            ? "Na loja, o painel é o primeiro slide do topo."
-            : "Sem nenhum banner, a loja mostra o painel no topo, mesmo desmarcado."
-          : "Na loja, o topo começa pelo Banner 1."}
-      </p>
-
+    <li className="space-y-3 rounded-xl border border-[var(--line)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-sans text-[14px] font-medium text-[var(--ink)]">
+          Banner com texto
+          <span className="ml-2 font-normal text-[var(--ink-soft)]">
+            sempre o primeiro, com o botão "Ver produtos"
+          </span>
+        </p>
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <ExcluirComConfirmacao
+            rotulo="Excluir o banner com texto"
+            pergunta="Excluir este banner da loja? Ele sai na hora."
+            onConfirmar={onExcluir}
+          />
+        </div>
+      </div>
       <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
         <figure className="space-y-2">
           {painel.capaPath ? (
             <img
               src={urlDaImagemDaLoja(painel.capaPath)}
-              alt="Imagem de capa atual do painel"
-              className="h-24 w-40 rounded-lg border border-[var(--line)] object-cover"
+              alt="Imagem atual do banner com texto"
+              className="h-24 w-40 rounded-lg border border-[var(--line)] object-contain"
             />
           ) : (
             <div className="flex h-24 w-40 items-center justify-center rounded-lg border border-dashed border-[var(--line)] px-2 text-center font-sans text-[11px] text-[var(--muted)]">
               Sem imagem
             </div>
           )}
-          <figcaption className="flex flex-wrap items-center gap-2">
+          <figcaption className="flex flex-wrap items-center gap-2 font-sans text-[12px] text-[var(--ink-soft)]">
+            Imagem ao lado do texto
             <EscolherImagem
-              rotulo={painel.capaPath ? "Trocar imagem" : "Subir imagem"}
+              rotulo={painel.capaPath ? "Trocar" : "Subir"}
               ocupado={subindo}
               onArquivo={(f) => void subir(f)}
             />
             {painel.capaPath && !subindo && (
               <button
                 type="button"
-                className="min-h-11 px-1 font-sans text-[13px] font-medium text-[var(--secondary-text)] hover:underline"
+                className="min-h-11 px-1 font-medium text-[var(--secondary-text)] hover:underline"
                 onClick={() => mudar({ capaPath: null })}
               >
                 Tirar
@@ -479,9 +499,9 @@ function PainelDeAbertura({
         </figure>
         <div className="space-y-3">
           <Campo
-            label="Chamada"
-            hint={`Até ${MAX_CHAMADA} caracteres. É o título grande do painel.`}
-            error={semChamada ? "Escreva a chamada, ou desmarque o painel." : undefined}
+            label="Título"
+            hint={`Até ${MAX_CHAMADA} caracteres.`}
+            error={semChamada ? "Escreva o título, ou exclua este banner." : undefined}
           >
             <input
               className={INPUT}
@@ -492,7 +512,7 @@ function PainelDeAbertura({
             />
           </Campo>
           <Campo
-            label="Texto embaixo da chamada (opcional)"
+            label="Texto embaixo do título (opcional)"
             hint={`Até ${MAX_SUBCHAMADA} caracteres.`}
           >
             <textarea
@@ -504,7 +524,7 @@ function PainelDeAbertura({
           </Campo>
         </div>
       </div>
-    </Secao>
+    </li>
   );
 }
 
@@ -881,11 +901,17 @@ function Banners({
   banners,
   onMudar,
   onExcluir,
+  painel,
+  onMudarPainel,
+  onExcluirPainel,
 }: {
   userId: string;
   banners: BannerDaLoja[];
   onMudar: (b: BannerDaLoja[]) => void;
   onExcluir: (i: number) => Promise<boolean>;
+  painel: PainelDaLoja;
+  onMudarPainel: (p: PainelDaLoja) => void;
+  onExcluirPainel: () => Promise<boolean>;
 }) {
   const [subindo, setSubindo] = useState<string | null>(null);
 
@@ -910,12 +936,20 @@ function Banners({
       titulo="Banners do topo"
       texto={`Até ${MAX_BANNERS_LOJA_MARCA}, passando sozinhos. Computador: imagem deitada, 1600 x 600 px. Celular (opcional): mais alta, 800 x 800 px. JPG, PNG ou WEBP até 5 MB.`}
     >
-      {!banners.length && (
+      {!banners.length && !painel.mostrar && (
         <p className="font-sans text-[13px] text-[var(--ink-soft)]">
-          Sem banner, a loja abre com a chamada e o logo.
+          Sem nenhum banner de imagem, a loja mostra o banner com texto no topo, mesmo excluído.
         </p>
       )}
       <ol className="space-y-4">
+        {painel.mostrar && (
+          <BannerComTexto
+            userId={userId}
+            painel={painel}
+            onMudar={onMudarPainel}
+            onExcluir={onExcluirPainel}
+          />
+        )}
         {banners.map((b, i) => {
           const erroLink = problemaDoLink(b.link);
           return (
@@ -1034,6 +1068,15 @@ function Banners({
           );
         })}
       </ol>
+      {!painel.mostrar && (
+        <button
+          type="button"
+          className="min-h-11 px-1 font-sans text-[13px] font-medium text-[var(--secondary-text)] hover:underline"
+          onClick={() => onMudarPainel({ ...painel, mostrar: true })}
+        >
+          Voltar o banner com texto
+        </button>
+      )}
       {banners.length < MAX_BANNERS_LOJA_MARCA && (
         <EscolherImagem
           rotulo={banners.length ? "Adicionar banner" : "Subir o primeiro banner"}
@@ -1046,8 +1089,8 @@ function Banners({
         />
       )}
       <p className="font-sans text-[12px] text-[var(--muted)]">
-        A lixeira exclui o banner na hora. Banner novo, trocado ou com ordem mudada só muda na loja
-        depois de "Salvar banners".
+        A lixeira exclui o banner na hora. Banner novo, trocado, com texto mudado ou com ordem
+        mudada só muda na loja depois de "Salvar banners".
       </p>
     </Secao>
   );

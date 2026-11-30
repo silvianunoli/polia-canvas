@@ -1192,7 +1192,7 @@ const LISTA = [
     rota: "/loja-da-marca",
     abrir: "Abrir a Loja da marca",
     resumo:
-      "A página inicial do site próprio da marca, em abas: se a loja está aberta ou em Em breve, com link de teste, o nome e o logo, o painel de abertura e os banners do topo, o título de cada carrossel, a capa de cada coleção e os cupons de desconto, com regra de produto, de Pix ou cartão e de frete grátis.",
+      "A página inicial do site próprio da marca, em abas: se a loja está aberta ou em Em breve, com link de teste, o nome e o logo, os banners do topo (o banner com texto e os de imagem), o título de cada carrossel, a capa de cada coleção e os cupons de desconto, com regra de produto, de Pix ou cartão e de frete grátis.",
     interno: true,
     passos: [
       {
@@ -1222,7 +1222,7 @@ const LISTA = [
       {
         titulo: "Montar os banners",
         itens: [
-          'Na aba "Banners", o primeiro bloco é o "Painel de abertura": o slide com a chamada, o texto, a imagem de capa e o botão "Ver produtos". Desmarque "Mostrar o painel antes dos banners" pra o topo começar direto no primeiro banner, ou troque a chamada, o texto e a imagem. Sem nenhum banner, a loja mostra o painel mesmo desmarcado.',
+          'Na aba "Banners", o primeiro da lista é o "Banner com texto": o slide com título, texto, imagem ao lado e o botão "Ver produtos". Troque o "Título", o texto e a imagem, ou use a lixeira pra tirar ele da loja. "Voltar o banner com texto" traz ele de volta. Sem nenhum banner de imagem, a loja mostra o banner com texto de qualquer jeito.',
           'Em "Banners do topo", clique em "Subir o primeiro banner" (ou "Adicionar banner"). Cabem até 5, em JPG, PNG ou WEBP até 5 MB: deitado, 1600 x 600 px, pro computador.',
           'Em "Celular", suba uma versão mais alta (800 x 800 px). Sem ela, o celular usa a do computador.',
           'Em "Link ao clicar", escreva o caminho da loja, como /categoria/natal, ou um endereço que comece com https://. Em "O que o banner diz", escreva o texto da imagem.',
