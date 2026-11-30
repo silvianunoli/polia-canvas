@@ -1198,8 +1198,8 @@ const LISTA = [
       {
         titulo: "Deixar a loja em Em breve",
         itens: [
-          'A tela tem seis abas: "Situação", "Nome e logo", "Banners", "Títulos", "Coleções" e "Cupons". A aba com mudança ainda não salva ganha um ponto ao lado do nome.',
-          'Na aba "Situação", em "Loja aberta ou Em breve", marque "Em breve" e escreva a frase em "Frase da página Em breve", até 200 caracteres. Vazia, a página escreve "Em breve.".',
+          'A tela tem seis abas: "Status da loja", "Nome e logo", "Banners", "Carrosséis", "Coleções" e "Cupons". A aba com mudança ainda não salva ganha um ponto ao lado do nome.',
+          'Na aba "Status da loja", em "Loja aberta ou Em breve", marque "Em breve" e escreva a frase em "Frase da página Em breve", até 200 caracteres. Vazia, a página escreve "Em breve.".',
           'Clique em "Salvar". Em até 1 minuto o site mostra só o logo, a frase e o Instagram da loja. Nenhum produto aparece e ninguém compra.',
           'Pra testar a loja fechada, use "Seu link de teste": "Copiar link" ou "Abrir". No navegador onde o link for aberto, a loja abre inteira por 30 dias, com uma faixa avisando que é prévia, e a compra funciona de verdade. "Sair da prévia", na faixa, volta pra página Em breve.',
           'Pra abrir a loja pra todo mundo, marque "Aberta" e clique em "Salvar".',
@@ -1215,8 +1215,8 @@ const LISTA = [
       {
         titulo: "Trocar os títulos",
         itens: [
-          'Na aba "Títulos", cada bloco da página inicial tem o título e uma linha pequena em cima, opcional. Vazio, a loja usa o título padrão, que aparece em cinza no campo.',
-          'Clique em "Salvar títulos". Em até 1 minuto a loja mostra o título novo. Se a aba "Banners" também tiver mudança, ela vai junto.',
+          'Na aba "Carrosséis", cada bloco da página inicial tem o título e uma linha pequena em cima, opcional. Vazio, a loja usa o título padrão, que aparece em cinza no campo.',
+          'Clique em "Salvar carrosséis". Em até 1 minuto a loja mostra o título novo. Se a aba "Banners" também tiver mudança, ela vai junto.',
         ],
       },
       {
@@ -1226,7 +1226,7 @@ const LISTA = [
           'Em "Banners do topo", clique em "Subir o primeiro banner" (ou "Adicionar banner"). Cabem até 5, em JPG, PNG ou WEBP até 5 MB: deitado, 1600 x 600 px, pro computador.',
           'Em "Celular", suba uma versão mais alta (800 x 800 px). Sem ela, o celular usa a do computador.',
           'Em "Link ao clicar", escreva o caminho da loja, como /categoria/natal, ou um endereço que comece com https://. Em "O que o banner diz", escreva o texto da imagem.',
-          'As setas mudam a ordem e a lixeira tira. Nada muda na loja até "Salvar banners": depois de salvar, a loja mostra o que mudou em até 1 minuto.',
+          'A lixeira pergunta "Excluir este banner da loja?" e, em "Excluir", tira o banner na hora, sem precisar salvar. As setas mudam a ordem; ordem, banner novo e banner trocado só mudam na loja depois de "Salvar banners". Em até 1 minuto a loja mostra o que mudou.',
         ],
       },
       {

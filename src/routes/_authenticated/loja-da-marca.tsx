@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, ImagePlus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, ImagePlus } from "lucide-react";
 import { useSupabaseSession } from "@/hooks/useSupabaseSession";
 import { CuponsDeDesconto } from "@/components/catalogo/CuponsDeDesconto";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { Vazio } from "@/components/layout/Vazio";
+import { ExcluirComConfirmacao } from "@/components/lojaDaMarca/ExcluirComConfirmacao";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BlockError } from "@/components/ui/BlockError";
 import { Campo } from "@/components/ui/Campo";
@@ -54,10 +55,10 @@ import {
 // Abas da tela (30/11/2026, Sil: "o cms da loja fosse divido em tabs, dentro da mesma
 // página"). A aba aberta fica no endereço (?aba=banners), pra voltar nela depois.
 const ABAS = [
-  { id: "situacao", nome: "Situação" },
+  { id: "status", nome: "Status da loja" },
   { id: "identidade", nome: "Nome e logo" },
   { id: "banners", nome: "Banners" },
-  { id: "titulos", nome: "Títulos" },
+  { id: "carrosseis", nome: "Carrosséis" },
   { id: "colecoes", nome: "Coleções" },
   { id: "cupons", nome: "Cupons" },
 ] as const;
@@ -107,7 +108,7 @@ function LojaDaMarcaPage() {
   const userId = user?.id;
   const qc = useQueryClient();
   const conteudo = useConteudoDaLojaDaMarca(userId);
-  const { aba = "situacao" } = Route.useSearch();
+  const { aba = "status" } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const [titulos, setTitulos] = useState<Record<BlocoComTitulo, TituloDoBloco> | null>(null);
   const [banners, setBanners] = useState<BannerDaLoja[]>([]);
@@ -163,7 +164,7 @@ function LojaDaMarcaPage() {
   const titulosMudaram = JSON.stringify(titulos) !== JSON.stringify(dados.titulos);
   const naoSalvo: Partial<Record<Aba, boolean>> = {
     banners: bannersMudaram,
-    titulos: titulosMudaram,
+    carrosseis: titulosMudaram,
   };
 
   const salvar = async () => {
@@ -182,7 +183,46 @@ function LojaDaMarcaPage() {
     await recarregar();
   };
 
-  const barraSalvar = (rotulo: string, outraAba: "banners" | "titulos") => (
+  /**
+   * A lixeira do banner grava na hora (30/11/2026): sem isso a Sil tirava o banner da tela,
+   * saía sem "Salvar banners" e o banner seguia no ar. O que mais estiver pendente nesta
+   * tela vai junto, pra nada se perder quando a tela relê o banco.
+   */
+  const excluirBanner = async (i: number): Promise<boolean> => {
+    if (!titulos || !painel) return false;
+    const novos = banners.filter((_, j) => j !== i);
+    const problema = problemaParaSalvar(titulos, novos) ?? problemaDoPainel(painel);
+    if (problema) {
+      setErro(`O banner não foi excluído: ${problema}`);
+      return false;
+    }
+    const outrasMudancas =
+      titulosMudaram ||
+      JSON.stringify(painel) !== JSON.stringify(dados.painel) ||
+      JSON.stringify(novos) !==
+        JSON.stringify(dados.banners.filter((b) => b.imagemPath !== banners[i].imagemPath));
+    setErro(null);
+    setSalvando(true);
+    const r = await salvarVitrineDaLoja(titulos, novos, painel, {
+      banners: dados.banners,
+      painel: dados.painel,
+    });
+    setSalvando(false);
+    if (r.error) {
+      setErro(r.error);
+      return false;
+    }
+    setBanners(novos);
+    toastSucesso(
+      outrasMudancas
+        ? "Banner excluído. As outras mudanças desta tela foram salvas junto."
+        : "Banner excluído. Em até 1 minuto ele sai da loja.",
+    );
+    await recarregar();
+    return true;
+  };
+
+  const barraSalvar = (rotulo: string, outraAba: "banners" | "carrosseis") => (
     <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
@@ -201,7 +241,7 @@ function LojaDaMarcaPage() {
           <p className="font-sans text-[12px] text-[var(--muted)]">
             A loja só muda depois de salvar.
             {naoSalvo[outraAba] &&
-              ` A mudança na aba ${outraAba === "banners" ? "Banners" : "Títulos"} vai junto.`}
+              ` A mudança na aba ${outraAba === "banners" ? "Banners" : "Carrosséis"} vai junto.`}
           </p>
         )
       )}
@@ -249,7 +289,7 @@ function LojaDaMarcaPage() {
         </TabsList>
 
         {/* forceMount: o que foi digitado numa aba continua lá ao voltar pra ela. */}
-        <TabsContent value="situacao" forceMount className="data-[state=inactive]:hidden">
+        <TabsContent value="status" forceMount className="data-[state=inactive]:hidden">
           <AbertaOuEmBreve
             emBreveSalvo={dados.emBreve}
             fraseSalva={dados.fraseEmBreve}
@@ -278,11 +318,20 @@ function LojaDaMarcaPage() {
               onMudar={setPainel}
             />
           )}
-          <Banners userId={userId} banners={banners} onMudar={setBanners} />
-          {barraSalvar("Salvar banners", "titulos")}
+          <Banners
+            userId={userId}
+            banners={banners}
+            onMudar={setBanners}
+            onExcluir={excluirBanner}
+          />
+          {barraSalvar("Salvar banners", "carrosseis")}
         </TabsContent>
 
-        <TabsContent value="titulos" forceMount className="space-y-6 data-[state=inactive]:hidden">
+        <TabsContent
+          value="carrosseis"
+          forceMount
+          className="space-y-6 data-[state=inactive]:hidden"
+        >
           <Secao
             titulo="Títulos dos carrosséis"
             texto={`Até ${MAX_TITULO} caracteres. Vazio, a loja usa o título padrão.`}
@@ -324,7 +373,7 @@ function LojaDaMarcaPage() {
                 </div>
               ))}
           </Secao>
-          {barraSalvar("Salvar títulos", "banners")}
+          {barraSalvar("Salvar carrosséis", "banners")}
         </TabsContent>
 
         <TabsContent value="colecoes" forceMount className="data-[state=inactive]:hidden">
@@ -831,10 +880,12 @@ function Banners({
   userId,
   banners,
   onMudar,
+  onExcluir,
 }: {
   userId: string;
   banners: BannerDaLoja[];
   onMudar: (b: BannerDaLoja[]) => void;
+  onExcluir: (i: number) => Promise<boolean>;
 }) {
   const [subindo, setSubindo] = useState<string | null>(null);
 
@@ -876,7 +927,7 @@ function Banners({
                 <p className="font-sans text-[14px] font-medium text-[var(--ink)]">
                   Banner {i + 1}
                 </p>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-end gap-1">
                   <button
                     type="button"
                     className={BTN_MIUDO}
@@ -895,14 +946,11 @@ function Banners({
                   >
                     <ArrowDown size={14} aria-hidden="true" />
                   </button>
-                  <button
-                    type="button"
-                    className={BTN_MIUDO}
-                    onClick={() => onMudar(banners.filter((_, j) => j !== i))}
-                    aria-label={`Tirar o banner ${i + 1}`}
-                  >
-                    <Trash2 size={14} aria-hidden="true" />
-                  </button>
+                  <ExcluirComConfirmacao
+                    rotulo={`Excluir o banner ${i + 1}`}
+                    pergunta="Excluir este banner da loja? Ele sai na hora."
+                    onConfirmar={() => onExcluir(i)}
+                  />
                 </div>
               </div>
               <div className="flex flex-wrap items-end gap-4">
@@ -998,7 +1046,8 @@ function Banners({
         />
       )}
       <p className="font-sans text-[12px] text-[var(--muted)]">
-        Banner novo, trocado ou tirado só muda na loja depois de "Salvar banners".
+        A lixeira exclui o banner na hora. Banner novo, trocado ou com ordem mudada só muda na loja
+        depois de "Salvar banners".
       </p>
     </Secao>
   );
