@@ -32,6 +32,44 @@ export interface BannerDaLoja {
   alt: string;
 }
 
+/**
+ * Painel de abertura (30/11/2026): o primeiro slide do topo da loja, com a chamada, o
+ * texto e a capa. Não é banner: mora em conteudo.chamada, subchamada, capa_path e
+ * mostrar_painel. Sem banner nenhum, a loja mostra o painel de qualquer jeito.
+ */
+export interface PainelDaLoja {
+  mostrar: boolean;
+  chamada: string;
+  subchamada: string;
+  capaPath: string | null;
+}
+
+export const MAX_CHAMADA = 80;
+export const MAX_SUBCHAMADA = 200;
+
+export function lerPainel(conteudo: Record<string, unknown>): PainelDaLoja {
+  return {
+    mostrar: conteudo.mostrar_painel !== false,
+    chamada: texto(conteudo.chamada),
+    subchamada: texto(conteudo.subchamada),
+    capaPath: texto(conteudo.capa_path).trim() || null,
+  };
+}
+
+/** Mesma regra da loja: o painel aparece se a dona não escondeu e tem chamada, ou se não há banner. */
+export const painelAparece = (painel: PainelDaLoja, banners: BannerDaLoja[]) =>
+  !banners.length || (painel.mostrar && !!painel.chamada.trim());
+
+export function problemaDoPainel(painel: PainelDaLoja): string | null {
+  if (painel.mostrar && !painel.chamada.trim())
+    return 'Escreva a chamada do painel, ou desmarque "Mostrar o painel".';
+  if (painel.chamada.trim().length > MAX_CHAMADA)
+    return `A chamada do painel vai até ${MAX_CHAMADA} caracteres.`;
+  if (painel.subchamada.trim().length > MAX_SUBCHAMADA)
+    return `O texto do painel vai até ${MAX_SUBCHAMADA} caracteres.`;
+  return null;
+}
+
 /** Só os blocos que a loja mostra hoje, na ordem dela. */
 export function titulosVisiveis(blocos: unknown): Array<(typeof TITULOS_DA_LOJA)[number]> {
   const lista = Array.isArray(blocos)
@@ -103,8 +141,18 @@ export function problemaParaSalvar(
 }
 
 /** O corpo da função loja_marca_salvar_vitrine. */
-export function corpoDaVitrine(titulos: Record<string, TituloDoBloco>, banners: BannerDaLoja[]) {
+export function corpoDaVitrine(
+  titulos: Record<string, TituloDoBloco>,
+  banners: BannerDaLoja[],
+  painel: PainelDaLoja,
+) {
   return {
+    p_painel: {
+      mostrar: painel.mostrar,
+      chamada: painel.chamada.trim() || null,
+      subchamada: painel.subchamada.trim() || null,
+      capa_path: painel.capaPath,
+    },
     p_rotulos: Object.fromEntries(
       Object.entries(titulos).map(([k, t]) => [
         k,

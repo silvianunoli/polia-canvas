@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   arquivosQueSairam,
+  lerPainel,
+  painelAparece,
+  problemaDoPainel,
   enderecoDaLoja,
   linkDeTeste,
   problemaDaFraseEmBreve,
@@ -75,8 +78,14 @@ describe("salvar", () => {
 
   it("link vazio vai como null e o texto vai aparado", () => {
     expect(
-      corpoDaVitrine({ produtos: { titulo: " Mais Vendidos ", acima: "" } }, [banner]),
+      corpoDaVitrine({ produtos: { titulo: " Mais Vendidos ", acima: "" } }, [banner], {
+        mostrar: false,
+        chamada: " Oi ",
+        subchamada: "",
+        capaPath: null,
+      }),
     ).toEqual({
+      p_painel: { mostrar: false, chamada: "Oi", subchamada: null, capa_path: null },
       p_rotulos: { produtos: { titulo: "Mais Vendidos", acima: "" } },
       p_banners: [{ imagem_path: "u/a.png", imagem_celular_path: null, link: null, alt: "Banner" }],
     });
@@ -134,5 +143,27 @@ describe("Em breve e link de teste", () => {
   it("frase vazia vale (a loja usa a padrão) e frase longa não", () => {
     expect(problemaDaFraseEmBreve("")).toBeNull();
     expect(problemaDaFraseEmBreve("x".repeat(201))).toMatch(/200/);
+  });
+});
+
+describe("painel de abertura", () => {
+  const b = { imagemPath: "u/a.png", celularPath: null, link: "", alt: "" };
+  const painel = { mostrar: true, chamada: "Presentes", subchamada: "", capaPath: "u/capa.png" };
+
+  it("loja antiga, sem mostrar_painel, conta como mostrando", () => {
+    expect(lerPainel({ chamada: "Presentes", capa_path: "u/capa.png" })).toEqual(painel);
+    expect(lerPainel({ mostrar_painel: false }).mostrar).toBe(false);
+  });
+
+  it("aparece igual à regra da loja", () => {
+    expect(painelAparece(painel, [b])).toBe(true);
+    expect(painelAparece({ ...painel, mostrar: false }, [b])).toBe(false);
+    expect(painelAparece({ ...painel, mostrar: false }, [])).toBe(true);
+  });
+
+  it("mostrar sem chamada não salva", () => {
+    expect(problemaDoPainel({ ...painel, chamada: " " })).toMatch(/chamada/);
+    expect(problemaDoPainel({ ...painel, mostrar: false, chamada: "" })).toBeNull();
+    expect(problemaDoPainel({ ...painel, chamada: "x".repeat(81) })).toMatch(/80/);
   });
 });

@@ -7,8 +7,10 @@ import {
   corpoDaVitrine,
   enderecoDaLoja,
   lerBanners,
+  lerPainel,
   lerTitulos,
   type BannerDaLoja,
+  type PainelDaLoja,
   type BlocoComTitulo,
   type TituloDoBloco,
 } from "@/lib/lojaDaMarca";
@@ -45,6 +47,7 @@ export interface ConteudoDaLojaDaMarca {
   blocos: unknown;
   titulos: Record<BlocoComTitulo, TituloDoBloco>;
   banners: BannerDaLoja[];
+  painel: PainelDaLoja;
   /** Endereço público do site (site_url ou o domínio). */
   endereco: string;
   emBreve: boolean;
@@ -88,6 +91,7 @@ export function useConteudoDaLojaDaMarca(userId: string | undefined) {
         blocos: c.blocos,
         titulos: lerTitulos(c.rotulos),
         banners: lerBanners(c.banners),
+        painel: lerPainel(c),
         endereco: enderecoDaLoja(linha.site_url, linha.dominio),
         emBreve: linha.em_breve === true,
         fraseEmBreve: linha.em_breve_texto ?? "",
@@ -116,15 +120,16 @@ export async function subirImagemDaLoja(
   return { path, error: null };
 }
 
-/** Grava títulos e banners pela função do banco; depois apaga as imagens que saíram. */
+/** Grava títulos, banners e o painel pela função do banco; depois apaga as imagens que saíram. */
 export async function salvarVitrineDaLoja(
   titulos: Record<string, TituloDoBloco>,
   banners: BannerDaLoja[],
-  bannersAntes: BannerDaLoja[],
+  painel: PainelDaLoja,
+  antes: { banners: BannerDaLoja[]; painel: PainelDaLoja },
 ): Promise<{ error: string | null }> {
   const { error } = await supabase.rpc(
     "loja_marca_salvar_vitrine" as never,
-    corpoDaVitrine(titulos, banners) as never,
+    corpoDaVitrine(titulos, banners, painel) as never,
   );
   if (error) {
     console.error("loja_marca_salvar_vitrine", error);
@@ -133,7 +138,9 @@ export async function salvarVitrineDaLoja(
         "A Pólia One não conseguiu salvar a loja agora. Tenta de novo, o que está na tela continua aqui.",
     };
   }
-  const sairam = arquivosQueSairam(bannersAntes, banners);
+  const sairam = arquivosQueSairam(antes.banners, banners);
+  if (antes.painel.capaPath && antes.painel.capaPath !== painel.capaPath)
+    sairam.push(antes.painel.capaPath);
   if (sairam.length) await supabase.storage.from(BUCKET).remove(sairam);
   return { error: null };
 }

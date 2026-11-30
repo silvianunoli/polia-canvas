@@ -1175,13 +1175,14 @@ const LISTA = [
     rota: "/loja-da-marca",
     abrir: "Abrir a Loja da marca",
     resumo:
-      "A página inicial do site próprio da marca: se a loja está aberta ou em Em breve, com link de teste, o título de cada carrossel, os banners do topo, a capa de cada coleção e os cupons de desconto, com regra de produto, de Pix ou cartão e de frete grátis.",
+      "A página inicial do site próprio da marca, em abas: se a loja está aberta ou em Em breve, com link de teste, o nome e o logo, o painel de abertura e os banners do topo, o título de cada carrossel, a capa de cada coleção e os cupons de desconto, com regra de produto, de Pix ou cartão e de frete grátis.",
     interno: true,
     passos: [
       {
         titulo: "Deixar a loja em Em breve",
         itens: [
-          'Em "Loja aberta ou Em breve", marque "Em breve" e escreva a frase em "Frase da página Em breve", até 200 caracteres. Vazia, a página escreve "Em breve.".',
+          'A tela tem seis abas: "Situação", "Nome e logo", "Banners", "Títulos", "Coleções" e "Cupons". A aba com mudança ainda não salva ganha um ponto ao lado do nome.',
+          'Na aba "Situação", em "Loja aberta ou Em breve", marque "Em breve" e escreva a frase em "Frase da página Em breve", até 200 caracteres. Vazia, a página escreve "Em breve.".',
           'Clique em "Salvar". Em até 1 minuto o site mostra só o logo, a frase e o Instagram da loja. Nenhum produto aparece e ninguém compra.',
           'Pra testar a loja fechada, use "Seu link de teste": "Copiar link" ou "Abrir". No navegador onde o link for aberto, a loja abre inteira por 30 dias, com uma faixa avisando que é prévia, e a compra funciona de verdade. "Sair da prévia", na faixa, volta pra página Em breve.',
           'Pra abrir a loja pra todo mundo, marque "Aberta" e clique em "Salvar".',
@@ -1190,37 +1191,38 @@ const LISTA = [
       {
         titulo: "Pôr o nome e o logo da loja",
         itens: [
-          'Em "Nome e logo da loja", escreva o nome em "Nome da loja" e clique em "Subir logo" (ou "Trocar logo"). Cabe JPG, PNG ou WEBP até 5 MB.',
+          'Na aba "Nome e logo", escreva o nome em "Nome da loja" e clique em "Subir logo" (ou "Trocar logo"). Cabe JPG, PNG ou WEBP até 5 MB.',
           'Clique em "Salvar nome e logo". O nome e o logo aparecem no topo e no rodapé do site da loja. "Tirar" deixa a loja sem logo: no lugar, ela escreve o nome.',
         ],
       },
       {
         titulo: "Trocar os títulos",
         itens: [
-          'Em "Títulos dos carrosséis", cada bloco da página inicial tem o título e uma linha pequena em cima, opcional. Vazio, a loja usa o título padrão, que aparece em cinza no campo.',
-          'Clique em "Salvar títulos e banners". A loja mostra o título novo na próxima vez que a página abrir.',
+          'Na aba "Títulos", cada bloco da página inicial tem o título e uma linha pequena em cima, opcional. Vazio, a loja usa o título padrão, que aparece em cinza no campo.',
+          'Clique em "Salvar títulos". Em até 1 minuto a loja mostra o título novo. Se a aba "Banners" também tiver mudança, ela vai junto.',
         ],
       },
       {
         titulo: "Montar os banners",
         itens: [
+          'Na aba "Banners", o primeiro bloco é o "Painel de abertura": o slide com a chamada, o texto, a imagem de capa e o botão "Ver produtos". Desmarque "Mostrar o painel antes dos banners" pra o topo começar direto no primeiro banner, ou troque a chamada, o texto e a imagem. Sem nenhum banner, a loja mostra o painel mesmo desmarcado.',
           'Em "Banners do topo", clique em "Subir o primeiro banner" (ou "Adicionar banner"). Cabem até 5, em JPG, PNG ou WEBP até 5 MB: deitado, 1600 x 600 px, pro computador.',
           'Em "Celular", suba uma versão mais alta (800 x 800 px). Sem ela, o celular usa a do computador.',
           'Em "Link ao clicar", escreva o caminho da loja, como /categoria/natal, ou um endereço que comece com https://. Em "O que o banner diz", escreva o texto da imagem.',
-          'As setas mudam a ordem e a lixeira tira. Nada muda na loja até "Salvar títulos e banners".',
+          'As setas mudam a ordem e a lixeira tira. Nada muda na loja até "Salvar banners": depois de salvar, a loja mostra o que mudou em até 1 minuto.',
         ],
       },
       {
         titulo: "Escolher a capa das coleções",
         itens: [
-          'Em "Capas das coleções", clique em "Subir capa" na coleção. A imagem vai pras bolinhas e pros cartões de Explore por coleção e vale na hora, sem salvar.',
+          'Na aba "Coleções", em "Capas das coleções", clique em "Subir capa" na coleção. A imagem vai pras bolinhas e pros cartões de Explore por coleção e vale na hora, sem salvar.',
           '"Tirar" volta pra foto do primeiro produto da coleção.',
         ],
       },
       {
         titulo: "Criar um cupom de desconto",
         itens: [
-          'Em "Cupons de desconto", preencha "Código", "O que o cupom dá" e o valor. "Vale até" e "Limite de usos" são opcionais. Clique em "Criar cupom": ele vale na hora, sem salvar.',
+          'Na aba "Cupons", em "Cupons de desconto", preencha "Código", "O que o cupom dá" e o valor. "Vale até" e "Limite de usos" são opcionais. Clique em "Criar cupom": ele vale na hora, sem salvar.',
           'Desconto só em parte da loja: em "Vale para", escolha "Uma categoria", "Uma coleção" ou "Produtos escolhidos". Desconto só num pagamento: em "Forma de pagamento", escolha "Só no Pix" ou "Só no cartão".',
           'Frete grátis: em "O que o cupom dá", escolha "Frete grátis" e marque os estados, ou escreva a cidade, escolha o estado dela e clique em "Pôr a cidade". Sem estado nem cidade, vale para o Brasil todo.',
           "Na loja, a compradora digita o código no carrinho ou em Finalizar compra e vê o total antes de pagar. O pedido chega em Pedidos com o cupom.",

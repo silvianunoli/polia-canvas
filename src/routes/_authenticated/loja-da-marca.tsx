@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, ImagePlus, Trash2 } from "lucide-react";
 import { useSupabaseSession } from "@/hooks/useSupabaseSession";
 import { CuponsDeDesconto } from "@/components/catalogo/CuponsDeDesconto";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { Vazio } from "@/components/layout/Vazio";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BlockError } from "@/components/ui/BlockError";
 import { Campo } from "@/components/ui/Campo";
 import { LinkInterno } from "@/components/ui/LinkInterno";
@@ -15,14 +16,19 @@ import {
   linkDeTeste,
   MAX_ALT,
   MAX_BANNERS_LOJA_MARCA,
+  MAX_CHAMADA,
   MAX_FRASE_EM_BREVE,
+  MAX_SUBCHAMADA,
+  painelAparece,
   problemaDaFraseEmBreve,
+  problemaDoPainel,
   MAX_TITULO,
   problemaDoLink,
   problemaParaSalvar,
   titulosVisiveis,
   type BannerDaLoja,
   type BlocoComTitulo,
+  type PainelDaLoja,
   type TituloDoBloco,
 } from "@/lib/lojaDaMarca";
 import {
@@ -45,7 +51,22 @@ import {
 // coleções sem pedir pra ninguém. Só aparece pra conta que tem loja da marca; a
 // Vitrine online (/catalogo) é outra loja, no endereço da Pólia.
 
+// Abas da tela (30/11/2026, Sil: "o cms da loja fosse divido em tabs, dentro da mesma
+// página"). A aba aberta fica no endereço (?aba=banners), pra voltar nela depois.
+const ABAS = [
+  { id: "situacao", nome: "Situação" },
+  { id: "identidade", nome: "Nome e logo" },
+  { id: "banners", nome: "Banners" },
+  { id: "titulos", nome: "Títulos" },
+  { id: "colecoes", nome: "Coleções" },
+  { id: "cupons", nome: "Cupons" },
+] as const;
+type Aba = (typeof ABAS)[number]["id"];
+const ehAba = (v: unknown): v is Aba => ABAS.some((a) => a.id === v);
+
 export const Route = createFileRoute("/_authenticated/loja-da-marca")({
+  validateSearch: (s: Record<string, unknown>): { aba?: Aba } =>
+    ehAba(s.aba) ? { aba: s.aba } : {},
   head: () => ({
     meta: [
       { title: "Loja da marca · Pólia One" },
@@ -86,8 +107,11 @@ function LojaDaMarcaPage() {
   const userId = user?.id;
   const qc = useQueryClient();
   const conteudo = useConteudoDaLojaDaMarca(userId);
+  const { aba = "situacao" } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
   const [titulos, setTitulos] = useState<Record<BlocoComTitulo, TituloDoBloco> | null>(null);
   const [banners, setBanners] = useState<BannerDaLoja[]>([]);
+  const [painel, setPainel] = useState<PainelDaLoja | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -96,6 +120,7 @@ function LojaDaMarcaPage() {
     if (!conteudo.data) return;
     setTitulos(conteudo.data.titulos);
     setBanners(conteudo.data.banners);
+    setPainel(conteudo.data.painel);
   }, [conteudo.data]);
 
   if (conteudo.isError)
@@ -129,24 +154,65 @@ function LojaDaMarcaPage() {
     );
 
   const dados = conteudo.data;
+  const recarregar = () => qc.invalidateQueries({ queryKey: chaveConteudoDaLoja(userId) });
+  // Banners e Títulos gravam juntos (uma função no banco): o que mudou numa aba vai junto
+  // quando se salva a outra, e nada se perde ao trocar de aba.
+  const bannersMudaram =
+    JSON.stringify(banners) !== JSON.stringify(dados.banners) ||
+    JSON.stringify(painel) !== JSON.stringify(dados.painel);
+  const titulosMudaram = JSON.stringify(titulos) !== JSON.stringify(dados.titulos);
+  const naoSalvo: Partial<Record<Aba, boolean>> = {
+    banners: bannersMudaram,
+    titulos: titulosMudaram,
+  };
+
   const salvar = async () => {
-    if (!titulos) return;
-    const problema = problemaParaSalvar(titulos, banners);
+    if (!titulos || !painel) return;
+    const problema = problemaParaSalvar(titulos, banners) ?? problemaDoPainel(painel);
     setErro(problema);
     if (problema) return;
     setSalvando(true);
-    const r = await salvarVitrineDaLoja(titulos, banners, dados.banners);
+    const r = await salvarVitrineDaLoja(titulos, banners, painel, {
+      banners: dados.banners,
+      painel: dados.painel,
+    });
     setSalvando(false);
     if (r.error) return setErro(r.error);
-    toastSucesso("Loja salva. A página inicial já mostra o que mudou.");
-    await qc.invalidateQueries({ queryKey: chaveConteudoDaLoja(userId) });
+    toastSucesso("Loja salva. Em até 1 minuto a página inicial mostra o que mudou.");
+    await recarregar();
   };
+
+  const barraSalvar = (rotulo: string, outraAba: "banners" | "titulos") => (
+    <div className="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        className={BTN_ACAO}
+        onClick={() => void salvar()}
+        disabled={salvando || !titulos || !(bannersMudaram || titulosMudaram)}
+      >
+        {salvando ? "Salvando..." : rotulo}
+      </button>
+      {erro ? (
+        <p role="alert" className="font-sans text-[13px] text-[var(--danger)]">
+          {erro}
+        </p>
+      ) : (
+        (bannersMudaram || titulosMudaram) && (
+          <p className="font-sans text-[12px] text-[var(--muted)]">
+            A loja só muda depois de salvar.
+            {naoSalvo[outraAba] &&
+              ` A mudança na aba ${outraAba === "banners" ? "Banners" : "Títulos"} vai junto.`}
+          </p>
+        )
+      )}
+    </div>
+  );
 
   return (
     <PaginaLogada
       eyebrow="Loja da marca"
       titulo="A página inicial da loja."
-      subtitulo="Se a loja está aberta ou em Em breve, o nome e o logo da loja, os títulos dos carrosséis, os banners do topo, a capa de cada coleção e os cupons de desconto. Produto, preço, preço promocional, categoria e coleção de cada produto ficam em Produtos."
+      subtitulo="Cada aba cuida de uma parte do site da loja. Produto, preço, preço promocional, categoria e coleção de cada produto ficam em Produtos."
       largura="larga"
       acao={
         <a className={BTN_MIUDO} href={dados.endereco} target="_blank" rel="noopener">
@@ -154,90 +220,242 @@ function LojaDaMarcaPage() {
         </a>
       }
     >
-      <div className="space-y-6">
-        <AbertaOuEmBreve
-          emBreveSalvo={dados.emBreve}
-          fraseSalva={dados.fraseEmBreve}
-          endereco={dados.endereco}
-          token={dados.tokenDeTeste}
-          aoSalvar={() => qc.invalidateQueries({ queryKey: chaveConteudoDaLoja(userId) })}
-        />
-
-        <NomeELogo
-          userId={userId}
-          nomeSalvo={dados.nome}
-          logoSalvo={dados.logoPath}
-          aoSalvar={() => qc.invalidateQueries({ queryKey: chaveConteudoDaLoja(userId) })}
-        />
-
-        <Secao
-          titulo="Títulos dos carrosséis"
-          texto={`Até ${MAX_TITULO} caracteres. Vazio, a loja usa o título padrão.`}
-        >
-          {titulos &&
-            titulosVisiveis(dados.blocos).map((t) => (
-              <div
-                key={t.bloco}
-                className="grid gap-3 border-t border-[var(--line)] pt-4 first:border-t-0 first:pt-0 sm:grid-cols-2"
-              >
-                <Campo label={`${t.nome}: título`}>
-                  <input
-                    className={INPUT}
-                    value={titulos[t.bloco].titulo}
-                    placeholder={t.padrao}
-                    maxLength={MAX_TITULO}
-                    onChange={(e) =>
-                      setTitulos({
-                        ...titulos,
-                        [t.bloco]: { ...titulos[t.bloco], titulo: e.target.value },
-                      })
-                    }
+      <Tabs
+        value={aba}
+        onValueChange={(v) => {
+          if (ehAba(v)) void navigate({ search: { aba: v }, replace: true });
+        }}
+        className="space-y-6"
+      >
+        <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
+          {ABAS.map((a) => (
+            <TabsTrigger
+              key={a.id}
+              value={a.id}
+              className="min-h-11 shrink-0 rounded-lg px-4 font-sans text-[14px] font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] focus-visible:ring-[var(--secondary-text)] data-[state=active]:bg-[var(--bg)] data-[state=active]:text-[var(--ink)] data-[state=active]:shadow-none data-[state=active]:ring-1 data-[state=active]:ring-[var(--line)]"
+            >
+              {a.nome}
+              {naoSalvo[a.id] && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="ml-2 inline-block h-2 w-2 rounded-full bg-[var(--secondary-text)]"
                   />
-                </Campo>
-                <Campo label="Linha pequena em cima (opcional)">
-                  <input
-                    className={INPUT}
-                    value={titulos[t.bloco].acima}
-                    placeholder="Ex.: Para fechar o kit"
-                    maxLength={MAX_TITULO}
-                    onChange={(e) =>
-                      setTitulos({
-                        ...titulos,
-                        [t.bloco]: { ...titulos[t.bloco], acima: e.target.value },
-                      })
-                    }
-                  />
-                </Campo>
-              </div>
-            ))}
-        </Secao>
+                  <span className="sr-only"> (não salvo)</span>
+                </>
+              )}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-        <Banners userId={userId} banners={banners} onMudar={setBanners} />
+        {/* forceMount: o que foi digitado numa aba continua lá ao voltar pra ela. */}
+        <TabsContent value="situacao" forceMount className="data-[state=inactive]:hidden">
+          <AbertaOuEmBreve
+            emBreveSalvo={dados.emBreve}
+            fraseSalva={dados.fraseEmBreve}
+            endereco={dados.endereco}
+            token={dados.tokenDeTeste}
+            aoSalvar={recarregar}
+          />
+        </TabsContent>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className={BTN_ACAO}
-            onClick={() => void salvar()}
-            disabled={salvando || !titulos}
-          >
-            {salvando ? "Salvando..." : "Salvar títulos e banners"}
-          </button>
-          {erro && (
-            <p role="alert" className="font-sans text-[13px] text-[var(--danger)]">
-              {erro}
-            </p>
+        <TabsContent value="identidade" forceMount className="data-[state=inactive]:hidden">
+          <NomeELogo
+            userId={userId}
+            nomeSalvo={dados.nome}
+            logoSalvo={dados.logoPath}
+            aoSalvar={recarregar}
+          />
+        </TabsContent>
+
+        <TabsContent value="banners" forceMount className="space-y-6 data-[state=inactive]:hidden">
+          {painel && (
+            <PainelDeAbertura
+              userId={userId}
+              painel={painel}
+              aparece={painelAparece(painel, banners)}
+              temBanner={banners.length > 0}
+              onMudar={setPainel}
+            />
           )}
-        </div>
+          <Banners userId={userId} banners={banners} onMudar={setBanners} />
+          {barraSalvar("Salvar banners", "titulos")}
+        </TabsContent>
 
-        <CapasDasColecoes userId={userId} />
+        <TabsContent value="titulos" forceMount className="space-y-6 data-[state=inactive]:hidden">
+          <Secao
+            titulo="Títulos dos carrosséis"
+            texto={`Até ${MAX_TITULO} caracteres. Vazio, a loja usa o título padrão.`}
+          >
+            {titulos &&
+              titulosVisiveis(dados.blocos).map((t) => (
+                <div
+                  key={t.bloco}
+                  className="grid gap-3 border-t border-[var(--line)] pt-4 first:border-t-0 first:pt-0 sm:grid-cols-2"
+                >
+                  <Campo label={`${t.nome}: título`}>
+                    <input
+                      className={INPUT}
+                      value={titulos[t.bloco].titulo}
+                      placeholder={t.padrao}
+                      maxLength={MAX_TITULO}
+                      onChange={(e) =>
+                        setTitulos({
+                          ...titulos,
+                          [t.bloco]: { ...titulos[t.bloco], titulo: e.target.value },
+                        })
+                      }
+                    />
+                  </Campo>
+                  <Campo label="Linha pequena em cima (opcional)">
+                    <input
+                      className={INPUT}
+                      value={titulos[t.bloco].acima}
+                      placeholder="Ex.: Para fechar o kit"
+                      maxLength={MAX_TITULO}
+                      onChange={(e) =>
+                        setTitulos({
+                          ...titulos,
+                          [t.bloco]: { ...titulos[t.bloco], acima: e.target.value },
+                        })
+                      }
+                    />
+                  </Campo>
+                </div>
+              ))}
+          </Secao>
+          {barraSalvar("Salvar títulos", "banners")}
+        </TabsContent>
 
-        <CuponsDeDesconto
-          userId={userId}
-          texto="A compradora digita o código na hora de finalizar a compra e vê o desconto antes de pagar. Vale só nos produtos, nunca no frete, e o uso conta quando o pagamento entra. Os cupons são os mesmos da Vitrine online: o código vale nas duas lojas e os usos somam juntos."
-        />
-      </div>
+        <TabsContent value="colecoes" forceMount className="data-[state=inactive]:hidden">
+          <CapasDasColecoes userId={userId} />
+        </TabsContent>
+
+        <TabsContent value="cupons" forceMount className="data-[state=inactive]:hidden">
+          <CuponsDeDesconto
+            userId={userId}
+            texto="A compradora digita o código na hora de finalizar a compra e vê o desconto antes de pagar. Vale só nos produtos, nunca no frete, e o uso conta quando o pagamento entra. Os cupons são os mesmos da Vitrine online: o código vale nas duas lojas e os usos somam juntos."
+          />
+        </TabsContent>
+      </Tabs>
     </PaginaLogada>
+  );
+}
+
+/**
+ * Painel de abertura (30/11/2026): o primeiro slide do topo da loja, com chamada, texto,
+ * capa e o botão "Ver produtos". Não é banner, por isso antes não aparecia aqui e a Sil
+ * não conseguia tirar. Grava junto com os banners.
+ */
+function PainelDeAbertura({
+  userId,
+  painel,
+  aparece,
+  temBanner,
+  onMudar,
+}: {
+  userId: string;
+  painel: PainelDaLoja;
+  aparece: boolean;
+  temBanner: boolean;
+  onMudar: (p: PainelDaLoja) => void;
+}) {
+  const [subindo, setSubindo] = useState(false);
+  const mudar = (m: Partial<PainelDaLoja>) => onMudar({ ...painel, ...m });
+  const subir = async (arquivo: File) => {
+    setSubindo(true);
+    const r = await subirImagemDaLoja(userId, arquivo, "capa");
+    setSubindo(false);
+    if (r.error || !r.path)
+      return toastErro(r.error ?? "A Pólia One não conseguiu subir a imagem agora.");
+    mudar({ capaPath: r.path });
+  };
+  const semChamada = painel.mostrar && !painel.chamada.trim();
+
+  return (
+    <Secao
+      titulo="Painel de abertura"
+      texto={
+        'O primeiro slide do topo da loja: a chamada, um texto curto, a imagem de capa e o botão "Ver produtos". Desmarque pra o carrossel começar direto no primeiro banner.'
+      }
+    >
+      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          className="h-4 w-4 accent-[var(--secondary-text)]"
+          checked={painel.mostrar}
+          onChange={(e) => mudar({ mostrar: e.target.checked })}
+        />
+        <span className="font-sans text-[15px] font-semibold text-[var(--ink)]">
+          Mostrar o painel antes dos banners
+        </span>
+      </label>
+      <p className="font-sans text-[13px] text-[var(--ink-soft)]">
+        {aparece
+          ? temBanner
+            ? "Na loja, o painel é o primeiro slide do topo."
+            : "Sem nenhum banner, a loja mostra o painel no topo, mesmo desmarcado."
+          : "Na loja, o topo começa pelo Banner 1."}
+      </p>
+
+      <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
+        <figure className="space-y-2">
+          {painel.capaPath ? (
+            <img
+              src={urlDaImagemDaLoja(painel.capaPath)}
+              alt="Imagem de capa atual do painel"
+              className="h-24 w-40 rounded-lg border border-[var(--line)] object-cover"
+            />
+          ) : (
+            <div className="flex h-24 w-40 items-center justify-center rounded-lg border border-dashed border-[var(--line)] px-2 text-center font-sans text-[11px] text-[var(--muted)]">
+              Sem imagem
+            </div>
+          )}
+          <figcaption className="flex flex-wrap items-center gap-2">
+            <EscolherImagem
+              rotulo={painel.capaPath ? "Trocar imagem" : "Subir imagem"}
+              ocupado={subindo}
+              onArquivo={(f) => void subir(f)}
+            />
+            {painel.capaPath && !subindo && (
+              <button
+                type="button"
+                className="min-h-11 px-1 font-sans text-[13px] font-medium text-[var(--secondary-text)] hover:underline"
+                onClick={() => mudar({ capaPath: null })}
+              >
+                Tirar
+              </button>
+            )}
+          </figcaption>
+        </figure>
+        <div className="space-y-3">
+          <Campo
+            label="Chamada"
+            hint={`Até ${MAX_CHAMADA} caracteres. É o título grande do painel.`}
+            error={semChamada ? "Escreva a chamada, ou desmarque o painel." : undefined}
+          >
+            <input
+              className={INPUT}
+              value={painel.chamada}
+              maxLength={MAX_CHAMADA}
+              onChange={(e) => mudar({ chamada: e.target.value })}
+              placeholder="Ex.: Presentes personalizados para quem você ama"
+            />
+          </Campo>
+          <Campo
+            label="Texto embaixo da chamada (opcional)"
+            hint={`Até ${MAX_SUBCHAMADA} caracteres.`}
+          >
+            <textarea
+              className={`${INPUT} min-h-20`}
+              value={painel.subchamada}
+              maxLength={MAX_SUBCHAMADA}
+              onChange={(e) => mudar({ subchamada: e.target.value })}
+            />
+          </Campo>
+        </div>
+      </div>
+    </Secao>
   );
 }
 
@@ -780,7 +998,7 @@ function Banners({
         />
       )}
       <p className="font-sans text-[12px] text-[var(--muted)]">
-        Banner novo ou trocado só aparece na loja depois de "Salvar títulos e banners".
+        Banner novo, trocado ou tirado só muda na loja depois de "Salvar banners".
       </p>
     </Secao>
   );
