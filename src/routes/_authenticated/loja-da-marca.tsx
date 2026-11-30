@@ -14,6 +14,9 @@ import { LinkInterno } from "@/components/ui/LinkInterno";
 import { BTN_ACAO, BTN_MIUDO } from "@/lib/botoes";
 import { toastErro, toastSucesso } from "@/lib/toast";
 import {
+  bannerEstaNoBanco,
+  bannerMudou,
+  bannersParaTela,
   linkDeTeste,
   MAX_ALT,
   MAX_BANNERS_LOJA_MARCA,
@@ -21,12 +24,17 @@ import {
   MAX_FRASE_EM_BREVE,
   MAX_SUBCHAMADA,
   problemaDaFraseEmBreve,
+  problemaDoBanner,
   problemaDoPainel,
   MAX_TITULO,
   problemaDoLink,
   problemaParaSalvar,
+  salvosComUm,
+  salvosNaOrdem,
+  salvosSemUm,
   titulosVisiveis,
   type BannerDaLoja,
+  type BannerNaTela,
   type BlocoComTitulo,
   type PainelDaLoja,
   type TituloDoBloco,
@@ -110,16 +118,19 @@ function LojaDaMarcaPage() {
   const { aba = "status" } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const [titulos, setTitulos] = useState<Record<BlocoComTitulo, TituloDoBloco> | null>(null);
-  const [banners, setBanners] = useState<BannerDaLoja[]>([]);
+  const [banners, setBanners] = useState<BannerNaTela[]>([]);
   const [painel, setPainel] = useState<PainelDaLoja | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  // Carrega o formulário uma vez por leitura do banco (depois de salvar, relê).
+  // Carrega o formulário uma vez só. Cada banner salva sozinho (30/11/2026): reler o banco
+  // depois de salvar um banner não pode apagar o que está sendo editado nos outros.
+  const carregou = useRef(false);
   useEffect(() => {
-    if (!conteudo.data) return;
+    if (!conteudo.data || carregou.current) return;
+    carregou.current = true;
     setTitulos(conteudo.data.titulos);
-    setBanners(conteudo.data.banners);
+    setBanners(bannersParaTela(conteudo.data.banners));
     setPainel(conteudo.data.painel);
   }, [conteudo.data]);
 
@@ -155,131 +166,121 @@ function LojaDaMarcaPage() {
 
   const dados = conteudo.data;
   const recarregar = () => qc.invalidateQueries({ queryKey: chaveConteudoDaLoja(userId) });
-  // Banners e Títulos gravam juntos (uma função no banco): o que mudou numa aba vai junto
-  // quando se salva a outra, e nada se perde ao trocar de aba.
-  const bannersMudaram =
-    JSON.stringify(banners) !== JSON.stringify(dados.banners) ||
-    JSON.stringify(painel) !== JSON.stringify(dados.painel);
+  const painelMudou = JSON.stringify(painel) !== JSON.stringify(dados.painel);
   const titulosMudaram = JSON.stringify(titulos) !== JSON.stringify(dados.titulos);
   const naoSalvo: Partial<Record<Aba, boolean>> = {
-    banners: bannersMudaram,
+    banners: painelMudou || banners.some((c) => bannerMudou(dados.banners, c)),
     carrosseis: titulosMudaram,
   };
 
-  const salvar = async () => {
-    if (!titulos || !painel) return;
-    const problema = problemaParaSalvar(titulos, banners) ?? problemaDoPainel(painel);
-    setErro(problema);
-    if (problema) return;
+  /**
+   * Grava no banco. Cada ação manda o que está salvo e troca só a parte dela: salvar um
+   * banner não leva os outros cartões, nem os carrosséis, e vice-versa.
+   */
+  const gravar = async (mudanca: {
+    titulos?: Record<BlocoComTitulo, TituloDoBloco>;
+    banners?: BannerDaLoja[];
+    painel?: PainelDaLoja;
+  }): Promise<string | null> => {
     setSalvando(true);
-    const r = await salvarVitrineDaLoja(titulos, banners, painel, {
-      banners: dados.banners,
-      painel: dados.painel,
-    });
+    const r = await salvarVitrineDaLoja(
+      mudanca.titulos ?? dados.titulos,
+      mudanca.banners ?? dados.banners,
+      mudanca.painel ?? dados.painel,
+      { banners: dados.banners, painel: dados.painel },
+    );
     setSalvando(false);
-    if (r.error) return setErro(r.error);
-    toastSucesso("Loja salva. Em até 1 minuto a página inicial mostra o que mudou.");
+    if (r.error) return r.error;
     await recarregar();
+    return null;
   };
 
-  /**
-   * A lixeira do banner grava na hora (30/11/2026): sem isso a Sil tirava o banner da tela,
-   * saía sem "Salvar banners" e o banner seguia no ar. O que mais estiver pendente nesta
-   * tela vai junto, pra nada se perder quando a tela relê o banco.
-   */
-  const gravarJa = async (
-    novosBanners: BannerDaLoja[],
-    novoPainel: PainelDaLoja,
-    comparar: { banners: BannerDaLoja[]; painel: PainelDaLoja },
-  ): Promise<boolean> => {
-    if (!titulos) return false;
-    const problema = problemaParaSalvar(titulos, novosBanners) ?? problemaDoPainel(novoPainel);
-    if (problema) {
-      setErro(`O banner não foi excluído: ${problema}`);
-      return false;
-    }
-    const outrasMudancas =
-      titulosMudaram ||
-      JSON.stringify(novosBanners) !== JSON.stringify(comparar.banners) ||
-      JSON.stringify(novoPainel) !== JSON.stringify(comparar.painel);
-    setErro(null);
-    setSalvando(true);
-    const r = await salvarVitrineDaLoja(titulos, novosBanners, novoPainel, {
-      banners: dados.banners,
-      painel: dados.painel,
-    });
-    setSalvando(false);
-    if (r.error) {
-      setErro(r.error);
-      return false;
-    }
-    setBanners(novosBanners);
-    setPainel(novoPainel);
-    toastSucesso(
-      outrasMudancas
-        ? "Banner excluído. As outras mudanças desta tela foram salvas junto."
-        : "Banner excluído. Em até 1 minuto ele sai da loja.",
+  const salvarBanner = async (i: number): Promise<string | null> => {
+    const card = banners[i];
+    const problema = problemaDoBanner(card);
+    if (problema) return problema;
+    const novos = salvosComUm(dados.banners, card);
+    if (novos.length > MAX_BANNERS_LOJA_MARCA)
+      return `A loja leva até ${MAX_BANNERS_LOJA_MARCA} banners. Exclua um antes de salvar este.`;
+    const erroDoBanco = await gravar({ banners: novos });
+    if (erroDoBanco) return erroDoBanco;
+    setBanners((atual) =>
+      atual.map((c, k) =>
+        k === i && c.imagemPath === card.imagemPath ? { ...c, origem: card.imagemPath } : c,
+      ),
     );
-    await recarregar();
+    toastSucesso(
+      card.origem
+        ? "Banner salvo. Em até 1 minuto a loja mostra a mudança."
+        : "Banner salvo. Em até 1 minuto ele aparece na loja.",
+    );
+    return null;
+  };
+
+  /** Lixeira: grava na hora. Banner novo, que nunca foi salvo, só sai da tela. */
+  const excluirBanner = async (i: number): Promise<boolean> => {
+    const card = banners[i];
+    if (bannerEstaNoBanco(dados.banners, card)) {
+      const erroDoBanco = await gravar({ banners: salvosSemUm(dados.banners, card) });
+      if (erroDoBanco) {
+        toastErro(erroDoBanco);
+        return false;
+      }
+      toastSucesso("Banner excluído. Em até 1 minuto ele sai da loja.");
+    }
+    setBanners((atual) => atual.filter((_, k) => k !== i));
     return true;
   };
 
-  /** Lixeira do banner de imagem: grava na hora (30/11/2026). */
-  const excluirBanner = async (i: number): Promise<boolean> => {
-    if (!painel) return false;
-    const alvo = banners[i];
-    return gravarJa(
-      banners.filter((_, k) => k !== i),
-      painel,
-      {
-        banners: dados.banners.filter((b) => b.imagemPath !== alvo.imagemPath),
-        painel: dados.painel,
-      },
-    );
+  /** Setas: a ordem vale na hora (só entre banners já salvos). */
+  const moverBanner = async (i: number, d: -1 | 1) => {
+    const antes = banners;
+    const nova = [...banners];
+    [nova[i], nova[i + d]] = [nova[i + d], nova[i]];
+    setBanners(nova);
+    const erroDoBanco = await gravar({ banners: salvosNaOrdem(dados.banners, nova) });
+    if (erroDoBanco) {
+      setBanners(antes);
+      toastErro(erroDoBanco);
+    }
   };
 
-  /**
-   * Lixeira do banner com texto (o painel de abertura). A Sil via ele como "um dos 3
-   * banners" e não achava como tirar no bloco separado: agora ele está na lista, com a
-   * mesma lixeira, e excluir só esconde (a chamada, o texto e a imagem ficam guardados).
-   */
-  const excluirBannerComTexto = async (): Promise<boolean> => {
-    if (!painel) return false;
-    return gravarJa(
-      banners,
-      { ...painel, mostrar: false },
-      {
-        banners: dados.banners,
-        painel: { ...dados.painel, mostrar: false },
-      },
-    );
+  const salvarBannerComTexto = async (): Promise<string | null> => {
+    if (!painel) return null;
+    const problema = problemaDoPainel(painel);
+    if (problema) return problema;
+    const erroDoBanco = await gravar({ painel });
+    if (erroDoBanco) return erroDoBanco;
+    toastSucesso("Banner com texto salvo. Em até 1 minuto a loja mostra a mudança.");
+    return null;
   };
 
-  const barraSalvar = (rotulo: string, outraAba: "banners" | "carrosseis") => (
-    <div className="flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        className={BTN_ACAO}
-        onClick={() => void salvar()}
-        disabled={salvando || !titulos || !(bannersMudaram || titulosMudaram)}
-      >
-        {salvando ? "Salvando..." : rotulo}
-      </button>
-      {erro ? (
-        <p role="alert" className="font-sans text-[13px] text-[var(--danger)]">
-          {erro}
-        </p>
-      ) : (
-        (bannersMudaram || titulosMudaram) && (
-          <p className="font-sans text-[12px] text-[var(--muted)]">
-            A loja só muda depois de salvar.
-            {naoSalvo[outraAba] &&
-              ` A mudança na aba ${outraAba === "banners" ? "Banners" : "Carrosséis"} vai junto.`}
-          </p>
-        )
-      )}
-    </div>
-  );
+  /** Lixeira do banner com texto: só esconde, o título, o texto e a imagem ficam guardados. */
+  const mostrarBannerComTexto = async (mostrar: boolean): Promise<boolean> => {
+    const novo = { ...dados.painel, mostrar };
+    const erroDoBanco = await gravar({ painel: novo });
+    if (erroDoBanco) {
+      toastErro(erroDoBanco);
+      return false;
+    }
+    setPainel(novo);
+    toastSucesso(
+      mostrar
+        ? "O banner com texto voltou. Em até 1 minuto ele aparece na loja."
+        : "Banner excluído. Em até 1 minuto ele sai da loja.",
+    );
+    return true;
+  };
+
+  const salvarCarrosseis = async () => {
+    if (!titulos) return;
+    const problema = problemaParaSalvar(titulos, []);
+    setErro(problema);
+    if (problema) return;
+    const erroDoBanco = await gravar({ titulos });
+    if (erroDoBanco) return setErro(erroDoBanco);
+    toastSucesso("Carrosséis salvos. Em até 1 minuto a loja mostra os títulos novos.");
+  };
 
   return (
     <PaginaLogada
@@ -346,14 +347,19 @@ function LojaDaMarcaPage() {
             <Banners
               userId={userId}
               banners={banners}
+              salvos={dados.banners}
+              salvando={salvando}
               onMudar={setBanners}
+              onSalvar={salvarBanner}
               onExcluir={excluirBanner}
+              onMover={moverBanner}
               painel={painel}
+              painelMudou={painelMudou}
               onMudarPainel={setPainel}
-              onExcluirPainel={excluirBannerComTexto}
+              onSalvarPainel={salvarBannerComTexto}
+              onMostrarPainel={mostrarBannerComTexto}
             />
           )}
-          {barraSalvar("Salvar banners", "carrosseis")}
         </TabsContent>
 
         <TabsContent
@@ -402,7 +408,27 @@ function LojaDaMarcaPage() {
                 </div>
               ))}
           </Secao>
-          {barraSalvar("Salvar carrosséis", "banners")}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className={BTN_ACAO}
+              onClick={() => void salvarCarrosseis()}
+              disabled={salvando || !titulosMudaram}
+            >
+              {salvando ? "Salvando..." : "Salvar carrosséis"}
+            </button>
+            {erro ? (
+              <p role="alert" className="font-sans text-[13px] text-[var(--danger)]">
+                {erro}
+              </p>
+            ) : (
+              titulosMudaram && (
+                <p className="font-sans text-[12px] text-[var(--muted)]">
+                  A loja só muda depois de "Salvar carrosséis".
+                </p>
+              )
+            )}
+          </div>
         </TabsContent>
 
         <TabsContent value="colecoes" forceMount className="data-[state=inactive]:hidden">
@@ -420,21 +446,74 @@ function LojaDaMarcaPage() {
   );
 }
 
+/** Botão de salvar de um banner só, com o aviso de mudança pendente e o erro dele. */
+function SalvarUmBanner({
+  mudou,
+  novo,
+  salvando,
+  onSalvar,
+}: {
+  mudou: boolean;
+  novo: boolean;
+  salvando: boolean;
+  onSalvar: () => Promise<string | null>;
+}) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const salvar = async () => {
+    setOcupado(true);
+    const e = await onSalvar();
+    setOcupado(false);
+    setErro(e);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-t border-[var(--line)] pt-3">
+      <button
+        type="button"
+        className={BTN_ACAO}
+        onClick={() => void salvar()}
+        disabled={!mudou || salvando}
+      >
+        {ocupado ? "Salvando..." : "Salvar este banner"}
+      </button>
+      {erro ? (
+        <p role="alert" className="font-sans text-[13px] text-[var(--danger)]">
+          {erro}
+        </p>
+      ) : (
+        mudou && (
+          <p className="font-sans text-[12px] text-[var(--muted)]">
+            {novo
+              ? "Novo: só aparece na loja depois de salvar."
+              : "Mudança ainda não salva: a loja segue como estava."}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
 /**
  * Banner com texto (30/11/2026): o primeiro slide do topo da loja, com chamada, texto,
  * imagem e o botão "Ver produtos". No banco é o painel de abertura (conteudo.chamada,
  * subchamada, capa_path, mostrar_painel), mas pra quem usa é um banner como os outros:
- * fica na mesma lista, com a mesma lixeira.
+ * fica na mesma lista, com a mesma lixeira e o próprio "Salvar este banner".
  */
 function BannerComTexto({
   userId,
   painel,
+  mudou,
+  salvando,
   onMudar,
+  onSalvar,
   onExcluir,
 }: {
   userId: string;
   painel: PainelDaLoja;
+  mudou: boolean;
+  salvando: boolean;
   onMudar: (p: PainelDaLoja) => void;
+  onSalvar: () => Promise<string | null>;
   onExcluir: () => Promise<boolean>;
 }) {
   const [subindo, setSubindo] = useState(false);
@@ -524,6 +603,12 @@ function BannerComTexto({
           </Campo>
         </div>
       </div>
+      <SalvarUmBanner
+        mudou={mudou}
+        novo={false}
+        salvando={salvando || subindo}
+        onSalvar={onSalvar}
+      />
     </li>
   );
 }
@@ -899,19 +984,31 @@ function EscolherImagem({
 function Banners({
   userId,
   banners,
+  salvos,
+  salvando,
   onMudar,
+  onSalvar,
   onExcluir,
+  onMover,
   painel,
+  painelMudou,
   onMudarPainel,
-  onExcluirPainel,
+  onSalvarPainel,
+  onMostrarPainel,
 }: {
   userId: string;
-  banners: BannerDaLoja[];
-  onMudar: (b: BannerDaLoja[]) => void;
+  banners: BannerNaTela[];
+  salvos: BannerDaLoja[];
+  salvando: boolean;
+  onMudar: (b: BannerNaTela[]) => void;
+  onSalvar: (i: number) => Promise<string | null>;
   onExcluir: (i: number) => Promise<boolean>;
+  onMover: (i: number, d: -1 | 1) => Promise<void>;
   painel: PainelDaLoja;
+  painelMudou: boolean;
   onMudarPainel: (p: PainelDaLoja) => void;
-  onExcluirPainel: () => Promise<boolean>;
+  onSalvarPainel: () => Promise<string | null>;
+  onMostrarPainel: (mostrar: boolean) => Promise<boolean>;
 }) {
   const [subindo, setSubindo] = useState<string | null>(null);
 
@@ -925,10 +1022,15 @@ function Banners({
   };
   const mudar = (i: number, m: Partial<BannerDaLoja>) =>
     onMudar(banners.map((b, j) => (j === i ? { ...b, ...m } : b)));
-  const mover = (i: number, d: -1 | 1) => {
-    const nova = [...banners];
-    [nova[i], nova[i + d]] = [nova[i + d], nova[i]];
-    onMudar(nova);
+  // As setas gravam na hora a ordem dos banners já salvos; banner novo fica no fim até salvar.
+  const podeMover = (i: number, d: -1 | 1) => {
+    const vizinho = banners[i + d];
+    return (
+      !!vizinho &&
+      !salvando &&
+      bannerEstaNoBanco(salvos, banners[i]) &&
+      bannerEstaNoBanco(salvos, vizinho)
+    );
   };
 
   return (
@@ -946,27 +1048,32 @@ function Banners({
           <BannerComTexto
             userId={userId}
             painel={painel}
+            mudou={painelMudou}
+            salvando={salvando}
             onMudar={onMudarPainel}
-            onExcluir={onExcluirPainel}
+            onSalvar={onSalvarPainel}
+            onExcluir={() => onMostrarPainel(false)}
           />
         )}
         {banners.map((b, i) => {
           const erroLink = problemaDoLink(b.link);
+          const novo = !bannerEstaNoBanco(salvos, b);
           return (
             <li
-              key={`${b.imagemPath}-${i}`}
+              key={`${b.origem ?? "novo"}-${i}`}
               className="space-y-3 rounded-xl border border-[var(--line)] p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-sans text-[14px] font-medium text-[var(--ink)]">
                   Banner {i + 1}
+                  {novo && <span className="ml-2 font-normal text-[var(--ink-soft)]">novo</span>}
                 </p>
                 <div className="flex flex-wrap items-center justify-end gap-1">
                   <button
                     type="button"
                     className={BTN_MIUDO}
-                    onClick={() => mover(i, -1)}
-                    disabled={i === 0}
+                    onClick={() => void onMover(i, -1)}
+                    disabled={!podeMover(i, -1)}
                     aria-label={`Subir o banner ${i + 1}`}
                   >
                     <ArrowUp size={14} aria-hidden="true" />
@@ -974,15 +1081,19 @@ function Banners({
                   <button
                     type="button"
                     className={BTN_MIUDO}
-                    onClick={() => mover(i, 1)}
-                    disabled={i === banners.length - 1}
+                    onClick={() => void onMover(i, 1)}
+                    disabled={!podeMover(i, 1)}
                     aria-label={`Descer o banner ${i + 1}`}
                   >
                     <ArrowDown size={14} aria-hidden="true" />
                   </button>
                   <ExcluirComConfirmacao
                     rotulo={`Excluir o banner ${i + 1}`}
-                    pergunta="Excluir este banner da loja? Ele sai na hora."
+                    pergunta={
+                      novo
+                        ? "Tirar este banner novo? Ele ainda não está na loja."
+                        : "Excluir este banner da loja? Ele sai na hora."
+                    }
                     onConfirmar={() => onExcluir(i)}
                   />
                 </div>
@@ -1064,6 +1175,12 @@ function Banners({
                   />
                 </Campo>
               </div>
+              <SalvarUmBanner
+                mudou={bannerMudou(salvos, b)}
+                novo={novo}
+                salvando={salvando || subindo !== null}
+                onSalvar={() => onSalvar(i)}
+              />
             </li>
           );
         })}
@@ -1072,7 +1189,8 @@ function Banners({
         <button
           type="button"
           className="min-h-11 px-1 font-sans text-[13px] font-medium text-[var(--secondary-text)] hover:underline"
-          onClick={() => onMudarPainel({ ...painel, mostrar: true })}
+          onClick={() => void onMostrarPainel(true)}
+          disabled={salvando}
         >
           Voltar o banner com texto
         </button>
@@ -1083,14 +1201,16 @@ function Banners({
           ocupado={subindo === "novo"}
           onArquivo={(f) =>
             void subir("novo", f, (p) =>
-              onMudar([...banners, { imagemPath: p, celularPath: null, link: "", alt: "" }]),
+              onMudar([
+                ...banners,
+                { imagemPath: p, celularPath: null, link: "", alt: "", origem: null },
+              ]),
             )
           }
         />
       )}
       <p className="font-sans text-[12px] text-[var(--muted)]">
-        A lixeira exclui o banner na hora. Banner novo, trocado, com texto mudado ou com ordem
-        mudada só muda na loja depois de "Salvar banners".
+        Cada banner salva sozinho, no "Salvar este banner" dele. A lixeira e as setas valem na hora.
       </p>
     </Secao>
   );

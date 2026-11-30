@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   arquivosQueSairam,
+  bannerMudou,
+  bannersParaTela,
+  problemaDoBanner,
+  salvosComUm,
+  salvosNaOrdem,
+  salvosSemUm,
   lerPainel,
   painelAparece,
   problemaDoPainel,
@@ -165,5 +171,64 @@ describe("painel de abertura", () => {
     expect(problemaDoPainel({ ...painel, chamada: " " })).toMatch(/chamada/);
     expect(problemaDoPainel({ ...painel, mostrar: false, chamada: "" })).toBeNull();
     expect(problemaDoPainel({ ...painel, chamada: "x".repeat(81) })).toMatch(/80/);
+  });
+});
+
+describe("salvar banner por banner", () => {
+  const a = { imagemPath: "u/a.png", celularPath: null, link: "/produtos", alt: "A" };
+  const b = { imagemPath: "u/b.png", celularPath: null, link: "", alt: "B" };
+  const c = { imagemPath: "u/c.png", celularPath: null, link: "", alt: "C" };
+  const salvos = [a, b, c];
+
+  it("só o banner salvo muda no banco; o pendente dos outros fica de fora", () => {
+    const tela = bannersParaTela(salvos);
+    const bEditado = { ...tela[1], alt: "B novo" };
+    const aPendente = { ...tela[0], link: "/natal" };
+    expect(bannerMudou(salvos, aPendente)).toBe(true);
+    expect(salvosComUm(salvos, bEditado)).toEqual([a, { ...b, alt: "B novo" }, c]);
+  });
+
+  it("imagem trocada continua no mesmo lugar da lista", () => {
+    const tela = bannersParaTela(salvos);
+    const trocado = { ...tela[0], imagemPath: "u/a2.png" };
+    expect(salvosComUm(salvos, trocado).map((x) => x.imagemPath)).toEqual([
+      "u/a2.png",
+      "u/b.png",
+      "u/c.png",
+    ]);
+  });
+
+  it("banner novo entra no fim e conta como mudado", () => {
+    const novo = { imagemPath: "u/d.png", celularPath: null, link: "", alt: "", origem: null };
+    expect(bannerMudou(salvos, novo)).toBe(true);
+    expect(salvosComUm(salvos, novo).map((x) => x.imagemPath)).toEqual([
+      "u/a.png",
+      "u/b.png",
+      "u/c.png",
+      "u/d.png",
+    ]);
+  });
+
+  it("excluir tira só ele; banner novo nem chega ao banco", () => {
+    const tela = bannersParaTela(salvos);
+    expect(salvosSemUm(salvos, tela[1])).toEqual([a, c]);
+    const novo = { ...a, imagemPath: "u/n.png", origem: null };
+    expect(salvosSemUm(salvos, novo)).toEqual(salvos);
+  });
+
+  it("as setas gravam a ordem da tela, sem levar o que foi digitado", () => {
+    const tela = bannersParaTela(salvos);
+    const novaOrdem = [{ ...tela[1], alt: "pendente" }, tela[0], tela[2]];
+    expect(salvosNaOrdem(salvos, novaOrdem)).toEqual([b, a, c]);
+  });
+
+  it("banner igual ao do banco não conta como mudado", () => {
+    expect(bannerMudou(salvos, bannersParaTela(salvos)[0])).toBe(false);
+  });
+
+  it("link torto ou descrição longa travam só aquele banner", () => {
+    expect(problemaDoBanner({ ...a, link: "javascript:x" })).toMatch(/https/);
+    expect(problemaDoBanner({ ...a, alt: "x".repeat(161) })).toMatch(/160/);
+    expect(problemaDoBanner(a)).toBeNull();
   });
 });

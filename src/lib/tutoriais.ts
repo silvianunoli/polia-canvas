@@ -1222,11 +1222,11 @@ const LISTA = [
       {
         titulo: "Montar os banners",
         itens: [
-          'Na aba "Banners", o primeiro da lista é o "Banner com texto": o slide com título, texto, imagem ao lado e o botão "Ver produtos". Troque o "Título", o texto e a imagem, ou use a lixeira pra tirar ele da loja. "Voltar o banner com texto" traz ele de volta. Sem nenhum banner de imagem, a loja mostra o banner com texto de qualquer jeito.',
+          'Na aba "Banners", o primeiro da lista é o "Banner com texto": o slide com título, texto, imagem ao lado e o botão "Ver produtos". Troque o "Título", o texto e a imagem e clique em "Salvar este banner", ou use a lixeira pra tirar ele da loja. "Voltar o banner com texto" traz ele de volta na hora. Sem nenhum banner de imagem, a loja mostra o banner com texto de qualquer jeito.',
           'Em "Banners do topo", clique em "Subir o primeiro banner" (ou "Adicionar banner"). Cabem até 5, em JPG, PNG ou WEBP até 5 MB: deitado, 1600 x 600 px, pro computador.',
           'Em "Celular", suba uma versão mais alta (800 x 800 px). Sem ela, o celular usa a do computador.',
           'Em "Link ao clicar", escreva o caminho da loja, como /categoria/natal, ou um endereço que comece com https://. Em "O que o banner diz", escreva o texto da imagem.',
-          'A lixeira pergunta "Excluir este banner da loja?" e, em "Excluir", tira o banner na hora, sem precisar salvar. As setas mudam a ordem; ordem, banner novo e banner trocado só mudam na loja depois de "Salvar banners". Em até 1 minuto a loja mostra o que mudou.',
+          'Cada banner tem o próprio "Salvar este banner": ele grava só aquele banner, e o que estiver pendente nos outros fica como está. Banner novo aparece com a palavra "novo" e só entra na loja depois de salvar. A lixeira pergunta "Excluir este banner da loja?" e tira na hora. As setas mudam a ordem na hora, entre os banners já salvos. Em até 1 minuto a loja mostra o que mudou.',
         ],
       },
       {

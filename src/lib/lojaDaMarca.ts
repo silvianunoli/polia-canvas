@@ -234,3 +234,62 @@ export function problemaDaFraseEmBreve(frase: string): string | null {
     ? `A frase passa de ${MAX_FRASE_EM_BREVE} caracteres.`
     : null;
 }
+
+// Salvar banner por banner (30/11/2026, Sil: "gostaria de poder salvar os banners de forma
+// unitária"). A tela guarda de onde cada banner veio (`origem` = o imagemPath dele no banco;
+// null = novo). Salvar um banner grava a lista do banco com só ele mudado: o que está
+// pendente nos outros cartões não vai junto.
+
+export interface BannerNaTela extends BannerDaLoja {
+  origem: string | null;
+}
+
+export const bannersParaTela = (salvos: BannerDaLoja[]): BannerNaTela[] =>
+  salvos.map((b) => ({ ...b, origem: b.imagemPath }));
+
+export function bannerDoBanco(card: BannerNaTela): BannerDaLoja {
+  const { origem: _origem, ...banner } = card;
+  return banner;
+}
+
+const salvoDe = (salvos: BannerDaLoja[], card: BannerNaTela) =>
+  card.origem ? (salvos.find((b) => b.imagemPath === card.origem) ?? null) : null;
+
+/** Já está no banco (e não foi excluído por outra aba ou aparelho). */
+export const bannerEstaNoBanco = (salvos: BannerDaLoja[], card: BannerNaTela) =>
+  salvoDe(salvos, card) !== null;
+
+/** Novo ou diferente do que está no banco. */
+export function bannerMudou(salvos: BannerDaLoja[], card: BannerNaTela): boolean {
+  const salvo = salvoDe(salvos, card);
+  return !salvo || JSON.stringify(salvo) !== JSON.stringify(bannerDoBanco(card));
+}
+
+/** A lista do banco com este banner gravado: troca o dele, ou entra no fim se é novo. */
+export function salvosComUm(salvos: BannerDaLoja[], card: BannerNaTela): BannerDaLoja[] {
+  const novo = bannerDoBanco(card);
+  return bannerEstaNoBanco(salvos, card)
+    ? salvos.map((b) => (b.imagemPath === card.origem ? novo : b))
+    : [...salvos, novo];
+}
+
+/** A lista do banco sem este banner. */
+export const salvosSemUm = (salvos: BannerDaLoja[], card: BannerNaTela): BannerDaLoja[] =>
+  card.origem ? salvos.filter((b) => b.imagemPath !== card.origem) : salvos;
+
+/** A lista do banco na ordem em que os banners salvos aparecem na tela (as setas). */
+export function salvosNaOrdem(salvos: BannerDaLoja[], tela: BannerNaTela[]): BannerDaLoja[] {
+  const naOrdem = tela.flatMap((c) => {
+    const s = salvoDe(salvos, c);
+    return s ? [s] : [];
+  });
+  return [...naOrdem, ...salvos.filter((b) => !naOrdem.includes(b))];
+}
+
+/** O que impede salvar um banner só, ou null. */
+export function problemaDoBanner(b: BannerDaLoja): string | null {
+  const link = problemaDoLink(b.link);
+  if (link) return link;
+  if (b.alt.trim().length > MAX_ALT) return `A descrição vai até ${MAX_ALT} caracteres.`;
+  return null;
+}
