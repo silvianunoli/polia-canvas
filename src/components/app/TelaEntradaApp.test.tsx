@@ -39,13 +39,13 @@ describe("TelaEntradaApp", () => {
     vi.clearAllMocks();
   });
 
-  it("sem sessão, mostra Entrar como ação principal e Criar conta grátis com origem app", () => {
+  it("sem sessão, mostra Entrar como ação principal e Criar conta com origem app", () => {
     render(<TelaEntradaApp />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
       "Cada encomenda num lugar só.",
     );
     expect(screen.getByRole("link", { name: "Entrar" }).getAttribute("href")).toBe("/auth/login");
-    expect(screen.getByRole("link", { name: "Criar conta grátis" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Criar conta" }).getAttribute("href")).toBe(
       "/auth/cadastro?origem=app",
     );
     expect(navigateMock).not.toHaveBeenCalled();

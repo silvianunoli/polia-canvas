@@ -69,7 +69,7 @@ export function TelaEntradaApp() {
                 search={{ origem: "app" }}
                 className={`${BTN_CONTORNO} w-full`}
               >
-                Criar conta grátis
+                Criar conta
               </Link>
             </div>
           </div>
