@@ -27,12 +27,13 @@ const TOC = [
   ["planos", "4. Planos e pagamento"],
   ["uso", "5. Uso aceitável"],
   ["conteudo", "6. O conteúdo"],
-  ["propriedade", "7. Propriedade da Pólia"],
-  ["cancelamento", "8. Cancelamento"],
-  ["garantias", "9. Garantias e responsabilidade"],
-  ["mudancas", "10. Mudanças nos termos"],
-  ["lei", "11. Lei e foro"],
-  ["contato", "12. Contato"],
+  ["vendas", "7. Vendas e serviços conectados"],
+  ["propriedade", "8. Propriedade da Pólia"],
+  ["cancelamento", "9. Cancelamento"],
+  ["garantias", "10. Garantias e responsabilidade"],
+  ["mudancas", "11. Mudanças nos termos"],
+  ["lei", "12. Lei e foro"],
+  ["contato", "13. Contato"],
 ] as const;
 
 // Link dentro do texto corrido: sublinhado turquesa, texto em tinta (o turquesa
@@ -41,7 +42,7 @@ const LINK =
   "rounded-sm text-[var(--ink)] underline decoration-[var(--secondary)] decoration-2 underline-offset-[3px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
 
 // O corpo do documento é texto corrido com links inline, então o estilo das
-// tags mora aqui em vez de repetir classe em cada um dos 12 blocos.
+// tags mora aqui em vez de repetir classe em cada um dos 13 blocos.
 const CORPO = [
   "[&>h2]:mt-[clamp(40px,5vw,56px)] [&>h2]:scroll-mt-28 [&>h2]:text-[clamp(1.2rem,2.2vw,1.5rem)] [&>h2]:font-bold [&>h2]:leading-[1.2] [&>h2]:tracking-[-0.02em] [&>h2]:text-balance [&>h2]:text-[var(--ink)]",
   "[&>p]:mt-4 [&>p]:text-[17px] [&>p]:leading-[1.7] [&>p]:text-[var(--ink-soft)]",
@@ -63,13 +64,13 @@ function TermosPage() {
                 Termos de uso
               </h1>
               <p className="mt-3 text-[14px] text-[var(--ink-soft)]">
-                Última atualização: 30/11/2026
+                Última atualização: 01/12/2026
               </p>
 
               <p className="mt-6 text-[17px] leading-[1.7] text-[var(--ink-soft)]">
-                Bem-vinda à Pólia. Estes termos explicam as regras de uso do site e do aplicativo.
-                Nós escrevemos do jeito mais direto possível. Ao criar uma conta ou usar o site, a
-                usuária concorda com o que está aqui.
+                Bem-vinda à Pólia. Estes termos explicam as regras de uso do site, da Pólia One e do
+                aplicativo Pólia One para Android. Nós escrevemos do jeito mais direto possível. Ao
+                criar uma conta ou usar o site, a usuária concorda com o que está aqui.
               </p>
               <p className="mt-4 text-[15px] leading-[1.7] text-[var(--ink-soft)]">
                 A Pólia é operada por Nunoli Soluções Digitais Ltda, CNPJ 18.305.925/0001-06, com
@@ -111,10 +112,25 @@ function TermosPage() {
 
               <h2 id="servico">2. O que é a Pólia</h2>
               <p>
-                A Pólia é um ambiente digital que organiza a operação da marca em módulos e tarefas,
-                com registro de clientes, números e progresso. A Pólia é uma ferramenta de apoio: as
-                decisões sobre o negócio são sempre da usuária. Nós não prestamos consultoria
-                contábil, jurídica ou financeira.
+                A Pólia One é o sistema de gestão da marca: pedidos, vendas, estoque, clientes,
+                finanças, preços e metas num lugar só. A Pólia é uma ferramenta de apoio: organiza
+                os números e mostra o cenário, e as decisões sobre o negócio são sempre da usuária.
+                Os cálculos de preço, lucro e projeção dependem dos dados que ela informa. Nós não
+                prestamos consultoria contábil, jurídica ou financeira.
+              </p>
+              <p>
+                Alguns recursos, como o Assistente e o Raio-x do mês, usam inteligência artificial
+                pra gerar textos e resumos. O texto gerado pode ter erro, então vale conferir antes
+                de usar ou de tomar uma decisão com base nele.
+              </p>
+              <p>
+                <strong className="text-[var(--ink)]">Aplicativo para Android.</strong> A Pólia One
+                também tem um aplicativo para Android, baixado pelo Google Play. Ele abre a mesma
+                conta, com os mesmos dados e o mesmo plano, e precisa de internet para funcionar.
+                Estes termos valem para o app; o download e as atualizações também seguem os termos
+                do Google Play. O Google não é parte destes termos nem responde pelo app ou pelo
+                suporte da Pólia. Os avisos no celular são opcionais e podem ser desligados nas
+                configurações do Android.
               </p>
 
               <h2 id="conta">3. A conta</h2>
@@ -144,7 +160,7 @@ function TermosPage() {
                   prazo recebe de volta o valor integral pago (o que também cumpre o direito de
                   arrependimento do art. 49 do Código de Defesa do Consumidor). As renovações
                   automáticas e a troca de plano (do Premium para o Pro, por exemplo) não abrem um
-                  novo prazo. Como cancelar está na seção 8.
+                  novo prazo. Como cancelar está na seção 9.
                 </li>
                 <li>
                   Conta sem assinatura ativa fica bloqueada: os dados continuam guardados, e só
@@ -173,15 +189,40 @@ function TermosPage() {
                 </Link>
                 .
               </p>
+              <p>
+                Quando a usuária cadastra dados de outras pessoas, como clientes, compradoras e
+                contatos, ela é a controladora desses dados pela LGPD e garante que tem base legal
+                pra usá-los, inclusive pra falar com essas pessoas pelo WhatsApp ou por e-mail. A
+                Pólia trata esses dados só pra prestar o serviço, como operadora, seguindo as
+                instruções da usuária e a Política de Privacidade.
+              </p>
 
-              <h2 id="propriedade">7. Propriedade da Pólia</h2>
+              <h2 id="vendas">7. Vendas e serviços conectados</h2>
+              <p>
+                Nas vendas feitas pela Vitrine online, pela loja da marca ou por qualquer canal
+                registrado na Pólia, quem vende é a usuária. A Pólia fornece a ferramenta e não é
+                parte da venda: produto, preço, prazo, entrega, troca, devolução, nota fiscal da
+                venda e atendimento à compradora são responsabilidade da usuária, inclusive perante
+                o Código de Defesa do Consumidor.
+              </p>
+              <p>
+                Ao conectar um serviço de outra empresa (Mercado Livre, TikTok Shop, Melhor Envio,
+                Instagram ou TikTok), a usuária autoriza a Pólia a acessar a conta dela nesse
+                serviço só para o que o recurso faz: trazer pedidos e anúncios, cotar frete e gerar
+                etiquetas, publicar os posts que ela agendou. Ela continua sujeita aos termos de
+                cada serviço, e o frete e as etiquetas são contratados na conta dela no Melhor
+                Envio. A Pólia não responde por falha, mudança de regra, bloqueio ou cobrança feitos
+                por esses serviços. A usuária pode desconectar qualquer um deles quando quiser.
+              </p>
+
+              <h2 id="propriedade">8. Propriedade da Pólia</h2>
               <p>
                 A marca Pólia, o software, o design e os textos são nossos ou licenciados para nós.
                 Estes termos não transferem esses direitos para a usuária, além do uso normal do
                 serviço.
               </p>
 
-              <h2 id="cancelamento">8. Cancelamento</h2>
+              <h2 id="cancelamento">9. Cancelamento</h2>
               <p>
                 O cancelamento pode ser feito quando quiser, direto no aplicativo, em Configurações,
                 sem precisar ligar ou justificar. Fora do prazo de garantia, o acesso continua até o
@@ -207,7 +248,7 @@ function TermosPage() {
                 por e-mail.
               </p>
 
-              <h2 id="garantias">9. Garantias e responsabilidade</h2>
+              <h2 id="garantias">10. Garantias e responsabilidade</h2>
               <p>
                 Nós nos esforçamos para manter a Pólia no ar e funcionando, mas o serviço é
                 fornecido “como está”, sem garantia de disponibilidade ininterrupta. Na medida
@@ -215,21 +256,21 @@ function TermosPage() {
                 12 meses, sem prejuízo dos direitos garantidos pelo Código de Defesa do Consumidor.
               </p>
 
-              <h2 id="mudancas">10. Mudanças nos termos</h2>
+              <h2 id="mudancas">11. Mudanças nos termos</h2>
               <p>
                 Nós podemos atualizar estes termos. Quando a mudança for relevante, avisamos por
                 e-mail ou dentro do aplicativo, com antecedência razoável. Continuar usando a Pólia
                 depois disso significa aceitar a nova versão.
               </p>
 
-              <h2 id="lei">11. Lei e foro</h2>
+              <h2 id="lei">12. Lei e foro</h2>
               <p>
                 Estes termos seguem as leis do Brasil. Fica eleito o foro da comarca de São Paulo/SP
                 para resolver questões, sem prejuízo dos direitos que a legislação de consumo
                 garante à usuária.
               </p>
 
-              <h2 id="contato">12. Contato</h2>
+              <h2 id="contato">13. Contato</h2>
               <p>
                 Dúvidas sobre estes termos? O contato é{" "}
                 <a href="mailto:oi@usepolia.com.br" className={LINK}>
