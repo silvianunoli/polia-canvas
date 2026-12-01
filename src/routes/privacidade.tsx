@@ -43,9 +43,16 @@ const DADOS = [
     origem: "Informado pela titular",
   },
   {
-    categoria: "Pagamento",
-    exemplos: "Dados de cobrança, processados pelo provedor de pagamento",
+    categoria: "Pagamento e nota fiscal",
+    exemplos:
+      "Dados de cobrança, processados pelo provedor de pagamento, e o nome, CPF ou CNPJ, e-mail e endereço que vão na nota fiscal da assinatura",
     origem: "Titular / provedor",
+  },
+  {
+    categoria: "Aplicativo para Android",
+    exemplos:
+      "O código de notificação do celular (gerado pelo Firebase, do Google) e a plataforma, guardados na conta só quando a titular aceita receber os avisos. O app não acessa contatos, localização, câmera, microfone nem a galeria; um arquivo só sai do celular quando a titular escolhe enviar",
+    origem: "Gerado pelo celular, com a permissão da titular",
   },
   {
     categoria: "Uso",
@@ -64,6 +71,12 @@ const DADOS = [
     exemplos:
       "Identificador da conta na rede (open_id no TikTok, id no Instagram), @, nome de exibição, foto de perfil, permissões concedidas e as chaves de acesso, guardadas criptografadas. Também os vídeos, fotos, legendas e escolhas de cada post agendado",
     origem: "Autorizado pela titular ao conectar a conta, e enviado por ela ao montar cada post",
+  },
+  {
+    categoria: "Canais de venda e de envio conectados",
+    exemplos:
+      "Quando a titular conecta o Mercado Livre, o TikTok Shop ou o Melhor Envio: identificação da loja no canal, chaves de acesso e os pedidos que chegam por lá (produtos, valores, nome e endereço de entrega da compradora), além dos dados de cada etiqueta de envio",
+    origem: "Autorizado pela titular ao conectar o canal",
   },
 ];
 
@@ -98,11 +111,13 @@ function PrivacidadePage() {
                 Política de Privacidade
               </h1>
               <p className="mt-3 text-[14px] text-[var(--ink-soft)]">
-                Última atualização: 10/11/2026 · Alinhada à LGPD (Lei 13.709/2018)
+                Última atualização: 01/12/2026 · Alinhada à LGPD (Lei 13.709/2018)
               </p>
               <p className="mt-6 text-[17px] leading-[1.7] text-[var(--ink-soft)]">
                 Os dados são da titular. Esta política explica, sem enrolação, o que a Pólia coleta,
-                para quê, com quem compartilha e como ela controla tudo isso.
+                para quê, com quem compartilha e como ela controla tudo isso. Ela vale para o site,
+                para a Pólia One no navegador e para o aplicativo Pólia One para Android, que abre a
+                mesma conta e segue as mesmas regras.
               </p>
             </Reveal>
 
@@ -270,6 +285,27 @@ function PrivacidadePage() {
                   ninguém e não publica nada que a titular não tenha agendado.
                 </li>
                 <li>
+                  <strong className="text-[var(--ink)]">
+                    Mandar avisos no celular pelo aplicativo para Android
+                  </strong>{" "}
+                  (por exemplo, as entregas do dia seguinte e os lembretes do Calendário) · base:
+                  consentimento, dado na permissão de notificações do Android. A titular desliga
+                  quando quiser nas configurações do celular, e ao sair da conta no app o celular
+                  deixa de receber os avisos dela.
+                </li>
+                <li>
+                  <strong className="text-[var(--ink)]">
+                    Trazer pedidos e gerar etiquetas dos canais que a titular conectou
+                  </strong>{" "}
+                  (Mercado Livre, TikTok Shop e Melhor Envio) · base: execução de contrato. A Pólia
+                  usa esses dados só pra mostrar os pedidos, os anúncios e os envios dentro da conta
+                  da titular.
+                </li>
+                <li>
+                  <strong className="text-[var(--ink)]">Emitir a nota fiscal da assinatura</strong>{" "}
+                  · base: obrigação legal.
+                </li>
+                <li>
                   <strong className="text-[var(--ink)]">Cumprir obrigações legais</strong> · base:
                   obrigação legal.
                 </li>
@@ -285,6 +321,18 @@ function PrivacidadePage() {
                 outros sites). O controle fica no banner de cookies e nas configurações do
                 navegador: quem visita pode aceitar só os essenciais, e os cookies de análise e
                 publicidade só rodam depois do consentimento.
+              </p>
+              <p>
+                Com esse mesmo consentimento, o servidor da Pólia também avisa o Meta quando alguém
+                se cadastra ou assina (API de Conversões do Meta). Vão o e-mail e o id da conta
+                apenas como código irreversível (hash SHA-256), e o endereço IP e o navegador, que o
+                Meta usa pra ligar o cadastro ao anúncio que a pessoa viu. Sem consentimento, nada
+                disso é enviado.
+              </p>
+              <p>
+                O aplicativo para Android abre a Pólia One dentro dele, então o mesmo aviso de
+                cookies aparece e vale do mesmo jeito. O app não usa o identificador de publicidade
+                do Android.
               </p>
 
               <h2 id="compartilha">5. Com quem compartilhamos</h2>
@@ -308,6 +356,20 @@ function PrivacidadePage() {
                   <strong className="text-[var(--ink)]">Resend</strong>: envio dos e-mails da conta
                 </li>
                 <li>
+                  <strong className="text-[var(--ink)]">NFE.io</strong>: emissão da nota fiscal da
+                  assinatura, com nome, CPF ou CNPJ, e-mail e endereço de quem assina
+                </li>
+                <li>
+                  <strong className="text-[var(--ink)]">Google Firebase Cloud Messaging</strong>:
+                  entrega dos avisos no aplicativo para Android. Vão o código de notificação do
+                  celular e o texto do aviso
+                </li>
+                <li>
+                  <strong className="text-[var(--ink)]">Google Play</strong>: distribuição e
+                  atualização do aplicativo para Android, que seguem a política de privacidade do
+                  próprio Google
+                </li>
+                <li>
                   <strong className="text-[var(--ink)]">Google Gemini</strong>: a IA da Pólia One.
                   Quando a titular usa o Assistente, pede ajuda pra completar um texto do
                   Planejamento ou recebe o Raio-x do mês, o pedido e os dados do negócio que a
@@ -319,8 +381,11 @@ function PrivacidadePage() {
                   medição de uso do site e das campanhas de anúncio, só com consentimento
                 </li>
                 <li>
-                  <strong className="text-[var(--ink)]">Meta Ads (Meta Pixel)</strong>: medição do
-                  resultado dos anúncios no Instagram e Facebook, só com consentimento
+                  <strong className="text-[var(--ink)]">
+                    Meta Ads (Meta Pixel e API de Conversões)
+                  </strong>
+                  : medição do resultado dos anúncios no Instagram e Facebook, só com consentimento
+                  (detalhes na seção 4)
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">TikTok Ads (TikTok Pixel)</strong>: medição
@@ -341,6 +406,14 @@ function PrivacidadePage() {
                   escolhas de cada post vão para a rede escolhida, no horário marcado, pelas APIs
                   oficiais (Content Posting API do TikTok e API do Instagram). Depois de publicado,
                   o post segue as regras de cada rede
+                </li>
+                <li>
+                  <strong className="text-[var(--ink)]">
+                    Mercado Livre, TikTok Shop e Melhor Envio
+                  </strong>
+                  , quando a titular conecta o canal: a Pólia lê os pedidos e anúncios dela e, no
+                  Melhor Envio, manda os dados do envio (remetente, destinatária, endereço e pacote)
+                  pra cotar e gerar a etiqueta. Cada canal segue a própria política de privacidade
                 </li>
                 <li>Autoridades, quando exigido por lei</li>
               </ul>
@@ -388,15 +461,25 @@ function PrivacidadePage() {
                 post cancelado são apagados na hora; os dos outros posts ficam guardados enquanto a
                 conta existir.
               </p>
+              <p>
+                O código de notificação do celular sai da conta quando a titular sai da conta no
+                app, quando o Google avisa que ele deixou de valer ou quando a conta é excluída. As
+                chaves de acesso do Mercado Livre, do TikTok Shop e do Melhor Envio são apagadas
+                quando a titular desconecta o canal (o Mercado Livre e o TikTok Shop em{" "}
+                <strong className="text-[var(--ink)]">Marketplaces</strong>, o Melhor Envio em{" "}
+                <strong className="text-[var(--ink)]">Loja da marca → Envio da loja</strong>) ou
+                exclui a conta.
+              </p>
 
               <h2 id="internacional">9. Transferência internacional</h2>
               <p>
                 Os dados são armazenados em servidores nos Estados Unidos (Supabase, região US
-                East). Provedores como Cloudflare, Stripe, Resend, Google (Analytics, Ads e Gemini),
-                Meta (Meta Ads, Instagram e WhatsApp) e TikTok (TikTok Ads e publicação dos posts
-                agendados) também podem processar dados fora do Brasil. Nesses casos, a
-                transferência se apoia nas garantias adequadas previstas na LGPD (art. 33), como as
-                cláusulas contratuais e os acordos de tratamento de dados (DPA) desses provedores.
+                East). Provedores como Cloudflare, Stripe, Resend, Google (Analytics, Ads, Gemini,
+                Firebase e Play), Meta (Meta Ads, Instagram e WhatsApp) e TikTok (TikTok Ads e
+                publicação dos posts agendados), Mercado Livre e TikTok Shop também podem processar
+                dados fora do Brasil. Nesses casos, a transferência se apoia nas garantias adequadas
+                previstas na LGPD (art. 33), como as cláusulas contratuais e os acordos de
+                tratamento de dados (DPA) desses provedores.
               </p>
 
               <h2 id="encarregado">10. Encarregado (DPO)</h2>
