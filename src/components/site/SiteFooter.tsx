@@ -2,6 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { PoliaWordmark } from "@/components/brand/PoliaLogo";
 import { HOSTNAME_CANONICO } from "@/lib/seo";
 
+const LINK_RODAPE =
+  "inline-flex min-h-[44px] items-center no-underline transition-colors hover:text-[var(--bg)]";
+
 /**
  * Rodapé de todas as páginas públicas. `semMargemTopo` é pra quando a seção
  * anterior já encosta nele (a home fecha assim).
@@ -19,23 +22,22 @@ export function SiteFooter({ semMargemTopo = false }: { semMargemTopo?: boolean 
             <PoliaWordmark variant="dark" className="h-6 w-auto" />
             <p className="mt-3">Confiar na marca é o que sustenta o lucro.</p>
           </div>
-          <nav className="flex flex-wrap gap-6" aria-label="Links do rodapé">
-            <Link to="/sobre" className="no-underline transition-colors hover:text-[var(--bg)]">
+          {/* Cada link tem 44px de altura (piso de toque). O -my-3 e o gap-y-0 compensam:
+              o texto fica onde estava, só a área de toque cresce. */}
+          <nav className="-my-3 flex flex-wrap gap-x-6 gap-y-0" aria-label="Links do rodapé">
+            <Link to="/sobre" className={LINK_RODAPE}>
               Sobre
             </Link>
-            <Link to="/blog" className="no-underline transition-colors hover:text-[var(--bg)]">
+            <Link to="/blog" className={LINK_RODAPE}>
               Blog
             </Link>
-            <Link to="/ajuda" className="no-underline transition-colors hover:text-[var(--bg)]">
+            <Link to="/ajuda" className={LINK_RODAPE}>
               Ajuda
             </Link>
-            <Link to="/termos" className="no-underline transition-colors hover:text-[var(--bg)]">
+            <Link to="/termos" className={LINK_RODAPE}>
               Termos
             </Link>
-            <Link
-              to="/privacidade"
-              className="no-underline transition-colors hover:text-[var(--bg)]"
-            >
+            <Link to="/privacidade" className={LINK_RODAPE}>
               Privacidade
             </Link>
           </nav>

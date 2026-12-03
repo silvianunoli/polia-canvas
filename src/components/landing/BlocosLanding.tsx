@@ -196,7 +196,12 @@ export function HeaderCampanha({
         Pular para o conteúdo
       </a>
       <div className={`${CONTAINER} flex h-16 items-center justify-between gap-4`}>
-        <Link to="/" aria-label="Pólia One, página inicial">
+        {/* 44px de altura: o logo sozinho tem 24px, abaixo do piso de toque do projeto. */}
+        <Link
+          to="/"
+          aria-label="Pólia One, página inicial"
+          className="inline-flex min-h-[44px] items-center"
+        >
           <PoliaWordmark className="h-6 w-auto" />
         </Link>
         {premium ? (
@@ -667,7 +672,17 @@ export type Passo = {
  * e troca com fade quando outro passo chega ao meio da tela. No celular, cada
  * passo vem seguido do seu mock, sem nada grudado.
  */
-export function ComoFuncionaPassos({ passos }: { passos: Passo[] }) {
+export function ComoFuncionaPassos({
+  passos,
+  fundoAtivo = "surface",
+}: {
+  passos: Passo[];
+  /**
+   * Cor do passo em foco no desktop. "branco" pra seção de fundo --surface, onde
+   * o destaque padrão some por ser da mesma cor (a /premium).
+   */
+  fundoAtivo?: "surface" | "branco";
+}) {
   const [ativo, setAtivo] = useState(0);
   const refs = useRef<(HTMLLIElement | null)[]>([]);
 
@@ -699,7 +714,11 @@ export function ComoFuncionaPassos({ passos }: { passos: Passo[] }) {
           >
             <div
               className={`transition-colors duration-200 md:rounded-xl md:p-6 ${
-                ativo === i ? "md:bg-[var(--surface)]" : ""
+                ativo === i
+                  ? fundoAtivo === "branco"
+                    ? "md:bg-white"
+                    : "md:bg-[var(--surface)]"
+                  : ""
               }`}
             >
               {p.n && (

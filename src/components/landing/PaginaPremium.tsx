@@ -264,6 +264,8 @@ export function PaginaPremium({ busca, angulo }: { busca: BuscaCadastro; angulo:
           <Rotulo>No Premium</Rotulo>
           <h2 className={`mt-4 mb-10 ${H2}`}>O que o Premium faz pelo seu mês.</h2>
           <ComoFuncionaPassos
+            // A seção é --surface: o destaque padrão do passo em foco sumia nela.
+            fundoAtivo="branco"
             passos={[
               // "A marca escrita" (os documentos de Marca e Mercado, do Planejamento)
               // saiu em 31/10/2026, junto com o Planejamento da Pólia One.
