@@ -10,6 +10,7 @@ import { Route as AjudaRoute } from "./ajuda";
 import { Route as SobreRoute } from "./sobre";
 import { Route as LandingARoute } from "./landing-a";
 import { Route as LandingBRoute } from "./landing-b";
+import { Route as VitrineOnlineRoute } from "./vitrine-online";
 import { Route as TutorialRoute } from "./tutorial.index";
 import { Route as TutorialTourRoute } from "./tutorial.tour";
 import { Route as TutorialSlugRoute } from "./tutorial.$slug";
@@ -146,6 +147,7 @@ describe("/sobre", () => {
 describe.each([
   ["/landing-a", LandingARoute],
   ["/landing-b", LandingBRoute],
+  ["/vitrine-online", VitrineOnlineRoute],
 ])("%s", (caminho, route) => {
   it("tem robots noindex,follow e canonical pra si mesma", () => {
     const h = head(route);

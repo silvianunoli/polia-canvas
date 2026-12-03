@@ -14,6 +14,7 @@ import {
   LINHA_GARANTIA,
   microEntrada,
   PlanosLanding,
+  QuemFez,
   Rotulo,
   Secao,
   type BuscaCadastro,
@@ -623,39 +624,8 @@ export function PaginaHome({ busca }: { busca: BuscaCadastro }) {
           </ul>
         </Secao>
 
-        {/* 8 · QUEM FEZ: a prova enquanto não tem depoimento. */}
-        <Secao fundo="surface-pink">
-          <div className="grid grid-cols-1 items-center gap-[clamp(32px,5vw,64px)] md:grid-cols-[5fr_6fr]">
-            <figure>
-              <FotoLanding
-                nome="quemfez-sil-ceu-azul"
-                alt="Sil, fundadora da Pólia, de óculos escuros e conjunto claro, sentada num muro de concreto sob o céu azul, com uma esfera branca flutuando acima dela."
-                proporcao="4/5"
-              />
-              <figcaption className="mt-3 text-[13px] text-[var(--muted)]">
-                Sil, fundadora da Pólia
-              </figcaption>
-            </figure>
-            <div>
-              <Rotulo>Quem fez</Rotulo>
-              <h2 className={`mt-4 ${H2}`}>
-                Meu negócio vendia bem. Eu só não sabia quanto lucrava.
-              </h2>
-              <p className={`mt-6 ${CORPO}`}>
-                Sou a Sil. Foram{" "}
-                <b className="font-semibold text-[var(--ink)]">14 anos de e-commerce</b>, 8 deles no
-                meu próprio negócio, e projetos com marcas como C&amp;A, Allied, ArcelorMittal e
-                Bradesco. Depois vieram as consultorias com empreendedoras que viviam a mesma conta
-                que eu vivia.
-              </p>
-              <p className={`mt-4 ${CORPO}`}>
-                A Pólia One é o sistema que eu queria ter tido quando a minha marca cresceu. Eu
-                construo a Pólia usando a Pólia.
-              </p>
-              {/* Sem o link pro /sobre (pedido da Sil, 03/11/2026): a cliente não sai da página. */}
-            </div>
-          </div>
-        </Secao>
+        {/* 8 · QUEM FEZ: a prova enquanto não tem depoimento (mesmo bloco da /vitrine-online). */}
+        <QuemFez />
 
         {/* 9 · RISCO ZERO: era uma linha de 13 px embaixo do botão. */}
         <section className="bg-[var(--ink)] py-[clamp(64px,8vw,96px)]">

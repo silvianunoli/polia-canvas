@@ -182,10 +182,13 @@ export function microEntrada(agora: number = Date.now()): string {
 export function HeaderCampanha({
   busca,
   premium = false,
+  rotuloBotao,
 }: {
   busca: BuscaCadastro;
   /** Landings Premium: o botão do topo vende o Premium em vez do cadastro. */
   premium?: boolean;
+  /** Texto do botão de entrada, quando a landing tem o seu (ex.: /vitrine-online). */
+  rotuloBotao?: ReactNode;
 }) {
   return (
     <header className="z-30 border-b border-[var(--line)] bg-[var(--bg)] md:sticky md:top-0">
@@ -199,7 +202,9 @@ export function HeaderCampanha({
         {premium ? (
           <BotaoPremium busca={busca} contexto="header" compacto />
         ) : (
-          <BotaoCadastro busca={busca} contexto="header" compacto />
+          <BotaoCadastro busca={busca} contexto="header" compacto>
+            {rotuloBotao}
+          </BotaoCadastro>
         )}
       </div>
     </header>
@@ -215,11 +220,14 @@ export function BarraCtaMobile({
   heroCta,
   zonasSemBarra,
   premium = false,
+  rotuloBotao,
 }: {
   busca: BuscaCadastro;
   heroCta: RefObject<HTMLElement | null>;
   zonasSemBarra: RefObject<HTMLElement | null>[];
   premium?: boolean;
+  /** Texto do botão de entrada, quando a landing tem o seu (ex.: /vitrine-online). */
+  rotuloBotao?: ReactNode;
 }) {
   const [heroVisivel, setHeroVisivel] = useState(true);
   const [zonasVisiveis, setZonasVisiveis] = useState(0);
@@ -262,7 +270,9 @@ export function BarraCtaMobile({
       {premium ? (
         <BotaoPremium busca={busca} contexto="barra_mobile" className="w-full" />
       ) : (
-        <BotaoCadastro busca={busca} contexto="barra_mobile" className="w-full" />
+        <BotaoCadastro busca={busca} contexto="barra_mobile" className="w-full">
+          {rotuloBotao}
+        </BotaoCadastro>
       )}
     </div>
   );
@@ -495,6 +505,45 @@ export function FotoLanding({
         />
       </picture>
     </div>
+  );
+}
+
+/**
+ * Quem fez: a Sil, em primeira pessoa, como prova enquanto não tem depoimento.
+ * O mesmo bloco na home e na /vitrine-online, pra o texto dela não divergir.
+ * Sem link pro /sobre (pedido da Sil, 03/11/2026): a cliente não sai da página.
+ */
+export function QuemFez() {
+  return (
+    <Secao fundo="surface-pink">
+      <div className="grid grid-cols-1 items-center gap-[clamp(32px,5vw,64px)] md:grid-cols-[5fr_6fr]">
+        <figure>
+          <FotoLanding
+            nome="quemfez-sil-ceu-azul"
+            alt="Sil, fundadora da Pólia, de óculos escuros e conjunto claro, sentada num muro de concreto sob o céu azul, com uma esfera branca flutuando acima dela."
+            proporcao="4/5"
+          />
+          {/* --ink-soft: o --muted reprova AA sobre o --surface-pink (DESIGN.md, §11). */}
+          <figcaption className="mt-3 text-[13px] text-[var(--ink-soft)]">
+            Sil, fundadora da Pólia
+          </figcaption>
+        </figure>
+        <div>
+          <Rotulo>Quem fez</Rotulo>
+          <h2 className={`mt-4 ${H2}`}>Meu negócio vendia bem. Eu só não sabia quanto lucrava.</h2>
+          <p className={`mt-6 ${CORPO}`}>
+            Sou a Sil. Foram{" "}
+            <b className="font-semibold text-[var(--ink)]">14 anos de e-commerce</b>, 8 deles no meu
+            próprio negócio, e projetos com marcas como C&amp;A, Allied, ArcelorMittal e Bradesco.
+            Depois vieram as consultorias com empreendedoras que viviam a mesma conta que eu vivia.
+          </p>
+          <p className={`mt-4 ${CORPO}`}>
+            A Pólia One é o sistema que eu queria ter tido quando a minha marca cresceu. Eu construo
+            a Pólia usando a Pólia.
+          </p>
+        </div>
+      </div>
+    </Secao>
   );
 }
 

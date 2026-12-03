@@ -123,6 +123,7 @@ const NOME_DA_PAGINA: Record<string, string> = {
   "/landing-b": "Landing B",
   "/premium-a": "Landing Premium A",
   "/premium-b": "Landing Premium B",
+  "/vitrine-online": "Landing Vitrine online",
   "/planos": "Planos",
   "/manual": "Manual",
   "/quiz": "Quiz",

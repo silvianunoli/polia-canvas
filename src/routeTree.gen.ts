@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as VitrineOnlineRouteImport } from './routes/vitrine-online'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
@@ -96,6 +97,11 @@ import { Route as AuthenticatedConfiguracoesIntegracoesTiktokAnunciosRouteImport
 import { Route as AuthenticatedConfiguracoesIntegracoesRedesRedeRouteImport } from './routes/_authenticated/configuracoes_.integracoes.redes.$rede'
 import { Route as AuthenticatedConfiguracoesIntegracoesMercadoLivreAnunciosRouteImport } from './routes/_authenticated/configuracoes_.integracoes.mercado-livre_.anuncios'
 
+const VitrineOnlineRoute = VitrineOnlineRouteImport.update({
+  id: '/vitrine-online',
+  path: '/vitrine-online',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermosRoute = TermosRouteImport.update({
   id: '/termos',
   path: '/termos',
@@ -569,6 +575,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/sobre': typeof SobreRoute
   '/termos': typeof TermosRoute
+  '/vitrine-online': typeof VitrineOnlineRoute
   '/aimer': typeof AuthenticatedAimerRoute
   '/assinar': typeof AuthenticatedAssinarRoute
   '/caderno': typeof AuthenticatedCadernoRoute
@@ -656,6 +663,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/sobre': typeof SobreRoute
   '/termos': typeof TermosRoute
+  '/vitrine-online': typeof VitrineOnlineRoute
   '/aimer': typeof AuthenticatedAimerRoute
   '/assinar': typeof AuthenticatedAssinarRoute
   '/caderno': typeof AuthenticatedCadernoRoute
@@ -744,6 +752,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/sobre': typeof SobreRoute
   '/termos': typeof TermosRoute
+  '/vitrine-online': typeof VitrineOnlineRoute
   '/_authenticated/aimer': typeof AuthenticatedAimerRoute
   '/_authenticated/assinar': typeof AuthenticatedAssinarRoute
   '/_authenticated/caderno': typeof AuthenticatedCadernoRoute
@@ -833,6 +842,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/sobre'
     | '/termos'
+    | '/vitrine-online'
     | '/aimer'
     | '/assinar'
     | '/caderno'
@@ -920,6 +930,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/sobre'
     | '/termos'
+    | '/vitrine-online'
     | '/aimer'
     | '/assinar'
     | '/caderno'
@@ -1007,6 +1018,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/sobre'
     | '/termos'
+    | '/vitrine-online'
     | '/_authenticated/aimer'
     | '/_authenticated/assinar'
     | '/_authenticated/caderno'
@@ -1096,6 +1108,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   SobreRoute: typeof SobreRoute
   TermosRoute: typeof TermosRoute
+  VitrineOnlineRoute: typeof VitrineOnlineRoute
   AuthCadastroRoute: typeof AuthCadastroRoute
   AuthCriarSenhaRoute: typeof AuthCriarSenhaRoute
   AuthEsqueciSenhaRoute: typeof AuthEsqueciSenhaRoute
@@ -1120,6 +1133,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/vitrine-online': {
+      id: '/vitrine-online'
+      path: '/vitrine-online'
+      fullPath: '/vitrine-online'
+      preLoaderRoute: typeof VitrineOnlineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/termos': {
       id: '/termos'
       path: '/termos'
@@ -1871,6 +1891,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   SobreRoute: SobreRoute,
   TermosRoute: TermosRoute,
+  VitrineOnlineRoute: VitrineOnlineRoute,
   AuthCadastroRoute: AuthCadastroRoute,
   AuthCriarSenhaRoute: AuthCriarSenhaRoute,
   AuthEsqueciSenhaRoute: AuthEsqueciSenhaRoute,
