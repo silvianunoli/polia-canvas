@@ -82,7 +82,7 @@ function ConfiguracoesPage() {
       const { data, error } = await supabase
         .from("profiles")
         .select(
-          "full_name, business_name, business_type, razao_social, cnpj, whatsapp, nicho, streak, notif_resumo_semanal, notif_novidades, notif_dicas, notif_entregas, notif_lembretes, plano",
+          "full_name, business_name, business_type, razao_social, cnpj, whatsapp, nicho, streak, notif_resumo_semanal, notif_novidades, notif_dicas, notif_entregas, notif_lembretes, notif_pedidos_loja, plano",
         )
         .eq("id", userId!)
         .maybeSingle();
@@ -126,6 +126,7 @@ function ConfiguracoesPage() {
   const [notifDicas, setNotifDicas] = useState(true);
   const [notifEntregas, setNotifEntregas] = useState(true);
   const [notifLembretes, setNotifLembretes] = useState(true);
+  const [notifPedidosLoja, setNotifPedidosLoja] = useState(true);
   // Avisos no celular só existem no app Android; decidido depois de montar
   // pra não divergir do HTML do servidor.
   const [appNativo, setAppNativo] = useState(false);
@@ -289,6 +290,7 @@ function ConfiguracoesPage() {
     setNotifDicas(p.notif_dicas ?? true);
     setNotifEntregas(p.notif_entregas ?? true);
     setNotifLembretes(p.notif_lembretes ?? true);
+    setNotifPedidosLoja(p.notif_pedidos_loja ?? true);
     carregouInicial.current = true;
   }, [profileQuery.data, userId]);
 
@@ -426,7 +428,8 @@ function ConfiguracoesPage() {
       | "notif_novidades"
       | "notif_dicas"
       | "notif_entregas"
-      | "notif_lembretes",
+      | "notif_lembretes"
+      | "notif_pedidos_loja",
     valor: boolean,
   ) => {
     if (!userId) return;
@@ -435,6 +438,7 @@ function ConfiguracoesPage() {
     if (campo === "notif_dicas") setNotifDicas(valor);
     if (campo === "notif_entregas") setNotifEntregas(valor);
     if (campo === "notif_lembretes") setNotifLembretes(valor);
+    if (campo === "notif_pedidos_loja") setNotifPedidosLoja(valor);
     const payload =
       campo === "notif_resumo_semanal"
         ? { notif_resumo_semanal: valor }
@@ -444,7 +448,9 @@ function ConfiguracoesPage() {
             ? { notif_dicas: valor }
             : campo === "notif_lembretes"
               ? { notif_lembretes: valor }
-              : { notif_entregas: valor };
+              : campo === "notif_pedidos_loja"
+                ? { notif_pedidos_loja: valor }
+                : { notif_entregas: valor };
     const { error } = await supabase.from("profiles").update(payload).eq("id", userId);
     if (error) {
       if (campo === "notif_resumo_semanal") setNotifResumo(!valor);
@@ -452,6 +458,7 @@ function ConfiguracoesPage() {
       if (campo === "notif_dicas") setNotifDicas(!valor);
       if (campo === "notif_entregas") setNotifEntregas(!valor);
       if (campo === "notif_lembretes") setNotifLembretes(!valor);
+      if (campo === "notif_pedidos_loja") setNotifPedidosLoja(!valor);
       toastErro("A Pólia One não conseguiu salvar essa preferência. Tenta de novo em instantes.");
     }
   };
@@ -896,6 +903,12 @@ function ConfiguracoesPage() {
         {/* SEÇÃO 5 — NOTIFICAÇÕES */}
         <Secao titulo="Notificações" subtitulo="escolha o que chega por e-mail.">
           <div className="divide-y divide-[var(--line)]">
+            <ToggleLinha
+              titulo="Pedido novo da Vitrine online"
+              descricao="na hora em que a cliente confirma, por e-mail e no celular se o app estiver instalado"
+              checked={notifPedidosLoja}
+              onCheckedChange={(v) => toggleNotif("notif_pedidos_loja", v)}
+            />
             <ToggleLinha
               titulo="Entregas de amanhã"
               descricao="às 18h da véspera, por e-mail e no celular se o app estiver instalado"

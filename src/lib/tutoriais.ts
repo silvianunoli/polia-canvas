@@ -1043,9 +1043,10 @@ const LISTA = [
         ],
       },
       {
-        titulo: "Receber os pedidos da Vitrine online (Premium e Pro)",
+        titulo: "Receber os pedidos da Vitrine online",
         itens: [
           'Monte a loja em "Vitrine online", no menu. Cada pedido que a cliente confirma na loja entra em "A fazer", com o nome e o WhatsApp dela, os produtos, a variação de cada um e o endereço na observação.',
+          "Na hora em que a cliente confirma, a Pólia One manda um e-mail com o nome dela, os produtos e o total, e um aviso no celular se o app estiver instalado.",
           "A cliente continua indo pro WhatsApp da loja depois de confirmar. Se ela não mandar a mensagem, o pedido já está guardado aqui.",
         ],
       },
@@ -1062,7 +1063,7 @@ const LISTA = [
       "O quadro de Pedidos abre em todo plano, do Vitrine ao Pro, sem limite de pedidos abertos.",
       'Lançar a próxima encomenda e levar um pedido até "Entregue" são os dois primeiros dos Primeiros passos do Painel.',
       'O cartão mostra quanto o pedido lucra quando o produto tem custo. Sem custo, ele avisa "falta o custo pra mostrar o lucro": coloque em Produtos e a Pólia One corrige a venda.',
-      "Pedido novo que chega pela Vitrine online também aparece no sino, no alto da tela, com o nome da cliente e o valor.",
+      'Pedido novo que chega pela Vitrine online também aparece no sino, no alto da tela, com o nome da cliente e o valor, e chega por e-mail na hora. Pra desligar o e-mail, abra "Configurações" e, em "Notificações", desligue "Pedido novo da Vitrine online".',
       'Às 18h da véspera, a Pólia One manda um e-mail com os pedidos que têm entrega no dia seguinte e ainda não foram entregues, e um aviso no celular se o app estiver instalado. Sem entrega amanhã, não sai nada. Pra desligar, abra "Configurações" e, em "Notificações", desligue "Entregas de amanhã".',
     ],
     duvidas: [
@@ -1164,7 +1165,7 @@ const LISTA = [
       "O endereço da loja fica com a marca: depois de usado, não passa pra outra conta.",
       'Produto de "Pronta entrega" ganha a etiqueta na vitrine. Pedido só com pronta entrega entra em Pedidos com entrega pra hoje; misturado com encomenda, vale o prazo de produção da loja.',
       "A Vitrine online abre em todo plano, do Vitrine ao Pro. Conta sem assinatura ativa fica com a loja fechada, mostrando que não está aberta agora; os produtos e as fotos continuam guardados.",
-      "Cada pedido novo da loja aparece no sino, no alto da tela, com o nome da cliente e o valor.",
+      'Cada pedido novo da loja aparece no sino, no alto da tela, e chega por e-mail na hora, com o nome da cliente, os produtos e o total. Quem usa o app recebe também um aviso no celular. O aviso desliga em Configurações, em Notificações, na chave "Pedido novo da Vitrine online".',
       'Em "Endereço", o bloco "No domínio da marca" pede a loja num endereço próprio, como suamarca.com.br. Quem liga o domínio é o Pólia Lab, como serviço à parte: "Pedir o domínio próprio" abre um chamado já escrito, e a resposta chega em Seus chamados. Com o domínio ligado, o bloco mostra o endereço.',
       'Com 8 produtos ou mais, a loja ganha o campo "Buscar produto": ele acha pelo nome, sem ligar pra acento, e soma com a categoria escolhida.',
       'Pedido com cupom chega em Pedidos com "Cupom" e o valor do desconto, e o Financeiro entra com o total já com desconto.',
@@ -1180,6 +1181,11 @@ const LISTA = [
       {
         pergunta: "A cliente precisa ter conta",
         resposta: "Não. Ela escolhe, preenche nome e WhatsApp e confirma.",
+      },
+      {
+        pergunta: "Não recebi o e-mail do pedido novo",
+        resposta:
+          'O e-mail sai na hora em que a cliente confirma e vai pro e-mail da conta. Confira se a chave "Pedido novo da Vitrine online" está ligada em Configurações, em Notificações, e olhe a caixa de spam. Com ou sem e-mail, o pedido fica guardado em Pedidos.',
       },
     ],
   },

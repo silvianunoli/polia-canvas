@@ -667,3 +667,16 @@ Sil, 27/11: "deve ser possivel excluir um produto, deve ser possivel selecionar 
 - Lista ganhou caixa de marcar por linha e no título (marca o que o filtro e a busca mostram); trocar de filtro desmarca. Barra embaixo da lista: Ativar, Inativar, Pôr/Tirar da Vitrine (Premium e Pro) e Excluir. Inativar em massa e Excluir pedem confirmação; a chave de uma linha segue direta.
 - Grátis: ativar em massa confere a cota de 5 antes de gravar; o UPDATE é um só, então se a trigger barrar, nada muda.
 - "Excluir" também no menu de cada linha. Tutorial "Cadastro de produtos" atualizado; novidade em 20261127230100 (entra com o deploy).
+
+## 2026-12-02 — Aviso na hora do pedido da Vitrine online (ONE-272)
+
+Sil, 01/12: a landing da Vitrine (GRW-108) queria dizer "a cliente faz o pedido e automaticamente você recebe no seu WhatsApp". Hoje o pedido entra em Pedidos e no sino, e nada sai do app. Opções levantadas em 01/12; em 02/12 ela escolheu "Só e-mail e push". WhatsApp automático fica pra depois (exige número na API oficial e modelo aprovado pela Meta).
+
+- Gancho: gatilho `after insert` em `catalogo_envios`, a tabela que só `registrar_pedido_loja` e `registrar_pedido_catalogo` gravam. Pega o pedido que a cliente confirmou no site público e deixa de fora o pedido que a dona anota à mão no canal "Vitrine online". O gatilho só enfileira um `net.http_post` (pg_net, sai depois do commit) com o id da venda; falha nele nunca derruba a venda.
+- Edge function `pedido-novo`, no molde da `entregas-amanha`: segredo no Vault conferido por RPC, `alvo_pedido_novo(venda)` devolve e-mail, aparelhos e o pedido, `pedido_novo_envios` marca antes de enviar (um aviso por pedido), Resend pro e-mail e `_shared/fcm.ts` pro push.
+- Texto em `supabase/functions/_shared/pedidoNovo.ts`, puro, com teste em `src/lib/pedidoNovo.test.ts`. O e-mail leva cliente, itens, total (com cupom quando tem), a entrega e o link pra falar com a cliente no WhatsApp. O push leva só o valor e a quantidade: nome de cliente não vai pra tela bloqueada, como no ONE-174.
+- Interruptor "Pedido novo da Vitrine online" (`notif_pedidos_loja`, ligado por padrão) em Configurações, valendo pros dois canais.
+- Sobe em duas partes, como o ONE-174: estrutura e função primeiro, teste num pedido da loja de teste chamando `disparar_pedido_novo(<venda>)` à mão, e só depois o gatilho e a novidade. A coluna entra antes do código: Configurações lê `notif_pedidos_loja`.
+- Push hoje não alcança nenhuma dona de loja (2 aparelhos no total, nenhum de conta com Vitrine ativa). Quem entrega é o e-mail.
+- Tutoriais de Pedidos e da Vitrine online atualizados; novidade em 20261202120200 (entra com o gatilho).
+- 03/12: estrutura aplicada, função publicada e teste na `vitrine-sil-teste` (200, e-mail aceito pelo Resend; a segunda chamada voltou `sem_alvo`). A Sil aprovou o e-mail ("Aprovado, pode subir") e o gatilho e a novidade entraram junto com este commit.

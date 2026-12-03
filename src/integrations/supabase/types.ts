@@ -2580,6 +2580,7 @@ export type Database = {
           notif_entregas: boolean
           notif_lembretes: boolean
           notif_novidades: boolean
+          notif_pedidos_loja: boolean
           notif_push_resumo: boolean
           notif_push_vendas: boolean
           notif_resumo_semanal: boolean
@@ -2685,6 +2686,7 @@ export type Database = {
           notif_entregas?: boolean
           notif_lembretes?: boolean
           notif_novidades?: boolean
+          notif_pedidos_loja?: boolean
           notif_push_resumo?: boolean
           notif_push_vendas?: boolean
           notif_resumo_semanal?: boolean
@@ -2790,6 +2792,7 @@ export type Database = {
           notif_entregas?: boolean
           notif_lembretes?: boolean
           notif_novidades?: boolean
+          notif_pedidos_loja?: boolean
           notif_push_resumo?: boolean
           notif_push_vendas?: boolean
           notif_resumo_semanal?: boolean
