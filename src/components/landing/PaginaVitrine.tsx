@@ -16,7 +16,6 @@ import {
   H2,
   LINHA_GARANTIA,
   ListaEditorial,
-  QuemFez,
   Rotulo,
   Secao,
   type BuscaCadastro,
@@ -38,17 +37,24 @@ import { precoBR } from "@/components/landing/preco";
 import { beneficiosNaOrdem, DIAS_GARANTIA, tiersPagos } from "@/lib/planos";
 
 /**
- * Landing da Vitrine online (/vitrine-online, GRW-108, 02/12/2026). Pedido da Sil:
- * divulgar a Vitrine com o desenho da home como ponto de partida e só o plano
- * Vitrine à mostra. Premium e Pro não aparecem em nenhum texto desta página; o
- * /planos, pra onde o botão leva, segue com os três.
+ * Landing do Catálogo online (/vitrine-online, GRW-108, 02/12/2026). Pedido da Sil:
+ * divulgar a Vitrine online com o desenho da home como ponto de partida e só o
+ * plano de R$ 19,90 à mostra. Premium e Pro não aparecem em nenhum texto desta
+ * página; o /planos, pra onde o botão leva, segue com os três.
+ *
+ * NOME (Sil, 02/12/2026): nesta página o recurso se chama "Catálogo online", e a
+ * palavra "vitrine" não aparece em texto visível nem em rótulo de leitor de tela
+ * (o teste trava). No sistema, no /planos e em planos.ts o recurso e o plano
+ * seguem "Vitrine": por isso o endereço, a chave `vitrine` e os nomes dos
+ * componentes ficaram como estavam. A seção "Quem fez" (a fundadora) saiu daqui
+ * no mesmo pedido; ela segue na home.
  *
  * Copy aprovada por ela em cinco rodadas (01 e 02/12/2026). O título é dela.
  * Régua de peça de venda (CLAUDE.md da raiz): "você" pode prometer.
  *
  * O que a página promete saiu do código da loja (src/lib/loja.ts, routes/loja.*,
  * components/loja, routes/_authenticated/catalogo.tsx). Duas travas de verdade:
- * - A vitrine NÃO cobra nem calcula frete: pagamento e entrega se combinam no
+ * - O catálogo NÃO cobra nem calcula frete: pagamento e entrega se combinam no
  *   WhatsApp (pergunta do FAQ).
  * - O pedido entra sozinho na Pólia One e no sino, mas a mensagem do WhatsApp só
  *   chega quando a cliente toca em "Mandar o pedido no WhatsApp". Por isso o
@@ -65,10 +71,18 @@ import { beneficiosNaOrdem, DIAS_GARANTIA, tiersPagos } from "@/lib/planos";
 
 const CTA = "Quero a minha loja no ar";
 
+/**
+ * O nome que esta página dá ao recurso e ao plano (ver NOME, no topo). Em
+ * planos.ts o plano é "Vitrine" e a primeira linha da lista abre com "Vitrine
+ * online": a página troca só esse começo, o resto do texto é o de planos.ts.
+ */
+const NOME_AQUI = "Catálogo online";
+const comONomeDaqui = (texto: string) => texto.replace(/^Vitrine online/, NOME_AQUI);
+
 const provasDoTopo = [
   "Sem comissão por pedido",
   "Produtos e pedidos sem limite",
-  "Pronta pra bio do Instagram",
+  "Pronto pra bio do Instagram",
 ];
 
 const perguntasDoDirect = ["Oi, quanto custa?", "Tem em outra cor?", "Me manda o catálogo?"];
@@ -81,7 +95,7 @@ const noDirectENaVitrine = [
     direct: "Pedido perdido na conversa",
     vitrine: "Pedido anotado sozinho, com tudo o que ela escolheu",
   },
-  { direct: "Só vende com você online", vitrine: "Aberta 24 horas" },
+  { direct: "Só vende com você online", vitrine: "Aberto 24 horas" },
 ];
 
 type BlocoDeRecursos = { titulo: string; itens: string[]; mock: ReactNode };
@@ -153,7 +167,7 @@ const recursos: BlocoDeRecursos[] = [
       "Cada pedido chega anotado sozinho: a cliente, as peças, as cores e o dia da entrega, tudo num lugar só.",
       "Aviso no sino a cada pedido novo, com o nome da cliente e o valor.",
       "Você abre e fecha a loja com um único botão, pra férias e agenda cheia.",
-      "Cada produto entra e sai da vitrine com um toque.",
+      "Cada produto entra e sai do catálogo com um toque.",
       "O preço é sempre o do seu cadastro. Ninguém muda o valor pelo navegador.",
       "Produtos sem limite, e dá pra subir todos de uma planilha.",
     ],
@@ -180,7 +194,7 @@ const restoDoPlano: ItemLista[] = [
     icone: Calculator,
     titulo: "Calculadora de preço.",
     texto:
-      "O custo, a taxa e o lucro que a marca precisa viram o preço, antes de ele ir pra vitrine.",
+      "O custo, a taxa e o lucro que a marca precisa viram o preço, antes de ele ir pro catálogo.",
   },
 ];
 
@@ -210,7 +224,7 @@ const perguntas = [
       "A loja abre com o primeiro produto: foto, preço e um botão. O resto você sobe quando puder.",
   },
   {
-    pergunta: "A vitrine recebe o pagamento?",
+    pergunta: "O catálogo recebe o pagamento?",
     resposta:
       "Não. O pedido chega com tudo escolhido, e o pagamento e a entrega você combina com a cliente pelo WhatsApp, como já faz hoje.",
   },
@@ -219,7 +233,7 @@ const perguntas = [
     resposta: "Não. Produtos e pedidos sem limite.",
   },
   {
-    pergunta: "Onde fica o endereço da vitrine?",
+    pergunta: "Onde fica o endereço do catálogo?",
     resposta:
       "Em one.usepolia.com.br/loja/ seguido do nome da sua marca, pronto pra bio do Instagram. Domínio próprio é um serviço à parte.",
   },
@@ -237,7 +251,7 @@ const perguntas = [
     // Garantia de 7 dias (PAY-57): conta a partir da assinatura; o cancelamento
     // nesse prazo devolve o valor sozinho (stripe-webhook).
     pergunta: "E se eu assinar e me arrepender?",
-    resposta: `O Vitrine tem ${DIAS_GARANTIA} dias de garantia, contados da assinatura. Cancelou nesse prazo, a Pólia devolve o valor inteiro, sem pedir o motivo. Vale pro mensal e pro anual, e o cancelamento é em Configurações, num clique.`,
+    resposta: `O plano tem ${DIAS_GARANTIA} dias de garantia, contados da assinatura. Cancelou nesse prazo, a Pólia devolve o valor inteiro, sem pedir o motivo. Vale pro mensal e pro anual, e o cancelamento é em Configurações, num clique.`,
   },
 ];
 
@@ -249,7 +263,7 @@ function precoPorDia(precoMensal: number): string {
 
 /* ───────────────────────────── peças ───────────────────────────── */
 
-/** Cartão pequeno em volta da vitrine do topo (até o lg, empilha embaixo dela). */
+/** Cartão pequeno em volta do catálogo do topo (até o lg, empilha embaixo dela). */
 function Flutuante({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div
@@ -303,11 +317,11 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
         <Secao className="!pb-[clamp(64px,8vw,96px)] !pt-[clamp(40px,5vw,64px)]">
           <div className="grid grid-cols-1 items-center gap-x-[clamp(32px,5vw,64px)] gap-y-12 lg:grid-cols-[6fr_5fr]">
             <div>
-              <Rotulo>Vitrine online · a loja da sua marca</Rotulo>
+              <Rotulo>Catálogo online · a loja da sua marca</Rotulo>
               {/* h1 e botão fora do Reveal: chegam visíveis no HTML do servidor. */}
               <h1 className="mt-4 font-bold tracking-[-0.02em] text-balance">
                 <span className="block text-[clamp(34px,4.2vw,56px)] leading-[1.04]">
-                  Sua vitrine online em minutos.
+                  Seu catálogo online em minutos.
                 </span>
                 <span className="mt-3 block max-w-[24ch] text-[clamp(22px,2.4vw,32px)] leading-[1.15]">
                   Receba pedidos organizados automaticamente, direto no seu WhatsApp.
@@ -403,7 +417,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
           <Reveal>
             <table className="w-full max-w-[860px] border-collapse text-left">
               <caption className="sr-only">
-                O que muda entre atender no Direct e vender pela Vitrine online
+                O que muda entre atender no Direct e vender pelo Catálogo online
               </caption>
               <thead>
                 <tr>
@@ -417,7 +431,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
                     scope="col"
                     className="font-accent w-1/2 pb-3 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--ink)]"
                   >
-                    Na Vitrine online
+                    No Catálogo online
                   </th>
                 </tr>
               </thead>
@@ -459,9 +473,9 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
             passos={[
               {
                 n: "1",
-                titulo: "Você monta a vitrine",
+                titulo: "Você monta o catálogo",
                 texto:
-                  "Sobe as fotos, põe o preço, as cores e os tamanhos. A vitrine ganha o logo e a cor da sua marca.",
+                  "Sobe as fotos, põe o preço, as cores e os tamanhos. O catálogo ganha o logo e a cor da sua marca.",
                 nota: "Sem programar nada",
                 mock: <MockConfigDaLoja />,
               },
@@ -470,7 +484,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
                 titulo: "A cliente escolhe e confirma",
                 texto:
                   "Ela abre o link, vê as fotos, escolhe a cor e monta o carrinho. Confirma com nome e WhatsApp, sem criar conta e sem baixar nada.",
-                nota: "No lugar do “me manda o catálogo?”",
+                nota: "A resposta pro “me manda o catálogo?”",
                 mock: <MockCarrinhoVitrine />,
               },
               {
@@ -488,7 +502,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
 
         {/* 5 · TUDO O QUE TEM: os cinco blocos, com o botão depois do terceiro. */}
         <Secao fundo="surface" id="recursos" className="scroll-mt-[88px]">
-          <Rotulo>O que vem na vitrine</Rotulo>
+          <Rotulo>O que vem no catálogo</Rotulo>
           <h2 className={`mt-4 max-w-[26ch] ${H2}`}>
             Tudo o que uma loja de verdade tem. Sem programador e sem comissão por venda.
           </h2>
@@ -521,7 +535,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
                     className="flex flex-col items-start gap-6 border-t border-[var(--ink)] py-10 md:flex-row md:items-center md:justify-between"
                   >
                     <p className="max-w-[26ch] text-[clamp(22px,2.2vw,28px)] font-bold leading-[1.2] tracking-[-0.02em] text-balance text-[var(--ink)]">
-                      Tudo isso já vem na sua vitrine, por {mensal} por mês.
+                      Tudo isso já vem no seu catálogo, por {mensal} por mês.
                     </p>
                     <BotaoCadastro busca={busca} contexto="recursos" className="flex-none">
                       {CTA}
@@ -540,7 +554,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
             <div>
               <h2 className={`max-w-[22ch] ${H2}`}>E o pedido não some depois que chega.</h2>
               <p className={`mt-6 ${CORPO}`}>
-                O plano Vitrine traz junto o que segura a venda até a entrega.
+                Junto com o catálogo, o plano traz o que segura a venda até a entrega.
               </p>
               <div className="mt-6">
                 <ListaEditorial itens={restoDoPlano} />
@@ -555,7 +569,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
 
         {/* 7 · PRA QUEM É: quatro cenas. A iniciante entra (regra da Sil, 12/11/2026). */}
         <Secao fundo="secondary-light">
-          <h2 className={H2}>A Vitrine online foi feita pra você que:</h2>
+          <h2 className={H2}>O Catálogo online foi feito pra você que:</h2>
           <ul className="mt-12 grid list-none grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {praVoceQue.map((c) => (
               <li
@@ -568,17 +582,14 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
           </ul>
         </Secao>
 
-        {/* 8 · QUEM FEZ: o mesmo bloco da home. */}
-        <QuemFez />
-
-        {/* 9 · O PLANO: um cartão só, o Vitrine. */}
+        {/* 8 · O PLANO: um cartão só, o de R$ 19,90 (em planos.ts, "Vitrine"). */}
         <Secao fundo="surface" id="plano" secaoRef={zonaPlano} className="scroll-mt-[88px]">
           <Rotulo>O plano</Rotulo>
           <h2 className={`mt-4 mb-8 ${H2}`}>Uma loja completa por {mensal} por mês.</h2>
           <div className="grid grid-cols-1 items-start gap-[clamp(32px,5vw,64px)] md:grid-cols-[6fr_5fr]">
             <article className="flex flex-col rounded-xl border-2 border-[var(--secondary)] bg-white p-8">
               <h3 className="text-[22px] font-bold tracking-[-0.02em] text-[var(--ink)]">
-                {vitrine.titulo}
+                {NOME_AQUI}
               </h3>
               <p className="mt-4 flex items-baseline gap-2">
                 <span className="font-cabinet text-[44px] font-bold leading-none tracking-[-0.02em] text-[var(--ink)]">
@@ -608,7 +619,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
                       strokeWidth={2}
                     />
                     <span>
-                      {item.texto}
+                      {comONomeDaqui(item.texto)}
                       <SeloDoBeneficio beneficio={item} />
                     </span>
                   </li>
@@ -616,7 +627,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
               </ul>
               <div className="mt-8">
                 <BotaoCadastro busca={busca} contexto="plano" className="w-full">
-                  Quero o Vitrine
+                  Quero o meu catálogo
                 </BotaoCadastro>
               </div>
               <p className="mt-3 text-center">
@@ -640,7 +651,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
               </p>
             </article>
             <div>
-              <FraseAncora>Uma encomenda a mais no mês e a vitrine já se pagou.</FraseAncora>
+              <FraseAncora>Uma encomenda a mais no mês e o catálogo já se pagou.</FraseAncora>
               <p className="mt-6 text-[13px] leading-[1.5] text-[var(--muted)]">
                 Menos de {porDia} por dia: {mensal} dividido por 30 dias.
               </p>
@@ -648,7 +659,7 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
           </div>
         </Secao>
 
-        {/* 10 · SEM RISCO */}
+        {/* 9 · SEM RISCO */}
         <section className="bg-[var(--ink)] py-[clamp(64px,8vw,96px)]">
           <div className="mx-auto w-full max-w-[1200px] px-[clamp(20px,4vw,48px)]">
             <h2 className="max-w-[20ch] text-[clamp(28px,3.2vw,44px)] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-[var(--bg)]">
@@ -664,20 +675,20 @@ export function PaginaVitrine({ busca }: { busca: BuscaCadastro }) {
           </div>
         </section>
 
-        {/* 11 · PERGUNTAS */}
+        {/* 10 · PERGUNTAS */}
         <Secao id="perguntas" className="scroll-mt-[88px]">
           <h2 className={`mb-8 ${H2}`}>Perguntas frequentes</h2>
           <FaqLanding perguntas={perguntas} />
         </Secao>
 
         <div ref={zonaFinal}>
-          {/* 12 · FECHO */}
+          {/* 11 · FECHO */}
           <Secao fundo="secondary">
             <div className="grid grid-cols-1 items-center gap-[clamp(32px,5vw,64px)] md:grid-cols-[7fr_4fr]">
               <div>
                 <h2 className="max-w-[24ch] text-[clamp(30px,3.6vw,48px)] font-bold leading-[1.08] tracking-[-0.02em] text-balance text-[var(--ink)]">
-                  A próxima cliente vai perguntar o preço. Responde você, de novo, ou responde a sua
-                  vitrine?
+                  A próxima cliente vai perguntar o preço. Responde você, de novo, ou responde o seu
+                  catálogo?
                 </h2>
                 <p className="mt-5 max-w-[52ch] text-[18px] leading-[1.6] text-[var(--ink)]">
                   Coloca a sua loja no ar por {mensal} por mês. Se em {DIAS_GARANTIA} dias não for

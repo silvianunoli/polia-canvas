@@ -4,6 +4,8 @@ import { descontoDoDePor, mensagemDoPedido, reais } from "@/lib/loja";
 
 /**
  * Telas da Vitrine online usadas na landing /vitrine-online (GRW-108, 02/12/2026).
+ * Na landing o recurso se chama "Catálogo online" (Sil, 02/12/2026): os rótulos
+ * daqui seguem a página, não o menu do sistema, que ainda diz "Vitrine online".
  *
  * Markup e não print, pelo mesmo motivo do ProdutoMock: print desatualiza a cada
  * deploy e não acompanha token. Tudo aqui existe na loja real (src/routes/loja.*,
@@ -106,7 +108,7 @@ export function MockVitrineCelular({ className = "" }: { className?: string }) {
   return (
     <div
       role="img"
-      aria-label={`Vitrine online da marca ${LOJA} aberta no celular: aviso de prazo no topo, logo, banner, filtro por categoria e quatro produtos com preço, um em pronta entrega e um em promoção com 20% de desconto.`}
+      aria-label={`Catálogo online da marca ${LOJA} aberto no celular: aviso de prazo no topo, logo, banner, filtro por categoria e quatro produtos com preço, um em pronta entrega e um em promoção com 20% de desconto.`}
       className={`mx-auto w-full max-w-[300px] overflow-hidden rounded-[28px] border-[1.5px] border-[var(--ink)] bg-white ${className}`}
     >
       <div aria-hidden="true">
@@ -184,7 +186,7 @@ export function MockCaraDaMarca({ className }: { className?: string }) {
   return (
     <Janela
       url={ENDERECO}
-      label={`Topo da vitrine da marca ${LOJA}: aviso de prazo, logo e nome da loja, banner da coleção, a chamada escrita pela dona e a faixa com as cores da paleta.`}
+      label={`Topo do catálogo da marca ${LOJA}: aviso de prazo, logo e nome da loja, banner da coleção, a chamada escrita pela dona e a faixa com as cores da paleta.`}
       className={className}
     >
       <p className="-mx-4 -mt-4 bg-[var(--ink)] px-4 py-1.5 text-center text-[11px] text-[var(--bg)] md:-mx-5 md:-mt-5">
@@ -228,7 +230,7 @@ export function MockProdutoVitrine({ className }: { className?: string }) {
   const sinal = round2((agenda.preco * SINAL_PCT) / 100);
   return (
     <Cartela
-      label={`Página da ${agenda.nome} na vitrine: quatro fotos, preço de ${reais(agenda.de ?? agenda.preco)} por ${reais(agenda.preco)}, sinal de ${reais(sinal)} pra começar, feita sob encomenda, com duas cores escolhidas na paleta da loja.`}
+      label={`Página da ${agenda.nome} no catálogo: quatro fotos, preço de ${reais(agenda.de ?? agenda.preco)} por ${reais(agenda.preco)}, sinal de ${reais(sinal)} pra começar, feita sob encomenda, com duas cores escolhidas na paleta da loja.`}
       className={className}
     >
       <div className="grid grid-cols-[1fr_44px] gap-2">
@@ -298,7 +300,7 @@ export function MockPrecoPrazo({ className }: { className?: string }) {
   const caderno = PRODUTOS[0];
   return (
     <Cartela
-      label={`Recorte da vitrine: a agenda em promoção de ${reais(agenda.de ?? agenda.preco)} por ${reais(agenda.preco)}, o caderno em pronta entrega, um produto com preço sob consulta, o cupom ${CUPOM.codigo} e os selos de prazo, sinal e entrega da loja.`}
+      label={`Recorte do catálogo: a agenda em promoção de ${reais(agenda.de ?? agenda.preco)} por ${reais(agenda.preco)}, o caderno em pronta entrega, um produto com preço sob consulta, o cupom ${CUPOM.codigo} e os selos de prazo, sinal e entrega da loja.`}
       className={className}
     >
       <ul className="flex list-none flex-col">
@@ -363,7 +365,7 @@ export function MockPrecoPrazo({ className }: { className?: string }) {
 export function MockCarrinhoVitrine({ className }: { className?: string }) {
   return (
     <Cartela
-      label={`Carrinho da vitrine com o kit de três cadernos em duas cores e um caderno A5: subtotal de ${reais(SUBTOTAL)}, cupom ${CUPOM.codigo} de ${reais(DESCONTO)}, total de ${reais(TOTAL)} e sinal de ${reais(SINAL)}. A cliente preenche só nome e WhatsApp e confirma.`}
+      label={`Carrinho do catálogo com o kit de três cadernos em duas cores e um caderno A5: subtotal de ${reais(SUBTOTAL)}, cupom ${CUPOM.codigo} de ${reais(DESCONTO)}, total de ${reais(TOTAL)} e sinal de ${reais(SINAL)}. A cliente preenche só nome e WhatsApp e confirma.`}
       className={className}
     >
       <Label>Seu carrinho</Label>
@@ -446,7 +448,7 @@ function MensagemDoWhatsapp({ texto }: { texto: string }) {
 
 /**
  * O pedido como chega no WhatsApp da loja. O texto é o da função real
- * (mensagemDoPedido): a vitrine escreve a mensagem e a cliente toca em enviar.
+ * (mensagemDoPedido): o catálogo escreve a mensagem e a cliente toca em enviar.
  */
 export function MockPedidoWhatsapp({ className }: { className?: string }) {
   const mensagem = mensagemDoPedido(
@@ -465,7 +467,7 @@ export function MockPedidoWhatsapp({ className }: { className?: string }) {
         <MensagemDoWhatsapp texto={mensagem} />
       </p>
       <p className="mt-3 text-[11.5px] leading-[1.5] text-[var(--muted)]">
-        A vitrine escreve a mensagem. A cliente só toca em enviar.
+        O catálogo escreve a mensagem. A cliente só toca em enviar.
       </p>
     </Cartela>
   );
@@ -531,10 +533,10 @@ export function MockConfigDaLoja({ className }: { className?: string }) {
   const rotulo = "text-[12.5px] text-[var(--ink-soft)]";
   return (
     <Cartela
-      label={`Tela Vitrine online da Pólia One, onde a dona monta a loja: o logo da ${LOJA}, a cor de destaque escolhida, três banners de cinco, o ícone da aba, o aviso do topo e o endereço da loja.`}
+      label={`Tela do Catálogo online na Pólia One, onde a dona monta a loja: o logo da ${LOJA}, a cor de destaque escolhida, três banners de cinco, o ícone da aba, o aviso do topo e o endereço da loja.`}
       className={className}
     >
-      <Label>Vitrine online · a sua loja</Label>
+      <Label>Catálogo online · a sua loja</Label>
       <div className={linha}>
         <span className={rotulo}>Logo</span>
         <span className="flex items-center gap-2">
@@ -600,7 +602,7 @@ export function MockConfigDaLoja({ className }: { className?: string }) {
 export function MockPedidoEnviado({ className }: { className?: string }) {
   return (
     <Cartela
-      label={`Tela da vitrine depois da confirmação: o aviso de que o pedido já chegou na loja ${LOJA}, o resumo com o total de ${reais(TOTAL)} e o sinal de ${reais(SINAL)}, e os botões de mandar o pedido no WhatsApp e de copiar a mensagem.`}
+      label={`Tela do catálogo depois da confirmação: o aviso de que o pedido já chegou na loja ${LOJA}, o resumo com o total de ${reais(TOTAL)} e o sinal de ${reais(SINAL)}, e os botões de mandar o pedido no WhatsApp e de copiar a mensagem.`}
       className={className}
     >
       <p className="text-[18px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
