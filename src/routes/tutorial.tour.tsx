@@ -15,9 +15,9 @@ import { linkCanonico } from "@/lib/seo";
 
 const TITULO = "Tour completo · A Pólia One por dentro";
 const DESCRICAO =
-  "Um tour narrado de 5 minutos pela Pólia One: da próxima encomenda ao fim do mês, passando por cada ferramenta do menu.";
+  "Um tour narrado de 4 minutos pela Pólia One: da próxima encomenda ao fim do mês, passando por cada ferramenta do menu.";
 
-// O tour de 5 minutos, público (pedido da Sil, 07/10/2026: dá pra mandar o link
+// O tour de 4 minutos, público (pedido da Sil, 07/10/2026: dá pra mandar o link
 // pra quem ainda não tem conta). Até 28/10/2026 morava em /tutorial, que agora
 // lista um tutorial por ferramenta. Quem já está dentro assiste em /como-usar/tour.
 export const Route = createFileRoute("/tutorial/tour")({
@@ -51,7 +51,7 @@ function TourPublicoPage() {
             A Pólia One por dentro
           </h1>
           <p className={`mt-4 ${CORPO}`}>
-            Um tour narrado de 5 minutos por cada ferramenta do menu. Os capítulos embaixo do vídeo
+            Um tour narrado de 4 minutos por cada ferramenta do menu. Os capítulos embaixo do vídeo
             levam direto pra parte que interessa.
           </p>
           <div className="mt-8">

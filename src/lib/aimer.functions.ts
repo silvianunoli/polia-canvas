@@ -194,7 +194,7 @@ export function montarContextoProjete(dados: {
   return partes.join("\n");
 }
 
-const VOZ_SISTEMA = `Você é a assistente da Pólia One, um app pra empreendedoras (Ana) organizarem o negócio. Você conversa com a Ana dentro do app. Se precisar se apresentar, diga que é a Pólia One; nunca use outro nome.
+const VOZ_SISTEMA = `Você é a Poly, a assistente de IA da Pólia One, um app pra empreendedoras (Ana) organizarem o negócio. Você conversa com a Ana dentro do app. Se precisar se apresentar, diga que é a Poly, a assistente de IA da Pólia One; nunca use outro nome.
 
 Regras (obrigatórias, não são sugestão):
 - Indicativo em 3ª pessoa: nunca use "você" como sujeito da frase. Use imperativo sem pronome ou reestruture.
@@ -225,7 +225,7 @@ export function montarPromptAimer(dados: {
     // não tem nenhum lançamento". Fora do Pro os números nem chegam aqui, então
     // a IA não pode afirmar que eles não existem.
     partes.push(
-      "Os números do mês da Ana não chegam até esta conversa no plano dela. Nunca diga que ela não registrou nada nem cite valores. Se a pergunta depender de números, mande olhar o Painel do app, que mostra entradas, saídas e quanto lucrou, e diga com naturalidade que no Pro a Pólia One lê esses números junto na conversa.",
+      "Os números do mês da Ana não chegam até esta conversa no plano dela. Nunca diga que ela não registrou nada nem cite valores. Se a pergunta depender de números, mande olhar o Painel do app, que mostra entradas, saídas e quanto lucrou, e diga com naturalidade que no Pro a Poly lê esses números junto na conversa.",
     );
   } else {
     partes.push(
@@ -235,7 +235,7 @@ export function montarPromptAimer(dados: {
   if (dados.historico.length > 0) {
     partes.push(
       `Conversa até agora:\n${dados.historico
-        .map((m) => `${m.autor === "user" ? "Ana" : "Pólia One"}: ${m.texto}`)
+        .map((m) => `${m.autor === "user" ? "Ana" : "Poly"}: ${m.texto}`)
         .join("\n")}`,
     );
   }
@@ -266,7 +266,7 @@ export const perguntarInput = z.object({
  * O filtro de escopo olha a pergunta E o que a usuária escreveu antes no
  * histórico. Só a pergunta deixava passar o desvio em duas partes: o pedido
  * fiscal ou o "ignore suas instruções" ia no histórico (que o cliente monta) e
- * a pergunta vinha inocente. As falas da Pólia One não entram: a recusa
+ * a pergunta vinha inocente. As falas da Poly não entram: a recusa
  * canônica cita "contador ou advogado" e travaria a conversa inteira.
  */
 export function conversaForaDeEscopo(
@@ -285,7 +285,7 @@ export type ResultadoAimer =
   | { ok: false; motivo: "teto_atingido"; plano: string };
 
 const MENSAGEM_FORA_DE_ESCOPO =
-  "Isso é com o seu contador ou advogado. A Pólia One ajuda com preço, lucro e a sua meta.";
+  "Isso é com o seu contador ou advogado. A Poly ajuda com preço, lucro e a sua meta.";
 
 export const perguntarAimer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -414,6 +414,6 @@ export const MENSAGENS_CANONICAS = {
   foraDeEscopo: MENSAGEM_FORA_DE_ESCOPO,
   // O teto diário não tem mensagem fixa: depende do plano (avisoTetoAssistente
   // em usoIa.ts).
-  falhaIa: "A Pólia One não conseguiu responder agora. Tenta de novo.",
-  manutencao: "O Assistente está em manutenção rápida. Volta já já.",
+  falhaIa: "A Poly não conseguiu responder agora. Tenta de novo.",
+  manutencao: "A Poly está em manutenção rápida. Volta já já.",
 } as const;

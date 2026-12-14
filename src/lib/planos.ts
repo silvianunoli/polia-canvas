@@ -64,8 +64,8 @@ export function temVitrine(plano: string | null | undefined): boolean {
 }
 
 // ── Virada de preços (PAY-43/44/45, decisão da Sil em 30/10/2026) ───────────
-// O Premium vai a R$ 39,90 e ganha Raio-x, Projeção, Calculadora de encomenda e
-// Resumo pro contador; o Pro vai a R$ 79,90. Era pra 01/12 e a Sil antecipou pra
+// O Premium vai a R$ 39,90 e ganha Projeção, Calculadora de encomenda e
+// Resumo pro contador (e o Raio-x, desligado em 12/12/2026); o Pro vai a R$ 79,90. Era pra 01/12 e a Sil antecipou pra
 // 06/11/2026. Quem já assinou segue no Price em que nasceu no Stripe e, se for
 // Premium, ganha os quatro recursos sem pagar mais. Quem recebeu a promessa do
 // preço por e-mail ainda paga o antigo até 30/11 (src/lib/fundadora.ts). Trocar
@@ -78,7 +78,7 @@ export function depoisDaVirada(agora: number = Date.now()): boolean {
 }
 
 /**
- * Raio-x, Projeção, Calculadora de encomenda e Resumo pro contador: Pro (e
+ * Projeção, Calculadora de encomenda e Resumo pro contador: Pro (e
  * beta) antes da virada, Premium também a partir dela.
  */
 export function temNumerosDoMes(
@@ -97,10 +97,10 @@ export function tierDosNumeros(agora: number = Date.now()): TierPago {
 // Rotas que abrem só no Pro. Elas passam pelo guard de tier (são "controle")
 // e são barradas por um portão dentro da própria página. Sem esta lista, a barra
 // lateral não tem como saber que são pagas e mostra três itens SEM cadeado que a
-// usuária do Premium não consegue usar. Raio-x e Projeção descem pro Premium na
+// usuária do Premium não consegue usar. A Projeção desce pro Premium na
 // virada de preços. O Plano de conteúdo saiu da Pólia One em 02/11/2026.
 const ROTAS_PROJETE = ["/agenda-redes"];
-const ROTAS_PROJETE_ATE_A_VIRADA = ["/raiox", "/projecao"];
+const ROTAS_PROJETE_ATE_A_VIRADA = ["/projecao"];
 
 export function ehRotaProjete(pathname: string, agora: number = Date.now()): boolean {
   const rotas = depoisDaVirada(agora)
@@ -130,7 +130,7 @@ export function hrefUpgrade(rota: string): string {
 /**
  * Direito de USO da tela, não só de entrar nela: soma a trava de rota (tier) com
  * o portão Pro de dentro da página. É o que a navegação deve consultar pra
- * decidir se mostra cadeado — `rotaLiberada` sozinha diz que /raiox está livre
+ * decidir se mostra cadeado — `rotaLiberada` sozinha diz que a rota está livre
  * pro Premium, o que é verdade pro roteador e mentira pra usuária.
  */
 export function recursoLiberado(pathname: string, plano: string | null | undefined): boolean {
@@ -168,7 +168,9 @@ const ROTAS_TIER: { prefixo: string; tier: Tier }[] = [
   // Assistente e Metas saíram do plano de entrada com o fim do Grátis (PAY-57).
   { prefixo: "/aimer", tier: "controle" },
   { prefixo: "/metas", tier: "controle" },
-  { prefixo: "/raiox", tier: "controle" },
+  // Raio-x desligado em 12/12/2026 (decisão da Sil): a rota só leva ao Painel, e
+  // abre pra qualquer conta pra link antigo de e-mail não cair no /upgrade.
+  { prefixo: "/raiox", tier: "confere" },
   { prefixo: "/projecao", tier: "controle" },
   { prefixo: "/agenda-redes", tier: "controle" },
   { prefixo: "/clientes", tier: "controle" },
@@ -305,7 +307,7 @@ export const BENEFICIOS_GRATIS: Beneficio[] = [
   { id: "metas", texto: "Até 3 metas ativas por vez" },
   // Planner e Caderno saíram das usuárias em 28/10/2026; Pedidos entrou no lugar.
   { id: "pedidos", texto: "Quadro de Pedidos com até 15 pedidos abertos" },
-  { id: "assistente", texto: "Assistente pra tirar dúvida, com teto diário" },
+  { id: "assistente", texto: "Poly, a assistente de IA, pra tirar dúvida, com teto diário" },
   {
     // /como-usar e /chamados abrem em todo plano (ROTAS_TIER).
     id: "tutorial-suporte",
@@ -452,17 +454,13 @@ const TIERS_PAGOS_ATE_NOV_2026: Record<TierPago, InfoTierPago> = {
     base: "Tudo do Premium, mais:",
     beneficios: [
       {
-        id: "raiox",
-        texto: "Raio-x do mês: a leitura do que aconteceu e o que muda no mês que vem",
-      },
-      {
         id: "projecao",
         texto: "Projeção: quantas vendas faltam pra empatar, pra se pagar e pra bater a meta",
       },
       { id: "encomenda", texto: "Calculadora de encomenda sob medida" },
       // O Plano de conteúdo saiu da Pólia One em 02/11/2026 (decisão da Sil).
       { id: "resumo-contador", texto: "Resumo do mês pro contador, em PDF e CSV" },
-      { id: "assistente", texto: "Assistente que lê os números da conta antes de responder" },
+      { id: "assistente", texto: "A Poly lê os números da conta antes de responder" },
       {
         // ONE-148/ONE-149, 29/10/2026: só no Pro. Desce pro Premium em 22/11/2026
         // (Sil): entra em IDS_QUE_DESCEM e sai da lista do Pro depois da virada.
@@ -494,9 +492,9 @@ const TIERS_PAGOS_ATE_NOV_2026: Record<TierPago, InfoTierPago> = {
   },
 };
 
-// Os quatro recursos que descem do Pro pro Premium na virada, na ordem em que
+// Os três recursos que descem do Pro pro Premium na virada, na ordem em que
 // entram na lista do Premium (logo depois do Financeiro). "Novo" em dezembro.
-const IDS_QUE_DESCEM = ["raiox", "projecao", "resumo-contador", "encomenda"];
+const IDS_QUE_DESCEM = ["projecao", "resumo-contador", "encomenda"];
 // A Vitrine online saiu do Pro em 22/11 e, desde 30/11 (PAY-57), mora no plano
 // Vitrine, que o Premium inclui inteiro ("Tudo do Vitrine").
 const IDS_QUE_SAEM_DO_PRO = [...IDS_QUE_DESCEM, "vitrine"];
@@ -530,7 +528,7 @@ function montarTiersDez2026(): Record<TierPago, InfoTierPago> {
         { id: "calendario", texto: "Calendário com o dia de cada entrega" },
         // Metas e Assistente eram do Grátis; com o fim dele (PAY-57) começam no Premium.
         { id: "metas", texto: "Até 3 metas ativas por vez" },
-        { id: "assistente", texto: "Assistente pra tirar dúvida, com teto diário" },
+        { id: "assistente", texto: "Poly, a assistente de IA, pra tirar dúvida, com teto diário" },
       ],
     },
     projete: {

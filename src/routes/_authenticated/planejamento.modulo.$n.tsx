@@ -793,7 +793,7 @@ function ControlesRascunho({
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
       <p className="flex w-full items-center gap-1.5 text-[13px] text-[var(--ink-soft)]">
         <Sparkles size={13} aria-hidden="true" className="shrink-0 text-[var(--secondary-text)]" />
-        Rascunho da Pólia One. Revise, ajuste o que quiser e confirme.
+        Rascunho da Poly. Revise, ajuste o que quiser e confirme.
       </p>
       {/* Durante a geração os três ficam desabilitados: "Gerar outro"
           clicável gastava a cota de novo, e usar/descartar no meio
@@ -1202,13 +1202,13 @@ function SecaoForm({
       } else {
         setErroGeracao((s) => ({
           ...s,
-          [i]: "A Pólia One não conseguiu gerar o rascunho agora. Tenta de novo.",
+          [i]: "A Poly não conseguiu gerar o rascunho agora. Tenta de novo.",
         }));
       }
     } catch {
       setErroGeracao((s) => ({
         ...s,
-        [i]: "A Pólia One não conseguiu gerar o rascunho agora. Tenta de novo.",
+        [i]: "A Poly não conseguiu gerar o rascunho agora. Tenta de novo.",
       }));
     } finally {
       gerandoRef.current.delete(i);
@@ -1479,7 +1479,7 @@ function SecaoForm({
                   </>
                 ) : contextoInsuf[i] ? (
                   <p className="mt-2 text-[13px] text-[var(--ink-soft)]">
-                    A Pólia One precisa saber o básico do seu negócio antes. Responda o que você
+                    A Poly precisa saber o básico do seu negócio antes. Responda o que você
                     vende (
                     <Link
                       to="/produtos"
@@ -1494,7 +1494,7 @@ function SecaoForm({
                     >
                       Configurações
                     </Link>
-                    ) e a Pólia One rascunha o resto.
+                    ) e a Poly rascunha o resto.
                   </p>
                 ) : erroGeracao[i] ? (
                   <>
@@ -1532,7 +1532,7 @@ function SecaoForm({
                   // o topo da página já diz que os usos acabaram (ONE-102).
                   <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-[var(--muted)]">
                     <Sparkles size={13} aria-hidden="true" />
-                    Escreve um começo, mesmo curto, e a Pólia One ajuda a completar.
+                    Escreve um começo, mesmo curto, e a Poly ajuda a completar.
                   </p>
                 ) : (
                   <>
@@ -1547,8 +1547,8 @@ function SecaoForm({
                     >
                       <Sparkles size={13} aria-hidden="true" />
                       {gerando[i]
-                        ? "A Pólia One está completando o seu texto…"
-                        : "Completar com a Pólia One"}
+                        ? "A Poly está completando o seu texto…"
+                        : "Completar com a Poly"}
                     </button>
                     {i === indiceDicaCompletar && !gerando[i] && (
                       <DicaEscura

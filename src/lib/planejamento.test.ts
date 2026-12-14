@@ -221,7 +221,7 @@ describe("hrefUpgrade", () => {
     expect(hrefUpgrade("/agenda-redes")).toBe("/upgrade?rota=%2Fagenda-redes&tier=projete");
     // A Vitrine online é do plano Vitrine desde 30/11/2026 (PAY-57).
     expect(hrefUpgrade("/catalogo")).toBe("/upgrade?rota=%2Fcatalogo&tier=vitrine");
-    expect(hrefUpgrade("/raiox")).toBe("/upgrade?rota=%2Fraiox&tier=controle");
+    expect(hrefUpgrade("/projecao")).toBe("/upgrade?rota=%2Fprojecao&tier=controle");
     expect(hrefUpgrade("/financeiro")).toBe("/upgrade?rota=%2Ffinanceiro&tier=controle");
   });
 });

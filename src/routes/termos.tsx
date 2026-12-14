@@ -119,7 +119,7 @@ function TermosPage() {
                 prestamos consultoria contábil, jurídica ou financeira.
               </p>
               <p>
-                Alguns recursos, como o Assistente e o Raio-x do mês, usam inteligência artificial
+                Alguns recursos, como a assistente Poly, usam inteligência artificial
                 pra gerar textos e resumos. O texto gerado pode ter erro, então vale conferir antes
                 de usar ou de tomar uma decisão com base nele.
               </p>

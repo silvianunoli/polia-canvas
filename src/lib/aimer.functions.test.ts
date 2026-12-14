@@ -198,8 +198,8 @@ describe("perguntarInput", () => {
 });
 
 describe("MENSAGENS_CANONICAS", () => {
-  it("a recusa fala como a Pólia One, nunca em 1ª pessoa", () => {
-    expect(MENSAGENS_CANONICAS.foraDeEscopo).toContain("A Pólia One");
+  it("a recusa fala como a Poly, nunca em 1ª pessoa", () => {
+    expect(MENSAGENS_CANONICAS.foraDeEscopo).toContain("A Poly");
     expect(MENSAGENS_CANONICAS.foraDeEscopo).not.toMatch(/\b(comigo|eu|me)\b/i);
   });
 });

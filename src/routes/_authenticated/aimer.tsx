@@ -11,10 +11,10 @@ import { BTN_ACAO_CONTORNO } from "@/lib/botoes";
 export const Route = createFileRoute("/_authenticated/aimer")({
   head: () => ({
     meta: [
-      { title: "Assistente · Pólia One" },
+      { title: "Poly · Pólia One" },
       {
         name: "description",
-        content: "Tira dúvida sobre a Pólia One e sobre o seu negócio.",
+        content: "A Poly tira dúvida sobre a Pólia One e sobre o seu negócio.",
       },
     ],
   }),
@@ -26,8 +26,8 @@ function AimerPage() {
   return (
     <PaginaLogada
       largura="larga"
-      eyebrow="Assistente"
-      titulo="Converse com a Pólia One."
+      eyebrow="Assistente de IA"
+      titulo="Converse com a Poly."
       subtitulo="Dúvida de como usar a Pólia One, ou do negócio. Ela não inventa número."
       acao={
         mensagens.length > 0 ? (

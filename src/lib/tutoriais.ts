@@ -193,10 +193,10 @@ const LISTA = [
         ],
       },
       {
-        titulo: "Pedir ajuda à Pólia One",
+        titulo: "Pedir ajuda à Poly",
         itens: [
           "Escreva um começo, mesmo curto. O botão só aparece com o campo preenchido.",
-          'Clique em "Completar com a Pólia One".',
+          'Clique em "Completar com a Poly".',
           'O rascunho aparece no próprio campo e já fica salvo. Escolha "Usar este rascunho", "Descartar" ou "Gerar outro".',
         ],
       },
@@ -230,12 +230,12 @@ const LISTA = [
   },
   {
     slug: "assistente",
-    nome: "Assistente",
+    nome: "Poly, a assistente",
     grupo: "Primeiros passos",
     rota: "/aimer",
-    abrir: "Abrir o Assistente",
+    abrir: "Falar com a Poly",
     resumo:
-      "O balão no canto da tela: responde dúvidas sobre como usar a Pólia One e sobre o negócio.",
+      "A Poly é a assistente de IA, no balão do canto da tela: responde dúvidas sobre como usar a Pólia One e sobre o negócio.",
     trecho: "assistente",
     passos: [
       {
@@ -249,15 +249,15 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "O Assistente é do Premium e do Pro. Perguntas por dia: 30 no Premium e 100 no Pro.",
-      "No Pro, o Assistente lê os números do mês antes de responder. Nos outros planos, ele responde sem olhar a conta.",
+      "A Poly é do Premium e do Pro. Perguntas por dia: 30 no Premium e 100 no Pro.",
+      "No Pro, a Poly lê os números do mês antes de responder. Nos outros planos, ela responde sem olhar a conta.",
       "A conversa acompanha a troca de tela, mas não fica guardada. Recarregou a página, ela recomeça.",
       "Dúvida de imposto ou de contrato é com o contador ou o advogado.",
       "As respostas são escritas por IA e podem errar. Vale conferir antes de decidir.",
     ],
     duvidas: [
       {
-        pergunta: "O Assistente sabe os meus números",
+        pergunta: "A Poly sabe os meus números",
         resposta: "Só no Pro.",
       },
       {
@@ -316,8 +316,8 @@ const LISTA = [
     ],
     bomSaber: [
       `Vitrine, ${reaisDoPlano(PRECOS.vitrine.precoMensal)} por mês: Painel, Vitrine online, Produtos e Pedidos sem limite e a Calculadora de preço. O resto do sistema aparece com cadeado no menu.`,
-      `Premium, ${reaisDoPlano(PRECOS.controle.precoMensal)} por mês: tudo do Vitrine, mais Vendas, Estoque, Financeiro, Clientes, Calendário, Metas, Assistente, Projeção, Raio-x, Encomenda, Equipamentos e Resumo pro contador.`,
-      `Pro, ${reaisDoPlano(PRECOS.projete.precoMensal)} por mês: tudo do Premium, mais a conexão com o Mercado Livre e o Assistente que lê os números do mês antes de responder.`,
+      `Premium, ${reaisDoPlano(PRECOS.controle.precoMensal)} por mês: tudo do Vitrine, mais Vendas, Estoque, Financeiro, Clientes, Calendário, Metas, a assistente Poly, Projeção, Encomenda, Equipamentos e Resumo pro contador.`,
+      `Pro, ${reaisDoPlano(PRECOS.projete.precoMensal)} por mês: tudo do Premium, mais a conexão com o Mercado Livre e a Poly lendo os números do mês antes de responder.`,
       `No anual, o ano custa 10 mensalidades: Vitrine ${reaisDoPlano(PRECOS.vitrine.precoAnual)}, Premium ${reaisDoPlano(PRECOS.controle.precoAnual)} e Pro ${reaisDoPlano(PRECOS.projete.precoAnual)}.`,
       "Todo plano tem 7 dias de garantia, contados da assinatura: cancelou nesse prazo, a Pólia devolve o valor inteiro. A renovação e a troca de plano não abrem um prazo novo.",
       "A Pólia One não tem plano gratuito nem teste do Pro pra conta nova. A conta nasce no plano escolhido, já pago.",
@@ -356,7 +356,7 @@ const LISTA = [
           'Pra fazer a conta antes, clique em "Calcular o preço", na seção "Preço". A Calculadora abre ali mesmo e segue o "Tipo" escolhido: pede só os custos da peça e "Quanto quer lucrar (%)". Os custos fixos, o salário, as peças vendidas por mês, o imposto e a taxa de recebimento vêm de Financeiro, na aba "Custos da marca", e aparecem num resumo com "Mudar no Financeiro".',
           'Clique em "Usar esse preço" e o preço de venda e o custo são preenchidos no cadastro, que continuam dando pra mudar à mão. A conta fica guardada no produto quando você clica em "Salvar produto".',
           'Com o acréscimo de cada marketplace cadastrado em Marketplaces, a Calculadora e o "Resumo do preço" mostram o "Preço por canal": o da Loja da marca e da venda direta, sem acréscimo, e o de cada marketplace, pra pôr no anúncio.',
-          'Pra fazer uma promoção, preencha o "Preço promocional (R$)", entre o preço de venda e o custo, com um valor menor que o preço de venda. Ele vira o preço que vale em todo o sistema: a Vitrine online e a Loja da marca cobram ele, o Novo pedido e a Nova venda já vêm com ele, e o lucro da lista, a Projeção e o Raio-x do mês contam com ele. Vazio, vale o preço de venda.',
+          'Pra fazer uma promoção, preencha o "Preço promocional (R$)", entre o preço de venda e o custo, com um valor menor que o preço de venda. Ele vira o preço que vale em todo o sistema: a Vitrine online e a Loja da marca cobram ele, o Novo pedido e a Nova venda já vêm com ele, e o lucro da lista e a Projeção contam com ele. Vazio, vale o preço de venda.',
           'Em "Fotos", clique em "Enviar foto" pra subir até 4 fotos do aparelho (JPG, PNG ou WEBP, até 3 MB). A primeira é a da vitrine; o "X" tira uma foto. Sem foto enviada, dá pra colar o link de uma imagem.',
           'Escreva também uma "Descrição curta" e uma "Observação interna", que só aparece pra você.',
           'No Premium e no Pro, marque "Mostrar na Vitrine online" pra o produto aparecer na loja da marca. Na lista, a chave "Vitrine" faz o mesmo sem abrir o cadastro.',
@@ -786,7 +786,7 @@ const LISTA = [
     bomSaber: [
       "Metas é do Premium e do Pro.",
       "São até 3 metas ativas por vez. A Meta do mês não entra nessa conta.",
-      "A Meta do mês não muda de nome: Painel, Financeiro, Calculadora, Projeção e Raio-x encontram ela por esse nome.",
+      "A Meta do mês não muda de nome: Painel, Financeiro, Calculadora e Projeção encontram ela por esse nome.",
     ],
     duvidas: [
       {
@@ -857,54 +857,6 @@ const LISTA = [
         pergunta: "Um produto ficou fora da média",
         resposta:
           'Ele está muito acima ou muito abaixo dos outros e puxaria a média. "Usar todos na média" põe ele de volta.',
-      },
-    ],
-  },
-  {
-    slug: "raiox",
-    nome: "Raio-x do mês",
-    grupo: "Dinheiro e números",
-    rota: "/raiox",
-    abrir: "Abrir o Raio-x",
-    resumo:
-      "Com o mês fechado, a Pólia One lê entradas, saídas, meta e produtos e mostra o que puxou o resultado.",
-    // Sem `trecho` desde 24/11/2026 (ONE-243): o clipe mostra a tela antiga,
-    // estreita e com o aviso de IA no topo. Volta quando a cena for regravada.
-    passos: [
-      {
-        titulo: "Gerar o raio-x",
-        itens: [
-          'Escolha o mês em "Mês do raio-x". A tela já abre no mês passado, que está fechado.',
-          'Clique em "Gerar raio-x" e espere a leitura.',
-          'A leitura vem em três partes: "O que aconteceu", "O que puxou o resultado" e "O que fazer". Cada sugestão pode levar direto pra tela certa, como "Ver Produtos" ou "Ver Financeiro".',
-          'Pra uma leitura nova do mesmo mês, clique em "Gerar de novo". Cada leitura usa uma geração.',
-          'Quando o mês tem mais de uma leitura, todas ficam em "Gerações deste mês".',
-        ],
-      },
-      {
-        titulo: "Ler o mês que ainda está correndo",
-        itens: [
-          "Escolha o mês atual. A tela avisa que o mês ainda está correndo.",
-          'Clique em "Ler o que tem até aqui".',
-        ],
-      },
-    ],
-    bomSaber: [
-      "O Raio-x é do Premium e do Pro.",
-      "São 3 gerações por mês, somando todos os meses lidos. A conta zera no dia 1º.",
-      "Mês sem nenhum lançamento no Financeiro não tem leitura. Com 2 lançamentos ou menos, a leitura sai limitada.",
-      "A leitura é escrita por IA e pode errar. Vale conferir antes de decidir.",
-    ],
-    duvidas: [
-      {
-        pergunta: "Gerei 3 vezes em setembro. Ainda dá pra ler outubro",
-        resposta:
-          "Não neste mês. As 3 gerações valem pra todos os meses e voltam no dia 1º. As leituras já feitas continuam abertas pra reler.",
-      },
-      {
-        pergunta: 'Por que aparece "pouco registrado"',
-        resposta:
-          "O mês tem poucas entradas e saídas no Financeiro. Lance o que falta e gere de novo.",
       },
     ],
   },
@@ -1542,7 +1494,6 @@ const DURACAO_TRECHO: Record<string, number> = {
   primeiros: 12,
   "pedido-entrega": 47,
   painel: 19,
-  plano: 32,
   produtos: 17,
   vendas: 19,
   catalogo: 12,
@@ -1550,10 +1501,9 @@ const DURACAO_TRECHO: Record<string, number> = {
   financeiro: 19,
   metas: 11,
   projecao: 13,
-  raiox: 14,
   clientes: 15,
   calendario: 14,
-  assistente: 16,
+  assistente: 18,
 };
 
 export const TRECHOS_USADOS = Object.keys(DURACAO_TRECHO);

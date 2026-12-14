@@ -236,7 +236,7 @@ const perguntas = [
   {
     pergunta: "A IA inventa o meu preço?",
     resposta:
-      "Não. O preço vem de conta: custo, taxas e o lucro que a marca precisa. A IA responde dúvidas do dia a dia no Assistente.",
+      "Não. O preço vem de conta: custo, taxas e o lucro que a marca precisa. A Poly, a assistente de IA, responde dúvidas do dia a dia.",
   },
   {
     // Garantia de 7 dias (PAY-57, 30/11/2026): conta a partir da assinatura; o

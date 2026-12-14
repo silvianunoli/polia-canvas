@@ -20,7 +20,6 @@ import {
   CalendarDays,
   Lock,
   TrendingUp,
-  Stethoscope,
   Calculator,
   ShoppingBag,
   Store,
@@ -81,7 +80,6 @@ const NAV: NavItem[] = [
   { to: "/vendas", label: "Vendas", icon: ShoppingBag },
   { to: "/projecao", label: "Projeção e cenários", icon: TrendingUp },
   { to: "/financeiro", label: "Financeiro", icon: Wallet },
-  { to: "/raiox", label: "Raio-x do mês", icon: Stethoscope },
   { to: "/clientes", label: "Clientes", icon: Users },
   { to: "/metas", label: "Metas", icon: Target },
   { to: "/caderno", label: "Caderno", icon: Notebook },
@@ -221,8 +219,7 @@ function Body({
             const active =
               isActive(item.to, pathname) && !subniveis.some((s) => isActive(s.to, pathname));
             const Icon = item.icon;
-            // `recursoLiberado`, não `rotaLiberada`: Raio-x, Projeção e Plano
-            // de conteúdo passam pelo guard de tier (são "controle") e só são
+            // `recursoLiberado`, não `rotaLiberada`: algumas rotas passam pelo guard de tier (são "controle") e só são
             // barradas por um portão dentro da página. Com a checagem antiga a
             // usuária do Premium via esses três itens SEM cadeado e só
             // descobria que eram pagos depois de clicar.

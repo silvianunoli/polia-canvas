@@ -3,7 +3,7 @@ project_id = "egzwkyqpkexgrhbxwcvb"
 # verify_jwt = false em TODAS as funções deste repo, igual ao que está no ar.
 # Nenhuma fica aberta: cada uma valida quem chama dentro do código.
 #   segredo compartilhado em header: alertas-criticos (ALERTAS_SECRET),
-#     raiox-mensal-cron (RAIOX_CRON_SECRET), social-publisher /
+#     raiox-mensal-cron (desligada em 12/12/2026, só responde 410), social-publisher /
 #     social-metricas / social-token-renovar (SOCIAL_CRON_SECRET),
 #     founder-monitor (FOUNDER_MONITOR_SECRET ou JWT de admin conferido no código),
 #     reenviar-emails (segredo só no Vault, conferido por RPC; PAY-27),

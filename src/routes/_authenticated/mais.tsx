@@ -14,7 +14,6 @@ import {
   Settings,
   ShoppingBag,
   Store,
-  Stethoscope,
   Target,
   TrendingUp,
   Users,
@@ -69,7 +68,6 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
       { to: "/planejamento", label: "Planejamento", icon: Map, interna: "planejamento" },
       { to: "/metas", label: "Metas", icon: Target },
       { to: "/projecao", label: "Projeção e cenários", icon: TrendingUp },
-      { to: "/raiox", label: "Raio-x do mês", icon: Stethoscope },
       { to: "/calendario", label: "Calendário", icon: CalendarDays },
       { to: "/planner", label: "Planner", icon: LayoutList, interna: "planner" },
       { to: "/caderno", label: "Caderno", icon: Notebook, interna: "caderno" },
@@ -78,7 +76,7 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
   {
     titulo: "Conta",
     itens: [
-      { to: "/aimer", label: "Assistente", icon: MessageCircle, livre: true },
+      { to: "/aimer", label: "Poly", icon: MessageCircle, livre: true },
       { to: "/como-usar", label: "Como usar", icon: PlayCircle, livre: true },
       { to: "/configuracoes", label: "Configurações", icon: Settings, livre: true },
       { to: "/ajuda", label: "Ajuda", icon: BookOpen, livre: true },

@@ -4,7 +4,7 @@
 // muito").
 
 // O ganho concreto da área de onde ela veio. Sem rota conhecida, cai no fallback.
-// "{plano}" vira o nome do plano que a tela pede: Resumo, Encomenda, Raio-x e
+// "{plano}" vira o nome do plano que a tela pede: Resumo, Encomenda e
 // Projeção são do Pro até 30/11/2026 e do Premium depois (virada de preços).
 export const GANHO_POR_ROTA: Record<string, string> = {
   "/financeiro":
@@ -20,7 +20,6 @@ export const GANHO_POR_ROTA: Record<string, string> = {
     "O {plano} abre a Vitrine online: a cliente escolhe a peça e o pedido entra no quadro.",
   // Nome do plano pelo {plano}, nunca fixo: fixar o Premium aqui já vendeu por
   // R$ 29,90 uma tela que só abria no Pro e contradizia o selo logo acima.
-  "/raiox": "O {plano} lê o seu mês e devolve onde o dinheiro está vazando.",
   "/projecao": "O {plano} mostra quantas vendas fecham o mês e quantas pagam o seu salário.",
   // Rotas pagas que caíam no fallback genérico (08/10/2026).
   "/marca": "O Premium escreve o documento da sua Marca a partir do que o Planejamento já sabe.",
@@ -34,7 +33,7 @@ export const GANHO_POR_ROTA: Record<string, string> = {
   // Planner e Caderno: só a conta interna desde 28/10/2026 (ficam pra ela).
   "/caderno": "O Premium tira o limite do Caderno: notas sem teto.",
   "/planner": "O Premium tira o limite do Planner: quadros sem teto.",
-  "/aimer": "O Premium abre o Assistente pra tirar dúvida, com teto diário.",
+  "/aimer": "O Premium abre a Poly, a assistente de IA, pra tirar dúvida, com teto diário.",
 };
 
 // Telas que abrem no Grátis com limite. Sem frase própria, o fallback não

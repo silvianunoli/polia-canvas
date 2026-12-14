@@ -9,7 +9,6 @@ export type ChaveDicaTela =
   | "calculadora"
   | "projecao"
   | "financeiro"
-  | "raiox"
   | "clientes"
   | "metas"
   | "caderno"
@@ -80,7 +79,7 @@ export const TEXTO_DICA_PLANEJAMENTO = {
   completar:
     "Travou depois das primeiras palavras? Esse botão completa a partir do que já está no campo.",
   salvou: "Salvou sozinho. Fechou a aba, a resposta fica.",
-  assistente: "Travou na pergunta? O Assistente, aqui no canto, ajuda a pensar a resposta.",
+  assistente: "Travou na pergunta? A Poly, aqui no canto, ajuda a pensar a resposta.",
 } as const;
 
 // Cada texto foi conferido contra o que a tela faz de verdade (05/10/2026).
@@ -94,8 +93,6 @@ export const TEXTO_DICA: Record<ChaveDicaTela, string> = {
     "Desconta o que já entrou no mês e mostra quantas vendas ainda faltam pra empatar, se pagar e bater a meta. Os cenários de preço e custo mostram o antes e o depois.",
   financeiro:
     "Entrou, saiu, anota aqui. Com isso o mês mostra quanto lucrou e quanto falta pra meta.",
-  raiox:
-    "Mês fechado, o Raio-x lê entradas, saídas, meta e produtos e mostra o que puxou o resultado.",
   clientes: "Cada cliente com contato, pedido e status da entrega, tudo num lugar só.",
   metas: "Uma meta com número e, se quiser, prazo. O progresso de cada uma fica à vista aqui.",
   caderno:

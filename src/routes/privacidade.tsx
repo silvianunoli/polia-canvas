@@ -237,7 +237,7 @@ function PrivacidadePage() {
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">Gerar texto com a IA da Pólia One</strong>{" "}
-                  (Assistente, ajuda pra completar o Planejamento e Raio-x do mês) · base: execução
+                  (a assistente Poly e a ajuda pra completar o Planejamento) · base: execução
                   de contrato. Vai para a IA só o pedido da titular e os dados do negócio que aquela
                   resposta usa.
                 </li>
@@ -371,8 +371,8 @@ function PrivacidadePage() {
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">Google Gemini</strong>: a IA da Pólia One.
-                  Quando a titular usa o Assistente, pede ajuda pra completar um texto do
-                  Planejamento ou recebe o Raio-x do mês, o pedido e os dados do negócio que a
+                  Quando a titular usa a Poly ou pede ajuda pra completar um texto do
+                  Planejamento, o pedido e os dados do negócio que a
                   resposta usa são enviados ao Google pra gerar o texto. A Pólia usa a versão paga
                   da API, em que o Google não usa esse conteúdo pra treinar os modelos dele
                 </li>

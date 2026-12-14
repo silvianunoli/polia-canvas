@@ -95,7 +95,6 @@ describe("rotaLiberada", () => {
       "/financeiro",
       "/clientes",
       "/calendario",
-      "/raiox",
     ]) {
       expect(recursoLiberado(rota, "vitrine")).toBe(false);
     }
@@ -147,11 +146,10 @@ describe("temProjete", () => {
 
 describe("ehRotaProjete", () => {
   it("reconhece as rotas exclusivas, inclusive subrota", () => {
-    expect(ehRotaProjete("/raiox", NOV)).toBe(true);
     expect(ehRotaProjete("/projecao", NOV)).toBe(true);
     expect(ehRotaProjete("/catalogo")).toBe(false);
     expect(ehRotaProjete("/plano-conteudo")).toBe(false);
-    expect(ehRotaProjete("/raiox/2026-07", NOV)).toBe(true);
+    expect(ehRotaProjete("/projecao/2026-07", NOV)).toBe(true);
   });
 
   it("não pega rota de Controle", () => {
@@ -162,7 +160,7 @@ describe("ehRotaProjete", () => {
 
 describe("recursoLiberado", () => {
   // Este bloco existe por causa de um bug real: a barra lateral usava só a
-  // trava de rota, e como Raio-x/Projeção/Catálogo são tier "controle",
+  // trava de rota, e como Projeção/Catálogo são tier "controle",
   // a usuária do Controle via os três SEM cadeado e só descobria que eram pagos
   // depois de clicar e bater no portão de dentro da página. Depois da virada, só
   // a Agenda das redes segue no Pro (a Vitrine desceu pro Premium em 22/11/2026).
@@ -170,13 +168,12 @@ describe("recursoLiberado", () => {
     expect(rotaLiberada("/agenda-redes", "controle")).toBe(true);
     expect(recursoLiberado("/agenda-redes", "controle")).toBe(false);
     expect(recursoLiberado("/catalogo", "controle")).toBe(true);
-    expect(recursoLiberado("/raiox", "controle")).toBe(true);
     expect(recursoLiberado("/projecao", "controle")).toBe(true);
   });
 
   it("libera rota Projete pro projete e pro beta", () => {
-    expect(recursoLiberado("/raiox", "projete")).toBe(true);
-    expect(recursoLiberado("/raiox", "beta")).toBe(true);
+    expect(recursoLiberado("/projecao", "projete")).toBe(true);
+    expect(recursoLiberado("/projecao", "beta")).toBe(true);
   });
 
   it("mantém o comportamento das demais rotas", () => {
@@ -186,7 +183,7 @@ describe("recursoLiberado", () => {
   });
 
   it("no confere a rota Projete é barrada já pelo tier", () => {
-    expect(recursoLiberado("/raiox", "confere")).toBe(false);
+    expect(recursoLiberado("/projecao", "confere")).toBe(false);
   });
 });
 
@@ -195,7 +192,7 @@ describe("tierPagoDaRota", () => {
     expect(tierPagoDaRota("/catalogo")).toBe("vitrine");
     expect(tierPagoDaRota("/pedidos")).toBe("vitrine");
     expect(tierPagoDaRota("/agenda-redes")).toBe("projete");
-    expect(tierPagoDaRota("/raiox")).toBe("controle");
+    expect(tierPagoDaRota("/projecao")).toBe("controle");
     expect(tierPagoDaRota("/financeiro")).toBe("controle");
   });
 });
@@ -344,10 +341,10 @@ describe("virada de preços, antecipada pra 06/11/2026 (PAY-43/44/45)", () => {
     expect(tiersPagosDeFundadora().projete.precoMensal).toBe(47.9);
   });
 
-  it("Raio-x, Projeção, Resumo e Encomenda saem do Pro e entram no Premium", () => {
-    const quatro = ["raiox", "projecao", "resumo-contador", "encomenda"];
+  it("Projeção, Resumo e Encomenda saem do Pro e entram no Premium", () => {
+    const tres = ["projecao", "resumo-contador", "encomenda"];
     const ids = (l: Beneficio[]) => l.map((b) => b.id);
-    for (const id of quatro) {
+    for (const id of tres) {
       expect(ids(tiersPagos(NOV).projete.beneficios)).toContain(id);
       expect(ids(tiersPagos(NOV).controle.beneficios)).not.toContain(id);
       expect(ids(tiersPagos(DEZ).controle.beneficios)).toContain(id);
@@ -372,18 +369,16 @@ describe("virada de preços, antecipada pra 06/11/2026 (PAY-43/44/45)", () => {
     expect(tierDosNumeros(DEZ)).toBe("controle");
   });
 
-  it("Raio-x e Projeção deixam de ser rota do Pro; a Vitrine também (22/11/2026)", () => {
-    expect(ehRotaProjete("/raiox", NOV)).toBe(true);
+  it("Projeção deixa de ser rota do Pro; a Vitrine também (22/11/2026)", () => {
     expect(ehRotaProjete("/projecao", NOV)).toBe(true);
-    expect(ehRotaProjete("/raiox", DEZ)).toBe(false);
     expect(ehRotaProjete("/projecao", DEZ)).toBe(false);
-    expect(tierPagoDaRota("/raiox", DEZ)).toBe("controle");
+    expect(tierPagoDaRota("/projecao", DEZ)).toBe("controle");
     expect(ehRotaProjete("/catalogo", DEZ)).toBe(false);
   });
 
-  it("recursoLiberado segue a data de hoje (sem cadeado do Raio-x pro Premium depois da virada)", () => {
+  it("recursoLiberado segue a data de hoje (sem cadeado da Projeção pro Premium depois da virada)", () => {
     const esperado = depoisDaVirada();
-    expect(recursoLiberado("/raiox", "controle")).toBe(esperado);
+    expect(recursoLiberado("/projecao", "controle")).toBe(esperado);
     expect(recursoLiberado("/catalogo", "controle")).toBe(true);
     expect(recursoLiberado("/catalogo", "confere")).toBe(false);
   });

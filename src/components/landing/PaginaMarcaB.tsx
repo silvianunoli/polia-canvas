@@ -415,7 +415,7 @@ export const PERGUNTAS_MARCA_B = [
   {
     pergunta: "A IA inventa o meu preço?",
     resposta:
-      "Não. O preço vem de conta: custo, taxas e meta. A IA responde dúvidas do dia a dia no Assistente. Imposto, contrato e investimento ficam fora.",
+      "Não. O preço vem de conta: custo, taxas e meta. A Poly, a assistente de IA, responde dúvidas do dia a dia. Imposto, contrato e investimento ficam fora.",
   },
   {
     pergunta: "Ainda não vendo. Serve pra mim?",

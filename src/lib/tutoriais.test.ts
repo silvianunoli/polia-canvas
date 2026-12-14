@@ -28,6 +28,7 @@ const textos = (t: (typeof TUTORIAIS)[number]) => [
 // (regra de 28/10/2026 no CLAUDE.md: tutorial acompanha a feature).
 const SEM_TUTORIAL: Record<string, string> = {
   "/onboarding": "só redireciona pro Painel desde 14/10/2026",
+  "/raiox": "desligado em 12/12/2026, só redireciona pro Painel",
   "/upgrade": "só decide pra onde mandar (assinar ou de volta)",
   "/chamados": "suporte, não é ferramenta",
   "/chamados/$id": "suporte, não é ferramenta",
@@ -82,7 +83,6 @@ describe("tutoriais por ferramenta", () => {
       "/calculadora",
       "/projecao",
       "/financeiro",
-      "/raiox",
       "/clientes",
       "/metas",
       "/caderno",
@@ -136,7 +136,6 @@ describe("tutoriais por ferramenta", () => {
       expect(planos).toContain("R$ 39,90");
       expect(planos).toContain("R$ 69,90");
       expect(planos).not.toMatch(/29,90|47,90|79,90/);
-      expect(mod.tutorialPorSlug("raiox")!.bomSaber[0]).toBe("O Raio-x é do Premium e do Pro.");
     } finally {
       vi.useRealTimers();
     }
@@ -148,7 +147,6 @@ describe("tutoriais por ferramenta", () => {
     expect(planoDoTutorial(tutorialPorSlug("pedidos")!)).toBe("Vitrine");
     expect(planoDoTutorial(tutorialPorSlug("planos")!)).toBe("Todos");
     expect(planoDoTutorial(tutorialPorSlug("financeiro")!)).toBe("Premium");
-    expect(planoDoTutorial(tutorialPorSlug("raiox")!)).toBe("Premium");
     // A tela abre em todo plano, mas conectar o canal é do Pro.
     expect(planoDoTutorial(tutorialPorSlug("anuncios")!)).toBe("Pro");
   });

@@ -153,7 +153,7 @@ export function montarEmailRegua(
         preheader: `Até ${dataCurta(d.testeFim)}, sem cartão e sem cobrança.`,
         paragrafos: [
           `A Pólia One abriu o plano Pro na sua conta até ${dataCurta(d.testeFim)}. Não precisa de cartão, e no fim não vira cobrança sozinho.`,
-          "No Pro entram a Encomenda na Calculadora, a Projeção, que mostra quantas vendas faltam pra meta do mês, o Raio-x do mês e o catálogo online ligado aos Pedidos.",
+          "No Pro entram a Encomenda na Calculadora, a Projeção, que mostra quantas vendas faltam pra meta do mês, e o catálogo online ligado aos Pedidos.",
           "Um bom começo: calcular o preço de um produto e guardar. Com ele guardado, a Projeção já mostra quantas vendas o mês pede.",
           "No fim do prazo, a conta fica parada até uma assinatura, e o que a marca guardou continua guardado.",
         ],

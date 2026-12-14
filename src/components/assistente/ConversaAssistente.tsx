@@ -105,7 +105,7 @@ export function ConversaAssistente({
             className={`space-y-3 ${painel ? "mt-3" : "mt-5 flex-1 space-y-4"}`}
             role="log"
             aria-live="polite"
-            aria-label="Conversa com a Pólia One"
+            aria-label="Conversa com a Poly"
           >
             {mensagens.map((msg) => (
               <div
@@ -130,7 +130,7 @@ export function ConversaAssistente({
                         msg.autor === "user" ? "text-white/70" : "text-[var(--muted)]"
                       }`}
                     >
-                      {msg.autor === "user" ? "Você" : "Pólia One"} ·{" "}
+                      {msg.autor === "user" ? "Você" : "Poly"} ·{" "}
                       {msg.hora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                     </p>
                     {msg.autor === "aimer" && !msg.erro && (
@@ -174,7 +174,7 @@ export function ConversaAssistente({
                   className={`${bolhaMax} ${bolhaPad} rounded-2xl border border-[var(--line)] bg-white`}
                 >
                   <p className="font-sans text-[14px] text-[var(--muted)]">
-                    A Pólia One está pensando…
+                    A Poly está pensando…
                   </p>
                 </div>
               </div>
@@ -201,8 +201,8 @@ export function ConversaAssistente({
               void enviar();
             }
           }}
-          placeholder="Pergunte pra Pólia One…"
-          aria-label="Escreva sua pergunta pra Pólia One"
+          placeholder="Pergunte pra Poly…"
+          aria-label="Escreva sua pergunta pra Poly"
           rows={2}
           disabled={enviando || tetoAtingido}
           className="mb-2 w-full resize-none font-sans text-[14px] text-[var(--ink)] outline-none placeholder:text-[var(--muted)] disabled:opacity-60"

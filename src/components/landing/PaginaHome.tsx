@@ -114,7 +114,7 @@ const recursos: Recurso[] = [
     mock: <MockCalculadoraHero />,
   },
   {
-    titulo: "Metas, Raio-x e Projeção",
+    titulo: "Metas e Projeção",
     texto:
       "Você diz quanto quer ganhar no mês, e a Pólia One mostra quanto falta a cada venda. Antes de uma decisão grande, dá pra testar o cenário.",
     mock: <MockVendasMeta />,

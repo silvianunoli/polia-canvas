@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { PlayerTutorial } from "@/components/tutorial/PlayerTutorial";
 
-// O tour narrado de 5 minutos, inteiro. Até 28/10/2026 era o próprio
+// O tour narrado de 4 minutos, inteiro. Até 28/10/2026 era o próprio
 // /como-usar; agora /como-usar lista um tutorial por ferramenta e o tour fica
 // aqui pra quem prefere ver tudo de uma vez. A versão pública é /tutorial/tour.
 export const Route = createFileRoute("/_authenticated/como-usar/tour")({
@@ -17,7 +17,7 @@ function TourCompletoPage() {
     <PaginaLogada
       eyebrow="Tutorial"
       titulo="A Pólia One por dentro"
-      subtitulo="O tour narrado de 5 minutos por todas as telas. Os capítulos embaixo do vídeo levam direto pra parte que interessa."
+      subtitulo="O tour narrado de 4 minutos por todas as telas. Os capítulos embaixo do vídeo levam direto pra parte que interessa."
       largura="larga"
     >
       <Link

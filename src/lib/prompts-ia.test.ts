@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { montarPromptAimer } from "./aimer.functions";
-import { montarPromptRaioX } from "./raiox.functions";
 import { montarPrompt as montarPromptPlanejamento } from "./planejamentoIa.functions";
 
 // Higiene dos prompts de IA: nenhum prompt ensina o modelo a usar travessão
@@ -17,26 +16,11 @@ function semTravessaoForaDaRegra(texto: string) {
 }
 
 describe("prompts de IA sem travessão e com a regra de saída", () => {
-  it("Aimer", () => {
+  it("Poly", () => {
     const { systemInstruction, prompt } = montarPromptAimer({
       pergunta: "Qual produto sobra mais?",
       historico: [{ autor: "user", texto: "oi" }],
       contextoProjete: "Entradas do mês: R$ 1.000,00",
-    });
-    expect(systemInstruction).toContain(REGRA_SAIDA);
-    expect(semTravessaoForaDaRegra(systemInstruction + prompt)).toBe(true);
-  });
-
-  it("Raio-x do mês", () => {
-    const { systemInstruction, prompt } = montarPromptRaioX({
-      mes: "2026-08",
-      entradas: 1000,
-      saidas: 400,
-      resultado: 600,
-      metaAlvo: 2000,
-      metaAtual: 600,
-      produtos: [{ nome: "Bolo", sobraPct: 40 }],
-      dadoRalo: true,
     });
     expect(systemInstruction).toContain(REGRA_SAIDA);
     expect(semTravessaoForaDaRegra(systemInstruction + prompt)).toBe(true);
