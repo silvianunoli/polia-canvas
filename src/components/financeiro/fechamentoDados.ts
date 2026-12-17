@@ -12,6 +12,7 @@ import {
   type ExtrasDoFechamento,
   type VendaRecebidaDoMes,
 } from "@/lib/fechamentoDoMes";
+import { lerTodasAsPaginas } from "@/lib/leituraPaginada";
 
 // custo_envio ainda não está nos tipos gerados (mesmo jeito de pedidos/dados.ts).
 const COLUNAS_VENDA: string = "lancamento_id, cliente_nome, total, taxa_canal, custo_envio";
@@ -20,45 +21,50 @@ const LOTE = 200;
 const n = (v: unknown) => (v == null ? 0 : Number(v));
 
 /**
- * `idsLancamentosDeVenda`: lançamentos do mês que vieram de venda
+ * `idsLancamentosDeVenda`: lançamentos do período que vieram de venda
  * ("venda:<id>"). A venda é achada pelo lancamento_id, que é o que garante
- * que a entrada dela caiu neste mês (a venda pode ser de outro mês).
+ * que a entrada dela caiu no período (a venda pode ser de outra data).
  */
-export function useExtrasDoFechamento(
+export function useExtrasDoPeriodo(
   userId: string | undefined,
-  anoMes: string,
+  de: string,
+  ate: string,
   idsLancamentosDeVenda: readonly string[],
   /**
-   * Muda quando os lançamentos do mês mudam (ids juntos). Pagar, receber ou
-   * desfazer cria ou apaga lançamento, e isso faz o fechamento ler de novo.
+   * Muda quando os lançamentos do período mudam (ids juntos). Pagar, receber ou
+   * desfazer cria ou apaga lançamento, e isso faz a leitura acontecer de novo.
    */
   assinatura: string,
 ) {
   return useQuery({
-    queryKey: ["fechamento-mes", userId, anoMes, assinatura],
-    enabled: !!userId && /^\d{4}-\d{2}$/.test(anoMes),
+    queryKey: ["fechamento-mes", userId, de, ate, assinatura],
+    enabled: !!userId && !!de && !!ate && de <= ate,
     queryFn: async (): Promise<ExtrasDoFechamento> => {
-      const { de, ate } = limitesDoMesISO(anoMes);
-      const [pagasRes, recebidasRes] = await Promise.all([
-        supabase
-          .from("contas_pagar")
-          .select("lancamento_id, fornecedor, documento, parcela, parcelas, valor, valor_pago")
-          .eq("user_id", userId!)
-          .eq("status", "paga")
-          .gte("pago_em", de)
-          .lte("pago_em", ate)
-          .limit(1000),
-        supabase
-          .from("contas_receber")
-          .select("lancamento_id, cliente, documento, parcela, parcelas, valor, valor_recebido")
-          .eq("user_id", userId!)
-          .eq("status", "recebida")
-          .gte("recebido_em", de)
-          .lte("recebido_em", ate)
-          .limit(1000),
+      // Página por página: em 12 meses as contas passam fácil de 1.000 linhas.
+      const [pagas, recebidas] = await Promise.all([
+        lerTodasAsPaginas((inicio, fim) =>
+          supabase
+            .from("contas_pagar")
+            .select("lancamento_id, fornecedor, documento, parcela, parcelas, valor, valor_pago")
+            .eq("user_id", userId!)
+            .eq("status", "paga")
+            .gte("pago_em", de)
+            .lte("pago_em", ate)
+            .order("id", { ascending: true })
+            .range(inicio, fim),
+        ),
+        lerTodasAsPaginas((inicio, fim) =>
+          supabase
+            .from("contas_receber")
+            .select("lancamento_id, cliente, documento, parcela, parcelas, valor, valor_recebido")
+            .eq("user_id", userId!)
+            .eq("status", "recebida")
+            .gte("recebido_em", de)
+            .lte("recebido_em", ate)
+            .order("id", { ascending: true })
+            .range(inicio, fim),
+        ),
       ]);
-      if (pagasRes.error) throw pagasRes.error;
-      if (recebidasRes.error) throw recebidasRes.error;
 
       const vendas: VendaRecebidaDoMes[] = [];
       for (let i = 0; i < idsLancamentosDeVenda.length; i += LOTE) {
@@ -86,7 +92,7 @@ export function useExtrasDoFechamento(
           });
       }
 
-      const contasPagas: ContaPagaDoMes[] = (pagasRes.data ?? []).map((c) => ({
+      const contasPagas: ContaPagaDoMes[] = pagas.map((c) => ({
         lancamentoId: c.lancamento_id,
         fornecedor: c.fornecedor,
         documento: c.documento,
@@ -95,7 +101,7 @@ export function useExtrasDoFechamento(
         valor: n(c.valor),
         valorPago: c.valor_pago === null ? null : n(c.valor_pago),
       }));
-      const contasRecebidas: ContaRecebidaDoMes[] = (recebidasRes.data ?? []).map((c) => ({
+      const contasRecebidas: ContaRecebidaDoMes[] = recebidas.map((c) => ({
         lancamentoId: c.lancamento_id,
         cliente: c.cliente,
         documento: c.documento,
@@ -107,4 +113,16 @@ export function useExtrasDoFechamento(
       return { contasPagas, contasRecebidas, vendas };
     },
   });
+}
+
+/** O mesmo, pro mês inteiro ("AAAA-MM"): é o que o Fechamento do mês usa. */
+export function useExtrasDoFechamento(
+  userId: string | undefined,
+  anoMes: string,
+  idsLancamentosDeVenda: readonly string[],
+  assinatura: string,
+) {
+  const valido = /^\d{4}-\d{2}$/.test(anoMes);
+  const { de, ate } = valido ? limitesDoMesISO(anoMes) : { de: "", ate: "" };
+  return useExtrasDoPeriodo(userId, de, ate, idsLancamentosDeVenda, assinatura);
 }

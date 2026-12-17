@@ -7,6 +7,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronDown,
+  Download,
   FileText,
   Lock,
   Upload,
@@ -53,6 +54,7 @@ import { ModalImportar } from "@/components/financeiro/ModalImportar";
 import { SecaoContasPagar } from "@/components/financeiro/SecaoContasPagar";
 import { SecaoAReceber } from "@/components/financeiro/SecaoAReceber";
 import { SecaoFechamento } from "@/components/financeiro/SecaoFechamento";
+import { RelatorioModal } from "@/components/financeiro/RelatorioModal";
 import { chaveDaForma, limitesDoMesISO, ROTULO_FORMA } from "@/lib/fechamentoDoMes";
 import { LinkInterno } from "@/components/ui/LinkInterno";
 
@@ -264,6 +266,7 @@ function FinanceiroPage() {
   const ehProjete = temNumerosDoMes(perfilResumoQuery.data?.plano);
   const [resumoContadorAberto, setResumoContadorAberto] = useState(false);
   const [importarAberto, setImportarAberto] = useState(false);
+  const [relatorioAberto, setRelatorioAberto] = useState(false);
 
   const campoValor = useMemo(() => {
     const m = new Map<string, string>();
@@ -545,6 +548,11 @@ function FinanceiroPage() {
             }
             itens={[
               { label: "Importar extrato", icone: Upload, onClick: () => setImportarAberto(true) },
+              {
+                label: "Baixar relatório",
+                icone: Download,
+                onClick: () => setRelatorioAberto(true),
+              },
               ehProjete
                 ? {
                     label: "Resumo pro contador",
@@ -769,6 +777,7 @@ function FinanceiroPage() {
                 hoje={hojeISOStr}
                 anoMes={anoMes}
                 lancamentos={lancamentos}
+                onBaixarRelatorio={() => setRelatorioAberto(true)}
               />
             )}
           </Abas.Content>
@@ -842,6 +851,16 @@ function FinanceiroPage() {
             abrirEditar(l);
           }}
           onIrParaFinanceiro={() => setResumoContadorAberto(false)}
+        />
+      )}
+
+      {relatorioAberto && userId && hojeISOStr && (
+        <RelatorioModal
+          userId={userId}
+          hoje={hojeISOStr}
+          mesInicial={anoMes}
+          lancamentos={lancamentos}
+          onClose={() => setRelatorioAberto(false)}
         />
       )}
 

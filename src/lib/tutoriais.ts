@@ -685,6 +685,7 @@ const LISTA = [
           'Na entrada, a forma vem do que você escolhe em "Forma de recebimento": no lançamento, na venda e no "Recebi". Na saída, vem da "Forma de pagamento": no lançamento e na conta a pagar. Lançamento sem forma aparece em "Não informada".',
           '"Ver o dia a dia" abre a tabela de cada dia por forma, com as saídas ao lado. Embaixo dos cartões aparecem as taxas descontadas no recebimento e os juros pagos nas contas.',
           '"Baixar planilha do mês" baixa um arquivo que abre no Excel, com cliente ou fornecedor, documento, forma, valor original e valor pago ou recebido de cada lançamento.',
+          '"Escolher período" (ou "Mais" e depois "Baixar relatório") baixa a mesma planilha por "Semana", "Mês", "Últimos 12 meses" ou "Escolher datas", com "Entradas e saídas", "Só entradas" ou "Só saídas". Vale pros últimos 12 meses.',
         ],
       },
       {

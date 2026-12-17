@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Download, Scale } from "lucide-react";
+import { CalendarRange, Download, Scale } from "lucide-react";
 import { Vazio } from "@/components/layout/Vazio";
 import { BlockError } from "@/components/ui/BlockError";
 import { BTN_ACAO_CONTORNO } from "@/lib/botoes";
@@ -31,12 +31,15 @@ export function SecaoFechamento({
   hoje,
   anoMes,
   lancamentos,
+  onBaixarRelatorio,
 }: {
   userId: string;
   hoje: string;
   /** "AAAA-MM": o mês escolhido no topo do Financeiro (um seletor só, 23/11/2026). */
   anoMes: string;
   lancamentos: readonly LancamentoComOrigem[];
+  /** Abre o relatório com período e tipo à escolha. */
+  onBaixarRelatorio: () => void;
 }) {
   const mesAtual = hoje.slice(0, 7);
   const [verDias, setVerDias] = useState(false);
@@ -103,6 +106,10 @@ export function SecaoFechamento({
           >
             <Download size={14} aria-hidden="true" />
             Baixar planilha do mês
+          </button>
+          <button type="button" onClick={onBaixarRelatorio} className={BTN_ACAO_CONTORNO}>
+            <CalendarRange size={14} aria-hidden="true" />
+            Escolher período
           </button>
         </div>
       </div>

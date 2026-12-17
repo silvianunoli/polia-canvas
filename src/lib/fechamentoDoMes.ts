@@ -227,11 +227,19 @@ export function linhasDaPlanilha(
   anoMes: string,
   extras: ExtrasDoFechamento,
 ): string[][] {
+  return linhasDosLancamentos(lancamentosDoMes(lancamentos, anoMes), extras);
+}
+
+/** As mesmas linhas, pra um conjunto já filtrado (mês, semana ou datas). */
+export function linhasDosLancamentos(
+  lancamentos: readonly LancamentoDoFechamento[],
+  extras: ExtrasDoFechamento,
+): string[][] {
   const pagas = new Map(extras.contasPagas.map((c) => [c.lancamentoId, c]));
   const recebidas = new Map(extras.contasRecebidas.map((c) => [c.lancamentoId, c]));
   const vendas = new Map(extras.vendas.map((v) => [v.lancamentoId, v]));
 
-  return lancamentosDoMes(lancamentos, anoMes)
+  return lancamentos
     .filter((l) => l.tipo === "entrada" || l.tipo === "saida")
     .sort(
       (a, b) =>
