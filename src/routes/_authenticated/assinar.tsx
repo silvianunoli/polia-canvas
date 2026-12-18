@@ -385,7 +385,7 @@ function AssinarPage() {
           {(
             [
               { id: "mensal", label: "Mensal" },
-              { id: "anual", label: "Anual · 2 meses grátis" },
+              { id: "anual", label: "Anual · mais barato" },
             ] as { id: CicloId; label: string }[]
           ).map((c) => (
             <button
