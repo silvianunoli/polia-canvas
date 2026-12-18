@@ -23,6 +23,7 @@ export const CAMINHOS_ESTATICOS = [
   "/manual",
   "/materiais",
   "/planos",
+  "/vitrine-online",
   "/tutorial",
   "/tutorial/tour",
   "/termos",

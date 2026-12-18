@@ -506,9 +506,9 @@ function LandingA() {
           <h2 className={`mt-4 mb-8 ${H2}`}>A Calculadora já vem no Vitrine.</h2>
           <PlanosLanding planos={planos} busca={busca} />
           <p className={`mt-8 ${CORPO}`}>
-            No anual, o ano custa 10 mensalidades, 2 meses de presente: Vitrine{" "}
-            {precoBR(vitrine.precoAnual)}, Premium {precoBR(premium.precoAnual)}, Pro{" "}
-            {precoBR(pro.precoAnual)}.
+            No anual, Premium e Pro custam 10 mensalidades, 2 meses de presente: Premium{" "}
+            {precoBR(premium.precoAnual)}, Pro {precoBR(pro.precoAnual)}. O Vitrine anual sai por{" "}
+            {precoBR(vitrine.precoAnual)}.
           </p>
           <FraseAncora className="mt-6">
             Um desconto dado no chute pode custar mais do que um mês de assinatura.

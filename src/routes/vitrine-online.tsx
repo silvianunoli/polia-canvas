@@ -1,33 +1,42 @@
 import { createFileRoute, useLocation } from "@tanstack/react-router";
-import { linkCanonico } from "@/lib/seo";
+import { jsonLdBreadcrumb, jsonLdFaq, tagJsonLd } from "@/lib/jsonld";
+import { linkCanonico, urlCanonica } from "@/lib/seo";
 import { lerFbclidDaQuery, lerUtmsDaQuery } from "@/lib/origemCampanha";
 import { HeaderCampanha, type BuscaCadastro } from "@/components/landing/BlocosLanding";
-import { PaginaVitrine } from "@/components/landing/PaginaVitrine";
+import { BotaoPrecos, PaginaCatalogo } from "@/components/landing/catalogo/PaginaCatalogo";
+import { CONTEUDO_GERAL } from "@/components/landing/catalogo/conteudo";
 
-// Landing da Vitrine online (GRW-108, 02/12/2026): vende a Vitrine e mostra só o
-// plano Vitrine. Recebe o tráfego do anúncio em vídeo da Vitrine (GRW-107). Topo de
-// campanha, sem menu, pra não abrir saída. O botão leva pro /planos com o Vitrine
-// já escolhido; lá os três planos continuam à mostra (decisão da Sil, 02/12/2026).
-// No texto visível a página chama o recurso de "Catálogo online" (Sil, 02/12/2026);
-// o endereço e a origem `vitrine-online` ficaram, pra não quebrar link já divulgado.
+// Landing do catálogo virtual, recriada em 17/12/2026 com o briefing da Sil. Topo de
+// campanha, sem menu, pra não abrir saída. Diferente das outras landings de campanha,
+// esta entra no Google (pedido do briefing): sem noindex, no sitemap e com dados
+// estruturados das perguntas. O endereço e a origem `vitrine-online` ficaram, pra não
+// quebrar link já divulgado nem a série do analytics.
+//
+// Landing de segmento nova: outro conteúdo em conteudo.ts e uma rota igual a esta.
 
-const TITULO = "Catálogo online · A loja da sua marca, com pedido direto no WhatsApp";
-const DESCRICAO =
-  "Monte o catálogo online da sua marca na Pólia One: fotos, preço, cores e carrinho. A cliente escolhe sozinha e o pedido chega organizado no seu WhatsApp. Com 7 dias de garantia.";
+const { seo, caminho, origem, perguntas } = CONTEUDO_GERAL;
 
 export const Route = createFileRoute("/vitrine-online")({
   // Sem validateSearch de propósito: as UTMs são lidas da query crua (lerUtmsDaQuery),
   // porque o router faria JSON.parse e um ID de anúncio longo perderia dígito.
   head: () => ({
     meta: [
-      { title: TITULO },
-      { name: "description", content: DESCRICAO },
-      { property: "og:title", content: TITULO },
-      { property: "og:description", content: DESCRICAO },
-      // Página de campanha: fora do índice e do sitemap, como as outras landings.
-      { name: "robots", content: "noindex, follow" },
+      { title: seo.titulo },
+      { name: "description", content: seo.descricao },
+      { property: "og:title", content: seo.titulo },
+      { property: "og:description", content: seo.descricao },
+      { property: "og:url", content: urlCanonica(caminho) },
     ],
-    links: [linkCanonico("/vitrine-online")],
+    links: [linkCanonico(caminho)],
+    scripts: [
+      tagJsonLd(jsonLdFaq(perguntas)),
+      tagJsonLd(
+        jsonLdBreadcrumb([
+          { nome: "Início", url: urlCanonica("/") },
+          { nome: "Catálogo virtual", url: urlCanonica(caminho) },
+        ]),
+      ),
+    ],
   }),
   component: VitrineOnline,
 });
@@ -36,15 +45,22 @@ function VitrineOnline() {
   const searchStr = useLocation({ select: (l) => l.searchStr });
   const fbclid = lerFbclidDaQuery(searchStr);
   const busca: BuscaCadastro = {
-    origem: "vitrine-online",
+    origem,
     ...lerUtmsDaQuery(searchStr),
     ...(fbclid ? { fbclid } : {}),
   };
 
   return (
     <div className="polia-v3 min-h-screen bg-[var(--bg)] text-[var(--ink)]">
-      <HeaderCampanha busca={busca} rotuloBotao="Quero o meu catálogo" />
-      <PaginaVitrine busca={busca} />
+      <HeaderCampanha
+        busca={busca}
+        botao={
+          <BotaoPrecos origem={origem} contexto="header" compacto>
+            Quero meu catálogo
+          </BotaoPrecos>
+        }
+      />
+      <PaginaCatalogo conteudo={CONTEUDO_GERAL} busca={busca} />
     </div>
   );
 }

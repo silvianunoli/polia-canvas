@@ -8,8 +8,8 @@ describe("resumoDoPlano (PAY-31: o diálogo de pagamento diz plano e preço)", (
     expect(resumoDoPlano("controle_anual")).toBe("Premium, R$ 399,00 por ano");
     expect(resumoDoPlano("projete_mensal")).toBe("Pro, R$ 69,90 por mês");
     expect(resumoDoPlano("projete_anual")).toBe("Pro, R$ 699,00 por ano");
-    expect(resumoDoPlano("vitrine_mensal")).toBe("Vitrine, R$ 19,90 por mês");
-    expect(resumoDoPlano("vitrine_anual")).toBe("Vitrine, R$ 199,00 por ano");
+    expect(resumoDoPlano("vitrine_mensal")).toBe("Vitrine, R$ 14,90 por mês");
+    expect(resumoDoPlano("vitrine_anual")).toBe("Vitrine, R$ 119,90 por ano");
   });
 
   it("com o preço honrado, o diálogo diz o que a conta paga", () => {
@@ -88,14 +88,7 @@ describe("rotaLiberada", () => {
     for (const rota of ["/painel", "/catalogo", "/produtos", "/pedidos", "/calculadora"]) {
       expect(recursoLiberado(rota, "vitrine")).toBe(true);
     }
-    for (const rota of [
-      "/metas",
-      "/aimer",
-      "/vendas",
-      "/financeiro",
-      "/clientes",
-      "/calendario",
-    ]) {
+    for (const rota of ["/metas", "/aimer", "/vendas", "/financeiro", "/clientes", "/calendario"]) {
       expect(recursoLiberado(rota, "vitrine")).toBe(false);
     }
     expect(temVitrine("vitrine")).toBe(true);
@@ -211,8 +204,8 @@ describe("valorDoPlano", () => {
     expect(valorDoPlano("controle_anual")).toBe(399);
     expect(valorDoPlano("projete_mensal")).toBe(69.9);
     expect(valorDoPlano("projete_anual")).toBe(699);
-    expect(valorDoPlano("vitrine_mensal")).toBe(19.9);
-    expect(valorDoPlano("vitrine_anual")).toBe(199);
+    expect(valorDoPlano("vitrine_mensal")).toBe(14.9);
+    expect(valorDoPlano("vitrine_anual")).toBe(119.9);
   });
 
   it("chave desconhecida ou vazia volta null", () => {
@@ -333,7 +326,7 @@ describe("virada de preços, antecipada pra 06/11/2026 (PAY-43/44/45)", () => {
     expect([nov.projete.precoMensal, nov.projete.precoAnual]).toEqual([47.9, 479]);
     expect([dez.controle.precoMensal, dez.controle.precoAnual]).toEqual([39.9, 399]);
     expect([dez.projete.precoMensal, dez.projete.precoAnual]).toEqual([69.9, 699]);
-    expect([dez.vitrine.precoMensal, dez.vitrine.precoAnual]).toEqual([19.9, 199]);
+    expect([dez.vitrine.precoMensal, dez.vitrine.precoAnual]).toEqual([14.9, 119.9]);
   });
 
   it("o preço de antes da virada segue disponível em qualquer data", () => {

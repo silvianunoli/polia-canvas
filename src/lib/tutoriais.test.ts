@@ -132,10 +132,11 @@ describe("tutoriais por ferramenta", () => {
     try {
       const mod = await import("./tutoriais");
       const planos = mod.tutorialPorSlug("planos")!.bomSaber.join(" ");
-      expect(planos).toContain("R$ 19,90");
+      expect(planos).toContain("R$ 14,90");
+      expect(planos).toContain("R$ 119,90");
       expect(planos).toContain("R$ 39,90");
       expect(planos).toContain("R$ 69,90");
-      expect(planos).not.toMatch(/29,90|47,90|79,90/);
+      expect(planos).not.toMatch(/29,90|47,90|79,90|R\$ 19,90|199,00/);
     } finally {
       vi.useRealTimers();
     }

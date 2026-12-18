@@ -17,6 +17,9 @@ vi.hoisted(() => {
   process.env.STRIPE_PRICE_ID_PROJETE_ANUAL_6990 = "price_projete_anual_6990";
   process.env.STRIPE_PRICE_ID_VITRINE_MENSAL = "price_vitrine_mensal";
   process.env.STRIPE_PRICE_ID_VITRINE_ANUAL = "price_vitrine_anual";
+  // PAY-64 (17/12/2026): Vitrine a 14,90/119,90, em secrets novos.
+  process.env.STRIPE_PRICE_ID_VITRINE_MENSAL_1490 = "price_vitrine_mensal_1490";
+  process.env.STRIPE_PRICE_ID_VITRINE_ANUAL_11990 = "price_vitrine_anual_11990";
 });
 
 // createServerFn vira um builder de mentira: guarda o validador e devolve o
@@ -135,7 +138,26 @@ describe("precoParaPlano", () => {
   it("depois da virada, cobra o Price novo", () => {
     expect(precoParaPlano("controle_mensal", DEPOIS)).toBe("price_controle_mensal_novo");
     expect(precoParaPlano("projete_anual", DEPOIS)).toBe("price_projete_anual_6990");
-    expect(precoParaPlano("vitrine_mensal", DEPOIS)).toBe("price_vitrine_mensal");
+    expect(precoParaPlano("vitrine_mensal", DEPOIS)).toBe("price_vitrine_mensal_1490");
+    expect(precoParaPlano("vitrine_anual", DEPOIS)).toBe("price_vitrine_anual_11990");
+  });
+
+  // PAY-64: a página mostra 14,90. Sem o secret novo, o checkout tem que falhar,
+  // nunca cair no Price antigo de 19,90.
+  it("sem o secret de 14,90, o Vitrine não cai no Price de 19,90", async () => {
+    vi.resetModules();
+    const salvo = process.env.STRIPE_PRICE_ID_VITRINE_MENSAL_1490;
+    delete process.env.STRIPE_PRICE_ID_VITRINE_MENSAL_1490;
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const mod = await import("./stripe.functions");
+      expect(() => mod.precoParaPlano("vitrine_mensal", DEPOIS)).toThrow(
+        'Missing price id for plano "vitrine_mensal".',
+      );
+    } finally {
+      erro.mockRestore();
+      process.env.STRIPE_PRICE_ID_VITRINE_MENSAL_1490 = salvo;
+    }
   });
 
   it("com o preço honrado, segue no Price antigo depois da virada", () => {

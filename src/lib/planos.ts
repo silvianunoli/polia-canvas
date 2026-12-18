@@ -6,7 +6,7 @@
 // gratuito. A chave "confere" (o antigo Grátis) e "cancelada" passam a ser
 // "sem plano": a conta fica travada até assinar, com os dados guardados. Abre
 // só Configurações, Ajuda, Chamados e a tela de assinar. O plano de entrada é o
-// Vitrine (R$ 19,90), que abre Vitrine online, Produtos, Pedidos e Calculadora.
+// Vitrine (R$ 14,90 desde PAY-64; nasceu a R$ 19,90), que abre Vitrine online, Produtos, Pedidos e Calculadora.
 // Todo plano tem 7 dias de garantia: cancelou nesse prazo, o valor volta.
 
 export type Plano = "beta" | "confere" | "vitrine" | "controle" | "projete" | "cancelada";
@@ -318,8 +318,9 @@ export const BENEFICIOS_GRATIS: Beneficio[] = [
 // O plano Vitrine (PAY-57, 30/11/2026): a porta de entrada depois do fim do Grátis.
 const INFO_VITRINE: InfoTierPago = {
   titulo: "Vitrine",
-  precoMensal: 19.9,
-  precoAnual: 199,
+  // PAY-64 (17/12/2026, decisão da Sil): R$ 14,90 / R$ 119,90. Nasceu a 19,90 / 199.
+  precoMensal: 14.9,
+  precoAnual: 119.9,
   base: "Pra vender com tudo anotado:",
   beneficios: [
     {
@@ -546,6 +547,19 @@ const TIERS_PAGOS_DEZ_2026 = montarTiersDez2026();
 /** Preço e lista de cada plano pago no momento `agora` (antes ou depois da virada). */
 export function tiersPagos(agora: number = Date.now()): Record<TierPago, InfoTierPago> {
   return depoisDaVirada(agora) ? TIERS_PAGOS_DEZ_2026 : TIERS_PAGOS_ATE_NOV_2026;
+}
+
+/**
+ * A vantagem do anual em palavras. Premium e Pro custam 10 mensalidades
+ * ("2 meses de presente"); o Vitrine não segue essa conta desde PAY-64, então
+ * a linha sai do preço em vez de ficar escrita à mão.
+ */
+export function vantagemDoAnual(tier: Pick<InfoTierPago, "precoMensal" | "precoAnual">): string {
+  const cheio = tier.precoMensal * 12;
+  if (Math.abs(tier.precoAnual - tier.precoMensal * 10) < 0.5)
+    return "2 meses de presente no anual";
+  const pct = Math.floor(((cheio - tier.precoAnual) / cheio) * 100);
+  return `${pct}% de economia no anual`;
 }
 
 /** O preço de antes da virada, em qualquer data (ver src/lib/fundadora.ts). */

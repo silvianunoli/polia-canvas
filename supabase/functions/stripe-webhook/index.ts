@@ -79,6 +79,9 @@ if (PRICE_PROJETE_ANUAL) PRICE_TO_PLANO[PRICE_PROJETE_ANUAL] = "projete";
 for (const [nome, plano] of [
   ["STRIPE_PRICE_ID_VITRINE_MENSAL", "vitrine"],
   ["STRIPE_PRICE_ID_VITRINE_ANUAL", "vitrine"],
+  // PAY-64 (17/12/2026): Vitrine a R$ 14,90 / R$ 119,90. O par de cima fica.
+  ["STRIPE_PRICE_ID_VITRINE_MENSAL_1490", "vitrine"],
+  ["STRIPE_PRICE_ID_VITRINE_ANUAL_11990", "vitrine"],
   ["STRIPE_PRICE_ID_PROJETE_MENSAL_6990", "projete"],
   ["STRIPE_PRICE_ID_PROJETE_ANUAL_6990", "projete"],
   ["STRIPE_PRICE_ID_CONTROLE_MENSAL_DEZ2026", "controle"],

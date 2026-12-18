@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, Check, Clock, Minus, type LucideIcon } from "lucide-react";
 import { PoliaWordmark } from "@/components/brand/PoliaLogo";
 import { SeloDoBeneficio } from "@/components/planos/SeloDoBeneficio";
-import { DIAS_GARANTIA, tiersPagos, type Beneficio } from "@/lib/planos";
+import { DIAS_GARANTIA, tiersPagos, vantagemDoAnual, type Beneficio } from "@/lib/planos";
 import { precoBR } from "@/components/landing/preco";
 import { BTN_CONTORNO, BTN_PRIMARIO, CONTAINER, Eyebrow } from "@/components/site/Editorial";
 import { Reveal } from "@/components/site/Reveal";
@@ -182,13 +182,13 @@ export function microEntrada(agora: number = Date.now()): string {
 export function HeaderCampanha({
   busca,
   premium = false,
-  rotuloBotao,
+  botao,
 }: {
   busca: BuscaCadastro;
   /** Landings Premium: o botão do topo vende o Premium em vez do cadastro. */
   premium?: boolean;
-  /** Texto do botão de entrada, quando a landing tem o seu (ex.: /vitrine-online). */
-  rotuloBotao?: ReactNode;
+  /** Botão próprio da landing, no lugar do de cadastro (ex.: /vitrine-online desce pros preços). */
+  botao?: ReactNode;
 }) {
   return (
     <header className="z-30 border-b border-[var(--line)] bg-[var(--bg)] md:sticky md:top-0">
@@ -204,13 +204,12 @@ export function HeaderCampanha({
         >
           <PoliaWordmark className="h-6 w-auto" />
         </Link>
-        {premium ? (
-          <BotaoPremium busca={busca} contexto="header" compacto />
-        ) : (
-          <BotaoCadastro busca={busca} contexto="header" compacto>
-            {rotuloBotao}
-          </BotaoCadastro>
-        )}
+        {botao ??
+          (premium ? (
+            <BotaoPremium busca={busca} contexto="header" compacto />
+          ) : (
+            <BotaoCadastro busca={busca} contexto="header" compacto />
+          ))}
       </div>
     </header>
   );
@@ -225,14 +224,14 @@ export function BarraCtaMobile({
   heroCta,
   zonasSemBarra,
   premium = false,
-  rotuloBotao,
+  botao,
 }: {
   busca: BuscaCadastro;
   heroCta: RefObject<HTMLElement | null>;
   zonasSemBarra: RefObject<HTMLElement | null>[];
   premium?: boolean;
-  /** Texto do botão de entrada, quando a landing tem o seu (ex.: /vitrine-online). */
-  rotuloBotao?: ReactNode;
+  /** Botão próprio da landing, no lugar do de cadastro. */
+  botao?: ReactNode;
 }) {
   const [heroVisivel, setHeroVisivel] = useState(true);
   const [zonasVisiveis, setZonasVisiveis] = useState(0);
@@ -272,13 +271,12 @@ export function BarraCtaMobile({
         visivel ? "translate-y-0" : "pointer-events-none translate-y-full"
       }`}
     >
-      {premium ? (
-        <BotaoPremium busca={busca} contexto="barra_mobile" className="w-full" />
-      ) : (
-        <BotaoCadastro busca={busca} contexto="barra_mobile" className="w-full">
-          {rotuloBotao}
-        </BotaoCadastro>
-      )}
+      {botao ??
+        (premium ? (
+          <BotaoPremium busca={busca} contexto="barra_mobile" className="w-full" />
+        ) : (
+          <BotaoCadastro busca={busca} contexto="barra_mobile" className="w-full" />
+        ))}
     </div>
   );
 }
@@ -781,6 +779,12 @@ export type PlanoLanding = {
 };
 
 /** Nome visível do plano → valor do ?plano= do /planos. */
+const TIER_DO_NOME: Record<PlanoLanding["nome"], "vitrine" | "controle" | "projete"> = {
+  Vitrine: "vitrine",
+  Premium: "controle",
+  Pro: "projete",
+};
+
 const PLANO_NA_URL: Record<PlanoLanding["nome"], "vitrine" | "premium" | "pro"> = {
   Vitrine: "vitrine",
   Premium: "premium",
@@ -865,7 +869,9 @@ export function PlanosLanding({
                 <span className="text-[15px] text-[var(--ink-soft)]">{ciclo}</span>
               </p>
               {anual && p.anual && (
-                <p className="mt-1 text-[13px] text-[var(--muted)]">2 meses de presente no anual</p>
+                <p className="mt-1 text-[13px] text-[var(--muted)]">
+                  {vantagemDoAnual(tiersPagos()[TIER_DO_NOME[p.nome]])}
+                </p>
               )}
               <p className="mt-4 text-[16px] font-semibold leading-[1.45] text-[var(--ink)]">
                 {p.praQuem}

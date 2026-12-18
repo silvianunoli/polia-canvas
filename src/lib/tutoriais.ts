@@ -318,7 +318,7 @@ const LISTA = [
       `Vitrine, ${reaisDoPlano(PRECOS.vitrine.precoMensal)} por mês: Painel, Vitrine online, Produtos e Pedidos sem limite e a Calculadora de preço. O resto do sistema aparece com cadeado no menu.`,
       `Premium, ${reaisDoPlano(PRECOS.controle.precoMensal)} por mês: tudo do Vitrine, mais Vendas, Estoque, Financeiro, Clientes, Calendário, Metas, a assistente Poly, Projeção, Encomenda, Equipamentos e Resumo pro contador.`,
       `Pro, ${reaisDoPlano(PRECOS.projete.precoMensal)} por mês: tudo do Premium, mais a conexão com o Mercado Livre e a Poly lendo os números do mês antes de responder.`,
-      `No anual, o ano custa 10 mensalidades: Vitrine ${reaisDoPlano(PRECOS.vitrine.precoAnual)}, Premium ${reaisDoPlano(PRECOS.controle.precoAnual)} e Pro ${reaisDoPlano(PRECOS.projete.precoAnual)}.`,
+      `No anual, Premium e Pro custam 10 mensalidades: Premium ${reaisDoPlano(PRECOS.controle.precoAnual)} e Pro ${reaisDoPlano(PRECOS.projete.precoAnual)}. O Vitrine anual sai por ${reaisDoPlano(PRECOS.vitrine.precoAnual)}.`,
       "Todo plano tem 7 dias de garantia, contados da assinatura: cancelou nesse prazo, a Pólia devolve o valor inteiro. A renovação e a troca de plano não abrem um prazo novo.",
       "A Pólia One não tem plano gratuito nem teste do Pro pra conta nova. A conta nasce no plano escolhido, já pago.",
     ],

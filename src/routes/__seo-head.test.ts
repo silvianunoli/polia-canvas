@@ -147,7 +147,6 @@ describe("/sobre", () => {
 describe.each([
   ["/landing-a", LandingARoute],
   ["/landing-b", LandingBRoute],
-  ["/vitrine-online", VitrineOnlineRoute],
 ])("%s", (caminho, route) => {
   it("tem robots noindex,follow e canonical pra si mesma", () => {
     const h = head(route);
@@ -156,6 +155,29 @@ describe.each([
       rel: "canonical",
       href: `https://one.usepolia.com.br${caminho}`,
     });
+  });
+});
+
+// Landing do catálogo virtual (17/12/2026): esta entra no Google, a pedido da Sil.
+describe("/vitrine-online", () => {
+  it("é indexável, com título, descrição e canonical próprios", () => {
+    const h = head(VitrineOnlineRoute);
+    expect(h.meta).toContainEqual({
+      title: "Catálogo Virtual para Vender pelo WhatsApp | Pólia One",
+    });
+    expect(h.meta?.some((m) => m.name === "robots")).toBe(false);
+    expect(h.meta?.find((m) => m.name === "description")?.content).toContain("R$ 14,90 por mês");
+    expect(h.links).toContainEqual({
+      rel: "canonical",
+      href: "https://one.usepolia.com.br/vitrine-online",
+    });
+  });
+
+  it("leva as perguntas e o caminho da página em dado estruturado, sem preço", () => {
+    const dados = (head(VitrineOnlineRoute).scripts ?? []).map((s) => JSON.parse(s.children));
+    expect(dados.map((d) => d["@type"])).toEqual(["FAQPage", "BreadcrumbList"]);
+    expect(dados[0].mainEntity).toHaveLength(11);
+    expect(JSON.stringify(dados)).not.toContain('"price"');
   });
 });
 

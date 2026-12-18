@@ -109,7 +109,19 @@ function procurar(
 // Dívida de copy conhecida em 22/09/2026, zerada em 07/10/2026 (VOC-07).
 // "Recebemos a mensagem!" fica de propósito: exceção aprovada pela Sil (COPY-11).
 const EXCECOES_TRAVESSAO: readonly Excecao[] = [];
-const EXCECOES_EXCLAMACAO: readonly Excecao[] = [["src/routes/ajuda.tsx", "Recebemos a mensagem!"]];
+const EXCECOES_EXCLAMACAO: readonly Excecao[] = [
+  ["src/routes/ajuda.tsx", "Recebemos a mensagem!"],
+  // Fala de cliente no WhatsApp, escrita pela Sil no briefing de 17/12/2026.
+  ["src/components/landing/catalogo/conteudo.ts", "Oi! Quanto custa essa bolsa?"],
+];
+// "Transforma" é liberado em peça de venda (Sil, 26/10/2026). Só entra aqui a frase
+// que ela mesma escreveu, com o endereço exato: título dos preços da /vitrine-online.
+const EXCECOES_VOCABULARIO: readonly Excecao[] = [
+  [
+    "src/components/landing/catalogo/PaginaCatalogo.tsx",
+    "Transforme sua rotina de vendas por um preço que cabe no seu negócio.",
+  ],
+];
 
 describe("regras de marca no texto visível do src", () => {
   it("varreu o código de verdade (sanidade da varredura)", () => {
@@ -143,7 +155,7 @@ describe("regras de marca no texto visível do src", () => {
   it("não usa vocabulário proibido", () => {
     const achados = procurar(
       /no seu ritmo|no seu tempo|do seu jeito|\binfoprodutos?\b|\btrilhas?\b|\bjornadas?\b|\betapas?\b|planilha por fora|\bDani\b|\bturma\b|girlboss|\bpoderosa\b|\btransforme\b|\brevolucion|fatura mais|Quero faturar|marca clara é marca que fatura/i,
-      { ignorarTexto: INSTRUCAO_DE_IA },
+      { ignorarTexto: INSTRUCAO_DE_IA, excecoes: EXCECOES_VOCABULARIO },
     );
     expect(achados).toEqual([]);
   });

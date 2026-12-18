@@ -36,9 +36,11 @@ export type PlanoAssinatura =
   | "projete_anual";
 
 const ENV_PRICE_POR_PLANO: Record<PlanoAssinatura, string | undefined> = {
-  // Plano Vitrine (PAY-57, 30/11/2026): nasceu depois da virada, só tem um par.
-  vitrine_mensal: process.env.STRIPE_PRICE_ID_VITRINE_MENSAL,
-  vitrine_anual: process.env.STRIPE_PRICE_ID_VITRINE_ANUAL,
+  // Plano Vitrine: R$ 14,90 / R$ 119,90 desde PAY-64 (17/12/2026). Os dois mapas
+  // apontam pro par novo de propósito: sem o secret novo o checkout falha, em vez
+  // de cobrar os R$ 19,90 antigos de quem viu R$ 14,90 na página.
+  vitrine_mensal: process.env.STRIPE_PRICE_ID_VITRINE_MENSAL_1490,
+  vitrine_anual: process.env.STRIPE_PRICE_ID_VITRINE_ANUAL_11990,
   controle_mensal: process.env.STRIPE_PRICE_ID_CONTROLE_MENSAL,
   controle_anual: process.env.STRIPE_PRICE_ID_CONTROLE_ANUAL,
   projete_mensal: process.env.STRIPE_PRICE_ID_PROJETE_MENSAL,
@@ -52,8 +54,8 @@ const ENV_PRICE_POR_PLANO: Record<PlanoAssinatura, string | undefined> = {
 // (STRIPE_PRICE_ID_PROJETE_*_6990). Os *_DEZ2026 do Pro (79,90/799) seguem no
 // mapa de infoDoPreco e no webhook enquanto alguma assinatura usar.
 const ENV_PRICE_DEZ_2026: Record<PlanoAssinatura, string | undefined> = {
-  vitrine_mensal: process.env.STRIPE_PRICE_ID_VITRINE_MENSAL,
-  vitrine_anual: process.env.STRIPE_PRICE_ID_VITRINE_ANUAL,
+  vitrine_mensal: process.env.STRIPE_PRICE_ID_VITRINE_MENSAL_1490,
+  vitrine_anual: process.env.STRIPE_PRICE_ID_VITRINE_ANUAL_11990,
   controle_mensal: process.env.STRIPE_PRICE_ID_CONTROLE_MENSAL_DEZ2026,
   controle_anual: process.env.STRIPE_PRICE_ID_CONTROLE_ANUAL_DEZ2026,
   projete_mensal: process.env.STRIPE_PRICE_ID_PROJETE_MENSAL_6990,
@@ -132,6 +134,18 @@ function infoDoPreco(priceId: string | null): InfoPreco | null {
     valorCentavos: 47900,
     intervalo: "year",
     tier: "projete",
+  });
+  // PAY-64: o par de 14,90 / 119,90. O de 19,90 / 199 logo abaixo segue no mapa
+  // pra quem assinou entre 30/11 e a troca.
+  add(process.env.STRIPE_PRICE_ID_VITRINE_MENSAL_1490, {
+    valorCentavos: 1490,
+    intervalo: "month",
+    tier: "vitrine",
+  });
+  add(process.env.STRIPE_PRICE_ID_VITRINE_ANUAL_11990, {
+    valorCentavos: 11990,
+    intervalo: "year",
+    tier: "vitrine",
   });
   add(process.env.STRIPE_PRICE_ID_VITRINE_MENSAL, {
     valorCentavos: 1990,
