@@ -8,27 +8,19 @@ import { OFERTA_CATALOGO } from "@/lib/ofertaCatalogo";
  * os preços, os limites e a garantia continuam num lugar só (PaginaCatalogo.tsx e
  * src/lib/ofertaCatalogo.ts).
  *
- * Copy do briefing da Sil de 17/12/2026. Mudança de texto passa por ela.
+ * Copy do briefing da Sil de 18/12/2026 (a versão compacta, em seis seções, que
+ * vende primeiro e organiza depois). Mudança de texto passa por ela.
  */
 
 const PASTA = "/marketing/landing/catalogo";
 
-export type ProdutoDeExemplo = { nome: string; preco: number; foto: string; etiqueta?: string };
-
-/** A loja fictícia das telas ilustrativas. Um exemplo por landing. */
-export type LojaDeExemplo = {
-  nome: string;
-  endereco: string;
-  chamada: string;
-  categorias: string[];
-  /** Quatro produtos; o primeiro é o do pedido de exemplo. */
-  produtos: [ProdutoDeExemplo, ProdutoDeExemplo, ProdutoDeExemplo, ProdutoDeExemplo];
-  pedido: {
-    cliente: string;
-    cor: string;
-    outrasCores: string[];
-    prazoDias: number;
-  };
+/** O pedido das telas ilustrativas do "antes e depois". Um exemplo por landing. */
+export type PedidoDeExemplo = {
+  loja: string;
+  produto: { nome: string; preco: number; foto: string };
+  cliente: string;
+  cor: string;
+  prazoDias: number;
 };
 
 export type Segmento = {
@@ -40,6 +32,9 @@ export type Segmento = {
   href?: string;
 };
 
+/** Print de uma tela do catálogo demonstrativo, na ordem em que a cliente compra. */
+export type TelaDaCompra = { titulo: string; src: string; alt: string };
+
 export type CatalogoDemo = {
   nome: string;
   descricao: string;
@@ -49,6 +44,17 @@ export type CatalogoDemo = {
   aviso: string;
   /** false enquanto a Sil não escolher: trava a publicação (ofertaCatalogo.test.ts). */
   confirmada: boolean;
+  /** Os quatro primeiros passos da compra, em prints da loja de verdade. */
+  telas: [TelaDaCompra, TelaDaCompra, TelaDaCompra, TelaDaCompra];
+  /** O quinto passo: o pedido das telas, como chega no WhatsApp da loja. */
+  pedido: {
+    titulo: string;
+    cliente: string;
+    produto: string;
+    variacao: string;
+    preco: number;
+    sinalPercentual: number;
+  };
 };
 
 export type ConteudoCatalogo = {
@@ -56,16 +62,15 @@ export type ConteudoCatalogo = {
   origem: string;
   caminho: string;
   seo: { titulo: string; descricao: string };
-  hero: { apoio: string; titulo: string; texto: string };
+  hero: { apoio: string; titulo: string; subtitulo: string; texto: string };
   perguntasRepetidas: string[];
-  conversaSemPolia: string[];
-  loja: LojaDeExemplo;
+  pedido: PedidoDeExemplo;
   segmentos: Segmento[];
   demo: CatalogoDemo;
   perguntas: PerguntaFrequente[];
 };
 
-const { maxProdutos, diasGarantia } = OFERTA_CATALOGO;
+const { diasGarantia } = OFERTA_CATALOGO;
 
 export const CONTEUDO_GERAL: ConteudoCatalogo = {
   origem: "vitrine-online",
@@ -73,50 +78,29 @@ export const CONTEUDO_GERAL: ConteudoCatalogo = {
   seo: {
     titulo: "Catálogo Virtual para Vender pelo WhatsApp | Pólia One",
     descricao:
-      "Crie seu catálogo virtual personalizado, apresente seus produtos e receba pedidos organizados pelo WhatsApp. Conheça a Pólia One a partir de R$ 14,90 por mês.",
+      "Seu catálogo virtual aberto 24 horas: suas clientes escolhem os produtos e enviam o pedido organizado para o seu WhatsApp. Pólia One a partir de R$ 14,90 por mês, sem comissão por venda.",
   },
   hero: {
-    apoio: "Seu negócio merece mais praticidade",
-    titulo: "Você abriu um negócio para vender, não para passar o dia respondendo mensagens.",
+    apoio: "Catálogo virtual inteligente",
+    titulo: "Seu negócio aberto 24 horas por dia, 7 dias por semana. Mesmo enquanto você dorme.",
+    subtitulo:
+      "Automatize o recebimento de pedidos, potencialize suas vendas e transforme um único link em uma vitrine profissional com a identidade da sua marca.",
     texto:
-      "Tenha um catálogo virtual com a cara da sua marca, onde suas clientes podem conhecer seus produtos, montar seus pedidos e enviar tudo organizado para o seu WhatsApp.",
+      "Com a Pólia One, suas clientes conhecem seus produtos, escolhem suas opções e enviam pedidos diretamente para o seu WhatsApp, a qualquer hora do dia.",
   },
   perguntasRepetidas: [
     "Qual é o valor?",
-    "Quais cores você tem?",
-    "Tem disponível?",
-    "Qual é o prazo de produção?",
-    "Pode me mandar fotos dos modelos?",
-  ],
-  conversaSemPolia: [
-    "Oi! Quanto custa essa bolsa?",
     "Tem outras cores?",
-    "Me manda as fotos?",
-    "Qual o prazo?",
+    "Pode me mandar fotos?",
+    "Qual é o prazo de produção?",
     "Como faço para pedir?",
   ],
-  loja: {
-    nome: "Ateliê da Ana",
-    endereco: "one.usepolia.com.br/loja/atelie-da-ana",
-    chamada: "Feito à mão, pensado para presentear.",
-    categorias: ["Todos", "Bolsas", "Casa", "Presentes"],
-    produtos: [
-      { nome: "Bolsa artesanal", preco: 89.9, foto: `${PASTA}/produto-bolsa.webp` },
-      {
-        nome: "Sabonete artesanal",
-        preco: 18,
-        foto: `${PASTA}/produto-sabonete.webp`,
-        etiqueta: "Pronta entrega",
-      },
-      { nome: "Vela aromática", preco: 39.9, foto: `${PASTA}/produto-vela.webp` },
-      { nome: "Kit lembrancinha", preco: 12.5, foto: `${PASTA}/produto-lembrancinha.webp` },
-    ],
-    pedido: {
-      cliente: "Marina Costa",
-      cor: "Bege",
-      outrasCores: ["Rosa", "Azul", "Cinza"],
-      prazoDias: 7,
-    },
+  pedido: {
+    loja: "Ateliê da Ana",
+    produto: { nome: "Bolsa artesanal", preco: 89.9, foto: `${PASTA}/produto-bolsa.webp` },
+    cliente: "Marina Costa",
+    cor: "Bege",
+    prazoDias: 7,
   },
   segmentos: [
     {
@@ -178,59 +162,69 @@ export const CONTEUDO_GERAL: ConteudoCatalogo = {
     },
     aviso: "Os produtos e os preços não são reais.",
     confirmada: true,
+    // Prints da loja de exemplo no ar, tirados em 18/12/2026. Mudou a loja, refazer.
+    telas: [
+      {
+        titulo: "Acessa o catálogo",
+        src: `${PASTA}/passo-1-catalogo.webp`,
+        alt: "Início do catálogo da Doces da Ana no celular, com o banner Monte a mesa de doces da festa e a chamada Doce de festa, feito por encomenda.",
+      },
+      {
+        titulo: "Conhece os produtos",
+        src: `${PASTA}/passo-2-produtos.webp`,
+        alt: "Lista de produtos do catálogo, com as categorias Todos, Brigadeiros e Bolos e cada doce com foto e preço.",
+      },
+      {
+        titulo: "Escolhe as opções",
+        src: `${PASTA}/passo-3-opcoes.webp`,
+        alt: "Página da Caixa de brigadeiros gourmet: preço de R$ 42, feito sob encomenda, a opção Sortida escolhida entre três e o botão Adicionar ao carrinho.",
+      },
+      {
+        titulo: "Monta o carrinho",
+        src: `${PASTA}/passo-4-carrinho.webp`,
+        alt: "Carrinho do catálogo com uma Caixa de brigadeiros gourmet sortida, campo de observações, a forma de entrega e o botão Confirmar pedido.",
+      },
+    ],
+    pedido: {
+      titulo: "Envia o pedido pelo WhatsApp",
+      cliente: "Marina Costa",
+      produto: "Caixa de brigadeiros gourmet, 6 un.",
+      variacao: "Sortida",
+      preco: 42,
+      sinalPercentual: 50,
+    },
   },
   perguntas: [
     {
-      pergunta: "Preciso ter um site para usar a Pólia One?",
-      resposta:
-        "Não. Ao criar seu catálogo virtual, você terá um link exclusivo para compartilhar com suas clientes, sem precisar contratar hospedagem ou desenvolver um site.",
-    },
-    {
       pergunta: "Preciso entender de tecnologia?",
       resposta:
-        "Não. A Pólia One foi pensada para que pequenas empreendedoras possam criar e gerenciar seus próprios catálogos de maneira simples.",
+        "Não. Você cria seu catálogo, personaliza sua vitrine, cadastra seus produtos e recebe um link para compartilhar com suas clientes.",
     },
     {
-      pergunta: "Posso usar o catálogo na bio do Instagram?",
+      pergunta: "Minha cliente pode fazer um pedido mesmo quando eu estiver offline?",
       resposta:
-        "Sim. Você pode compartilhar o link na bio do Instagram, pelo WhatsApp e nas suas outras redes sociais.",
+        "Sim. Seu catálogo permanece disponível para que suas clientes conheçam os produtos, escolham suas opções e enviem pedidos pelo WhatsApp a qualquer hora.",
     },
     {
-      pergunta: "Quantos produtos posso cadastrar?",
-      resposta: `Você pode cadastrar até ${maxProdutos} produtos, com até quatro imagens por produto, e organizá-los por categorias.`,
-    },
-    {
-      pergunta: "Trabalho com produtos personalizados. Posso utilizar?",
+      pergunta: "Funciona para produtos personalizados e sob encomenda?",
       resposta:
-        "Sim. A Pólia One permite apresentar opções de personalização e informar prazos de produção e condições comerciais.",
+        "Sim. Você pode apresentar opções de personalização, condições comerciais e prazos de produção.",
     },
     {
-      pergunta: "Como recebo os pedidos das minhas clientes?",
-      resposta:
-        "Suas clientes escolhem os produtos, montam o carrinho e enviam o pedido organizado para o seu WhatsApp, onde você continua o atendimento.",
+      pergunta: "Como recebo os pagamentos das minhas vendas?",
+      resposta: "Você combina diretamente com suas clientes a forma de pagamento pelo WhatsApp.",
     },
     {
-      pergunta: "Como recebo o pagamento das minhas vendas?",
-      resposta:
-        "Você combina diretamente com suas clientes a forma de pagamento dos pedidos. A Pólia One não realiza o processamento financeiro das vendas do seu catálogo.",
+      pergunta: "Existe comissão sobre minhas vendas?",
+      resposta: "Não. A Pólia One cobra apenas o valor da assinatura.",
     },
     {
-      pergunta: "A Pólia One cobra comissão sobre minhas vendas?",
-      resposta:
-        "Não. Você paga o valor da assinatura da plataforma. Não cobramos comissão sobre os pedidos recebidos.",
-    },
-    {
-      pergunta: "Existe diferença entre o plano mensal e o anual?",
-      resposta:
-        "Não há diferença nas funcionalidades. O plano anual oferece um desconto em relação ao pagamento mensal.",
+      pergunta: "Posso conhecer antes de contratar?",
+      resposta: "Sim. Você pode explorar o catálogo demonstrativo antes de assinar.",
     },
     {
       pergunta: "Posso cancelar minha assinatura?",
-      resposta: `Sim. Você pode cancelar a renovação da sua assinatura. Caso solicite a desistência dentro dos primeiros ${diasGarantia} dias da contratação, poderá receber o reembolso integral.`,
-    },
-    {
-      pergunta: "Existe um plano gratuito?",
-      resposta: `Não. Mas você pode conhecer nosso catálogo demonstrativo antes de assinar e contar com a garantia de ${diasGarantia} dias após a contratação.`,
+      resposta: `Sim. Você pode cancelar a renovação e solicitar o reembolso integral dentro dos primeiros ${diasGarantia === 7 ? "sete" : diasGarantia} dias da contratação.`,
     },
   ],
 };

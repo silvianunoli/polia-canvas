@@ -109,17 +109,14 @@ function procurar(
 // Dívida de copy conhecida em 22/09/2026, zerada em 07/10/2026 (VOC-07).
 // "Recebemos a mensagem!" fica de propósito: exceção aprovada pela Sil (COPY-11).
 const EXCECOES_TRAVESSAO: readonly Excecao[] = [];
-const EXCECOES_EXCLAMACAO: readonly Excecao[] = [
-  ["src/routes/ajuda.tsx", "Recebemos a mensagem!"],
-  // Fala de cliente no WhatsApp, escrita pela Sil no briefing de 17/12/2026.
-  ["src/components/landing/catalogo/conteudo.ts", "Oi! Quanto custa essa bolsa?"],
-];
+const EXCECOES_EXCLAMACAO: readonly Excecao[] = [["src/routes/ajuda.tsx", "Recebemos a mensagem!"]];
 // "Transforma" é liberado em peça de venda (Sil, 26/10/2026). Só entra aqui a frase
-// que ela mesma escreveu, com o endereço exato: título dos preços da /vitrine-online.
+// que ela mesma escreveu, com o endereço exato: o subtítulo do topo da /vitrine-online
+// (briefing de 18/12/2026).
 const EXCECOES_VOCABULARIO: readonly Excecao[] = [
   [
-    "src/components/landing/catalogo/PaginaCatalogo.tsx",
-    "Transforme sua rotina de vendas por um preço que cabe no seu negócio.",
+    "src/components/landing/catalogo/conteudo.ts",
+    "transforme um único link em uma vitrine profissional com a identidade da sua marca",
   ],
 ];
 

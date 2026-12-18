@@ -6,7 +6,7 @@ import { HeaderCampanha, type BuscaCadastro } from "@/components/landing/BlocosL
 import { BotaoPrecos, PaginaCatalogo } from "@/components/landing/catalogo/PaginaCatalogo";
 import { CONTEUDO_GERAL } from "@/components/landing/catalogo/conteudo";
 
-// Landing do catálogo virtual, recriada em 17/12/2026 com o briefing da Sil. Topo de
+// Landing do catálogo virtual (briefing da Sil de 17/12/2026, compactada em 18/12). Topo de
 // campanha, sem menu, pra não abrir saída. Diferente das outras landings de campanha,
 // esta entra no Google (pedido do briefing): sem noindex, no sitemap e com dados
 // estruturados das perguntas. O endereço e a origem `vitrine-online` ficaram, pra não

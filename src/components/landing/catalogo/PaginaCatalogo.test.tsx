@@ -30,9 +30,8 @@ vi.mock("@/components/site/Reveal", () => ({
 const track = vi.fn();
 vi.mock("@/lib/analytics", () => ({ track: (...a: unknown[]) => track(...a) }));
 
-import { CTA, PaginaCatalogo } from "@/components/landing/catalogo/PaginaCatalogo";
+import { CTA, PaginaCatalogo, REFORCO } from "@/components/landing/catalogo/PaginaCatalogo";
 import { CONTEUDO_GERAL } from "@/components/landing/catalogo/conteudo";
-import { precoDoExemplo } from "@/components/landing/catalogo/calculoDeExemplo";
 
 afterEach(() => {
   cleanup();
@@ -61,49 +60,76 @@ function tudoQueSeLe(main: HTMLElement): string {
 const href = (a: HTMLElement) => a.getAttribute("href") ?? "";
 
 describe("landing do catálogo virtual (/vitrine-online)", () => {
-  it("tem um h1 só, com o título da Sil, e um h2 por seção", () => {
+  it("tem um h1 só, com o título da Sil, e as seis seções do briefing", () => {
     const main = montar();
     const h1 = within(main).getAllByRole("heading", { level: 1 });
     expect(h1.map((h) => h.textContent)).toEqual([CONTEUDO_GERAL.hero.titulo]);
-    expect(within(main).getAllByRole("heading", { level: 2 })).toHaveLength(12);
+    // Diagnóstico, transformação, benefícios, oferta, e a sexta em duas partes
+    // (perguntas e fecho).
+    expect(
+      within(main)
+        .getAllByRole("heading", { level: 2 })
+        .map((h) => h.textContent),
+    ).toEqual([
+      "Quantas oportunidades de venda podem estar esperando uma resposta sua?",
+      "Enquanto você cuida do seu negócio, seu catálogo continua trabalhando.",
+      "Seu negócio pode ser pequeno. A experiência de compra das suas clientes não precisa ser.",
+      "Tudo o que você precisa para profissionalizar suas vendas por menos de R$ 15 por mês.",
+      "Perguntas frequentes",
+      "Seu talento merece uma vitrine que nunca fecha.",
+    ]);
+  });
+
+  it("abre e fecha com a promessa central", () => {
+    const texto = montar().textContent ?? "";
+    expect(texto.split(REFORCO)).toHaveLength(3);
+    expect(texto).toContain(
+      "O problema não é vender pelo WhatsApp. É precisar fazer tudo por ele.",
+    );
+    expect(texto).toContain("Empreender já exige muito de você. Vender pode ser mais simples.");
   });
 
   it("anuncia os dois preços, a economia e a cobrança anual à vista", () => {
     const texto = montar().textContent ?? "";
-    expect(texto).toContain("R$ 14,90/mês");
+    expect(texto).toContain("R$ 14,90/mês • Sem comissão por venda • 7 dias de garantia.");
     expect(texto).toContain("R$ 119,90/ano");
     expect(texto).toContain("Economize R$ 58,90 por ano.");
-    expect(texto).toContain("33% de economia");
-    expect(texto).toContain("Equivalente a R$ 9,99 por mês, com cobrança anual à vista.");
-    expect(texto).toContain("R$ 119,90 cobrados anualmente.");
+    expect(texto).toContain("Aproximadamente 33% de economia");
+    expect(texto).toContain("Equivalente a R$ 9,99 por mês. Cobrança anual à vista.");
+    expect(texto).toContain("A partir de R$ 14,90 no plano mensal.");
+    expect(texto).toContain("Pagamento seguro via Stripe.");
   });
 
   it("diz os limites de verdade e nunca promete ilimitado, grátis ou teste", () => {
     const lido = tudoQueSeLe(montar());
     expect(lido).toContain("Até 300 produtos cadastrados");
-    expect(lido).toContain("Até quatro fotos por produto");
+    expect(lido).toContain("Até quatro fotografias por produto");
     expect(lido).not.toMatch(/ilimitad|sem limite/i);
-    expect(lido).not.toMatch(/gr[áa]tis|teste gr/i);
-    // A única menção a gratuito é a pergunta que responde "Não".
-    expect(lido.match(/gratuito/gi)).toHaveLength(1);
+    expect(lido).not.toMatch(/gr[áa]tis|gratuit|teste gr/i);
   });
 
-  it("não usa travessão nem as palavras vetadas no briefing e no CLAUDE.md", () => {
+  it("não inventa venda fechada, pagamento aprovado nem resultado garantido", () => {
+    const lido = tudoQueSeLe(montar());
+    expect(lido).not.toMatch(/venda (conclu[íi]da|realizada)|pagamento (aprovado|confirmado)/i);
+    expect(lido).not.toMatch(/garanti(mos|do|da)\b|dobr(e|ar) (suas|as) vendas|fature/i);
+    // Quem cobra a venda é a dona; o Stripe só aparece ligado à assinatura.
+    expect(lido.match(/Stripe/g)).toHaveLength(1);
+  });
+
+  it("não usa travessão nem o vocabulário vetado no CLAUDE.md", () => {
     const lido = tudoQueSeLe(montar());
     expect(lido).not.toContain("\u2014");
     expect(lido).not.toMatch(
-      /disruptiv|ecossistema|revolucion|potencializ|tecnologia de ponta|enquanto dorme|multipliqu|\bfeira\b|\betapa|jornada|do seu jeito|no seu ritmo|no seu tempo/i,
+      /disruptiv|ecossistema|revolucion|\bfeira\b|\betapa|jornada|do seu jeito|no seu ritmo|no seu tempo/i,
     );
     expect(lido).not.toMatch(/\bPremium\b|\bPro\b/);
   });
 
   it("os CTAs gerais descem pros preços e só os dois de assinar vão pro pagamento", () => {
     const main = montar();
-    for (const a of within(main).getAllByRole("link", { name: CTA }))
-      expect(href(a)).toBe("#planos");
-    expect(href(within(main).getByRole("link", { name: "Quero criar meu catálogo" }))).toBe(
-      "#planos",
-    );
+    const gerais = within(main).getAllByRole("link", { name: CTA });
+    expect(gerais).toHaveLength(2);
+    for (const a of gerais) expect(href(a)).toBe("#planos");
     expect(main.querySelector("#planos")).not.toBeNull();
 
     for (const ciclo of ["mensal", "anual"]) {
@@ -120,13 +146,42 @@ describe("landing do catálogo virtual (/vitrine-online)", () => {
 
   it("o catálogo demonstrativo abre a loja configurada, em outra aba e medido", () => {
     const main = montar();
-    const links = within(main).getAllByRole("link", { name: /Conhecer catálogo demonstrativo/ });
-    expect(links).toHaveLength(2);
+    const links = [
+      within(main).getByRole("link", { name: /Conhecer catálogo demonstrativo/ }),
+      within(main).getByRole("link", { name: /Explorar catálogo demonstrativo/ }),
+    ];
     for (const a of links) {
       expect(href(a)).toBe(CONTEUDO_GERAL.demo.url);
       expect(a.getAttribute("target")).toBe("_blank");
       expect(a.getAttribute("data-track")).toBe("catalogo_demo_clicado");
     }
+  });
+
+  it("mostra a compra em cinco telas, e a quinta é a mensagem de verdade", () => {
+    const main = montar();
+    const faixa = within(main).getByRole("list", { name: "A compra no catálogo, em cinco telas" });
+    const passos = within(faixa).getAllByRole("listitem");
+    expect(passos.map((p) => p.textContent?.replace(/^\d/, "").trim().split("*")[0])).toEqual([
+      "Acessa o catálogo",
+      "Conhece os produtos",
+      "Escolhe as opções",
+      "Monta o carrinho",
+      expect.stringMatching(/^Envia o pedido pelo WhatsApp/),
+    ]);
+    expect(within(faixa).getAllByRole("img")).toHaveLength(5);
+    // A mensagem usa espaço que não quebra depois de "R$".
+    const texto = (faixa.textContent ?? "").replaceAll("\u00a0", " ");
+    expect(texto).toContain("Pedido pela loja da Doces da Ana");
+    expect(texto).toContain("Caixa de brigadeiros gourmet, 6 un., Sortida x1");
+    expect(texto).toContain("Sinal de 50% pra começar");
+  });
+
+  it("as cinco perguntas viram um pedido só, com valor, cor e prazo", () => {
+    const main = montar();
+    for (const p of CONTEUDO_GERAL.perguntasRepetidas) expect(main.textContent).toContain(`“${p}”`);
+    const pedido = within(main).getByRole("img", { name: /^Pedido ilustrativo organizado/ });
+    expect(pedido.getAttribute("aria-label")).toContain("cor Bege, prazo de 7 dias úteis");
+    expect(pedido.textContent).toContain("R$ 89,90");
   });
 
   it("mostra os nove segmentos, e só vira link o que já tem página", () => {
@@ -136,8 +191,8 @@ describe("landing do catálogo virtual (/vitrine-online)", () => {
     expect(nomes).toContain("Sublimação");
     const main = montar();
     for (const nome of nomes) {
-      const h3 = within(main).getByRole("heading", { level: 3, name: nome });
-      expect(h3.closest("a")).toBeNull();
+      const h4 = within(main).getByRole("heading", { level: 4, name: nome });
+      expect(h4.closest("a")).toBeNull();
     }
     cleanup();
 
@@ -145,31 +200,30 @@ describe("landing do catálogo virtual (/vitrine-online)", () => {
       ...CONTEUDO_GERAL,
       segmentos: [{ ...CONTEUDO_GERAL.segmentos[0], href: "/catalogo-para-croche" }],
     };
-    const h3 = within(montar(comLink)).getByRole("heading", { level: 3, name: nomes[0] });
-    expect(h3.closest("a")?.getAttribute("href")).toBe("/catalogo-para-croche");
+    const h4 = within(montar(comLink)).getByRole("heading", { level: 4, name: nomes[0] });
+    expect(h4.closest("a")?.getAttribute("href")).toBe("/catalogo-para-croche");
   });
 
-  it("o preço do exemplo é o mesmo na loja, no pedido e na calculadora", () => {
-    const [produto] = CONTEUDO_GERAL.loja.produtos;
-    expect(precoDoExemplo()).toBe(produto.preco);
-    // A mensagem usa espaço que não quebra depois de "R$".
-    const texto = (montar().textContent ?? "").replaceAll("\u00a0", " ");
-    expect(texto).toContain("Total: R$ 89,90");
-    expect(texto).toContain("7 dias úteis");
+  it("as perguntas começam todas recolhidas", () => {
+    const main = montar();
+    const itens = main.querySelectorAll("#perguntas details");
+    expect(itens).toHaveLength(CONTEUDO_GERAL.perguntas.length);
+    for (const d of itens) expect(d.hasAttribute("open")).toBe(false);
   });
 
   it("registra a chegada nos preços uma vez só", () => {
-    const vigias: Array<{ cb: IntersectionObserverCallback; el?: Element }> = [];
+    const vigias: Array<{ cb: IntersectionObserverCallback; el?: Element; quantos: number }> = [];
     vi.stubGlobal(
       "IntersectionObserver",
       class {
         v: (typeof vigias)[number];
         constructor(cb: IntersectionObserverCallback) {
-          this.v = { cb };
+          this.v = { cb, quantos: 0 };
           vigias.push(this.v);
         }
         observe(el: Element) {
           this.v.el ??= el;
+          this.v.quantos++;
         }
         disconnect() {
           this.v.el = undefined;
@@ -177,7 +231,9 @@ describe("landing do catálogo virtual (/vitrine-online)", () => {
       },
     );
     montar();
-    const doPreco = vigias.filter((v) => v.el?.id === "planos");
+    // A barra do celular também vigia os preços, junto com outras zonas. O vigia
+    // da medição é o que olha só pra eles.
+    const doPreco = vigias.filter((v) => v.el?.id === "planos" && v.quantos === 1);
     expect(doPreco).toHaveLength(1);
     const chega = () => {
       if (doPreco[0].el)

@@ -176,7 +176,7 @@ describe("/vitrine-online", () => {
   it("leva as perguntas e o caminho da página em dado estruturado, sem preço", () => {
     const dados = (head(VitrineOnlineRoute).scripts ?? []).map((s) => JSON.parse(s.children));
     expect(dados.map((d) => d["@type"])).toEqual(["FAQPage", "BreadcrumbList"]);
-    expect(dados[0].mainEntity).toHaveLength(11);
+    expect(dados[0].mainEntity).toHaveLength(7);
     expect(JSON.stringify(dados)).not.toContain('"price"');
   });
 });

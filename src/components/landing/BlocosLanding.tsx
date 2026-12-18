@@ -944,11 +944,22 @@ export function PlanosLanding({
 /* ───────────────────────────── FAQ ───────────────────────────── */
 
 /** `details` nativo: abre sem JS e já é acessível pelo teclado. */
-export function FaqLanding({ perguntas }: { perguntas: { pergunta: string; resposta: string }[] }) {
+export function FaqLanding({
+  perguntas,
+  recolhido = false,
+}: {
+  perguntas: { pergunta: string; resposta: string }[];
+  /** Todas fechadas. Sem isso, a primeira já vem aberta. */
+  recolhido?: boolean;
+}) {
   return (
     <div className="max-w-[760px] border-t border-[var(--line)]">
       {perguntas.map((p, i) => (
-        <details key={p.pergunta} className="group border-b border-[var(--line)]" open={i === 0}>
+        <details
+          key={p.pergunta}
+          className="group border-b border-[var(--line)]"
+          open={!recolhido && i === 0}
+        >
           <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-5 text-[18px] font-semibold tracking-[-0.01em] text-[var(--ink)] [&::-webkit-details-marker]:hidden">
             {p.pergunta}
             <span
