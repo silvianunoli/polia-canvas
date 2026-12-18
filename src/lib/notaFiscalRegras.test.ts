@@ -7,19 +7,21 @@ import {
 } from "../../supabase/functions/_shared/documentoFiscal";
 import {
   CHAVE_CAMPO_DOCUMENTO,
+  diaDeEmitir,
   documentoDaCliente,
   documentoDoCampo,
-  erroTemporario,
   faturaGeraNota,
-  montarTomador,
-  podeEmitir,
+  faturasSemNota,
+  mesAnterior,
+  precisaAvisar,
   separarNumero,
+  statusAposReembolso,
   tipoDeReembolso,
-  valorEmReais,
+  type LinhaDaFila,
 } from "../../supabase/functions/_shared/notaFiscalRegras";
+import { dadosDaNota, montarEmailNotas } from "../../supabase/functions/_shared/emailNotas";
 
-// PAY-32 (12/10/2026): nota fiscal automática pela NFE.io e cancelamento
-// automático quando a assinatura é reembolsada.
+// PAY-66 (17/12/2026): fila de notas emitidas à mão na Contajá.
 
 describe("documento fiscal", () => {
   it("aceita CPF e CNPJ com dígito verificador certo, com ou sem máscara", () => {
@@ -70,29 +72,60 @@ describe("tipoDeReembolso", () => {
   });
 });
 
-describe("podeEmitir", () => {
-  it("fatura nova emite", () => {
-    expect(podeEmitir(null)).toBe(true);
-  });
-  it("reentrega do Stripe não emite a mesma nota duas vezes", () => {
-    expect(podeEmitir({ status: "emitida", nfeio_id: "abc" })).toBe(false);
-  });
-  it("tentativa que falhou antes da NFE.io aceitar pode tentar de novo", () => {
-    expect(podeEmitir({ status: "erro_emissao", nfeio_id: null })).toBe(true);
-    expect(podeEmitir({ status: "emitindo", nfeio_id: null })).toBe(true);
-  });
-  it("fatura reembolsada antes da nota sair não emite mais", () => {
-    expect(podeEmitir({ status: "cancelada", nfeio_id: null })).toBe(false);
+describe("statusAposReembolso", () => {
+  it("antes de emitir sai da fila; depois de emitir pede o cancelamento", () => {
+    expect(statusAposReembolso("pendente")).toBe("cancelada");
+    expect(statusAposReembolso("emitida")).toBe("a_cancelar");
+    expect(statusAposReembolso("cancelada")).toBeNull();
+    expect(statusAposReembolso("a_cancelar")).toBeNull();
   });
 });
 
-describe("erroTemporario", () => {
-  it("fora do ar e tempo esgotado tentam de novo; dado inválido não", () => {
-    expect(erroTemporario(500)).toBe(true);
-    expect(erroTemporario(408)).toBe(true);
-    expect(erroTemporario(429)).toBe(true);
-    expect(erroTemporario(400)).toBe(false);
-    expect(erroTemporario(401)).toBe(false);
+describe("diaDeEmitir", () => {
+  const ms = (iso: string) => Date.parse(iso);
+  it("espera os 7 dias de garantia", () => {
+    expect(diaDeEmitir(ms("2026-12-05T12:00:00-03:00"))).toBe("2026-12-13");
+  });
+  it("nunca passa do último dia do mês do pagamento", () => {
+    expect(diaDeEmitir(ms("2026-12-28T12:00:00-03:00"))).toBe("2026-12-31");
+    expect(diaDeEmitir(ms("2027-02-25T12:00:00-03:00"))).toBe("2027-02-28");
+  });
+  it("conta o dia de Brasília, não o do servidor", () => {
+    expect(diaDeEmitir(ms("2027-01-01T01:00:00Z"))).toBe("2026-12-31");
+  });
+});
+
+describe("precisaAvisar", () => {
+  const linha: LinhaDaFila = {
+    status: "pendente",
+    pago_em: "2026-12-28T15:00:00Z",
+    avisar_em: "2026-12-31",
+    avisada_em: null,
+  };
+  it("só a partir do dia marcado", () => {
+    expect(precisaAvisar(linha, "2026-12-30")).toBe(false);
+    expect(precisaAvisar(linha, "2026-12-31")).toBe(true);
+  });
+  it("linha antiga sem dia marcado já vale", () => {
+    expect(precisaAvisar({ ...linha, avisar_em: null }, "2026-12-30")).toBe(true);
+  });
+  it("relembra nos dias 1 e 4 o que ficou do mês anterior", () => {
+    const avisada = { ...linha, avisada_em: "2026-12-31T12:00:00Z" };
+    expect(precisaAvisar(avisada, "2027-01-01")).toBe(true);
+    expect(precisaAvisar(avisada, "2027-01-02")).toBe(false);
+    expect(precisaAvisar(avisada, "2027-01-04")).toBe(true);
+    expect(precisaAvisar(avisada, "2026-12-31")).toBe(false);
+  });
+  it("cancelamento avisa uma vez", () => {
+    const cancelar = { ...linha, status: "a_cancelar" as const };
+    expect(precisaAvisar(cancelar, "2026-12-29")).toBe(true);
+    expect(precisaAvisar({ ...cancelar, avisada_em: "2026-12-29T12:00:00Z" }, "2027-01-01")).toBe(
+      false,
+    );
+  });
+  it("emitida e cancelada não entram", () => {
+    expect(precisaAvisar({ ...linha, status: "emitida" }, "2027-01-01")).toBe(false);
+    expect(precisaAvisar({ ...linha, status: "cancelada" }, "2027-01-01")).toBe(false);
   });
 });
 
@@ -122,90 +155,6 @@ describe("separarNumero", () => {
   });
 });
 
-describe("montarTomador", () => {
-  const endereco = {
-    line1: "Rua das Flores, 123",
-    line2: "Apto 4",
-    city: "São Paulo",
-    state: "SP",
-    postal_code: "01310-100",
-    country: "BR",
-  };
-
-  it("pessoa física com endereço completo", () => {
-    expect(
-      montarTomador({
-        documento: "52998224725",
-        nome: "Ana Souza",
-        email: "ana@exemplo.com",
-        endereco,
-        codigoIbge: "3550308",
-        bairro: "Bela Vista",
-      }),
-    ).toEqual({
-      type: "NaturalPerson",
-      federalTaxNumber: 52998224725,
-      name: "Ana Souza",
-      email: "ana@exemplo.com",
-      address: {
-        country: "BRA",
-        postalCode: "01310100",
-        street: "Rua das Flores",
-        number: "123",
-        additionalInformation: "Apto 4",
-        district: "Bela Vista",
-        city: { code: "3550308", name: "São Paulo" },
-        state: "SP",
-      },
-    });
-  });
-
-  it("CNPJ vira pessoa jurídica", () => {
-    const t = montarTomador({
-      documento: "11222333000181",
-      nome: "Ana Ltda",
-      email: null,
-      endereco: null,
-      codigoIbge: null,
-      bairro: null,
-    });
-    expect(t.type).toBe("LegalEntity");
-    expect(t.federalTaxNumber).toBe(11222333000181);
-  });
-
-  it("sem código da cidade o endereço não vai (a prefeitura recusaria)", () => {
-    const t = montarTomador({
-      documento: "52998224725",
-      nome: "Ana",
-      email: null,
-      endereco,
-      codigoIbge: null,
-      bairro: null,
-    });
-    expect(t.address).toBeUndefined();
-  });
-
-  it("assinante antiga sem CPF vai como não identificada, só nome e e-mail", () => {
-    expect(
-      montarTomador({
-        documento: null,
-        nome: "Ana",
-        email: "ana@exemplo.com",
-        endereco: null,
-        codigoIbge: null,
-        bairro: null,
-      }),
-    ).toEqual({ name: "Ana", email: "ana@exemplo.com" });
-  });
-});
-
-describe("valorEmReais", () => {
-  it("converte centavos", () => {
-    expect(valorEmReais(2990)).toBe(29.9);
-    expect(valorEmReais(47900)).toBe(479);
-  });
-});
-
 describe("documentoDoCampo (campo do Checkout público)", () => {
   it("lê o CPF digitado no campo próprio", () => {
     expect(
@@ -221,5 +170,74 @@ describe("documentoDoCampo (campo do Checkout público)", () => {
     expect(documentoDoCampo([])).toBeNull();
     expect(documentoDoCampo(undefined)).toBeNull();
     expect(documentoDoCampo([{ key: "outro", text: { value: "52998224725" } }])).toBeNull();
+  });
+});
+
+describe("conferência do dia 1", () => {
+  const fatura = {
+    id: "in_1",
+    status: "paid",
+    amount_paid: 3990,
+    currency: "brl",
+    pagoEmMs: Date.parse("2026-12-31T22:00:00-03:00"),
+  };
+  it("acha o mês anterior, inclusive na virada do ano", () => {
+    expect(mesAnterior("2027-01-01")).toBe("2026-12");
+    expect(mesAnterior("2026-12-01")).toBe("2026-11");
+  });
+  it("aponta só o que foi pago no mês e não está na fila", () => {
+    expect(faturasSemNota([fatura], new Set(), "2026-12")).toHaveLength(1);
+    expect(faturasSemNota([fatura], new Set(["in_1"]), "2026-12")).toHaveLength(0);
+    expect(faturasSemNota([fatura], new Set(), "2027-01")).toHaveLength(0);
+    expect(faturasSemNota([{ ...fatura, amount_paid: 0 }], new Set(), "2026-12")).toHaveLength(0);
+  });
+  it("entra no e-mail", () => {
+    const e = montarEmailNotas(
+      [],
+      [],
+      [{ valorCentavos: 3990, pagoEm: "2026-12-31", linkStripe: "https://x.test/in_1" }],
+    );
+    expect(e.assunto).toBe("1 pagamento fora da fila");
+    expect(e.texto).toContain("31/12/2026, R$ 39,90");
+  });
+});
+
+describe("e-mail da nota pra emitir", () => {
+  const nota = {
+    nome: "Ana <Souza>",
+    documento: "52998224725",
+    email: "ana@exemplo.com",
+    endereco: {
+      line1: "Rua das Flores, 123",
+      line2: "Apto 4, Bela Vista",
+      city: "São Paulo",
+      state: "SP",
+      postal_code: "01310-100",
+    },
+    valorCentavos: 3990,
+    pagoEm: "2026-12-05",
+    linkStripe: "https://dashboard.stripe.com/customers/cus_1",
+  };
+
+  it("traz os dados na ordem da Contajá", () => {
+    const linhas = Object.fromEntries(dadosDaNota(nota));
+    expect(linhas["CPF"]).toBe("529.982.247-25");
+    expect(linhas["Logradouro"]).toBe("Rua das Flores");
+    expect(linhas["Número"]).toBe("123");
+    expect(linhas["Valor"]).toBe("R$ 39,90");
+    expect(linhas["Descrição"]).toContain("12/2026");
+  });
+
+  it("sem documento, diz que falta", () => {
+    const linhas = Object.fromEntries(dadosDaNota({ ...nota, documento: null }));
+    expect(linhas["CPF"]).toContain("sem documento");
+  });
+
+  it("assunto conta o que há e o HTML escapa o nome", () => {
+    const e = montarEmailNotas([nota], [{ ...nota, numeroNota: "7" }]);
+    expect(e.assunto).toBe("1 nota pra emitir e 1 nota pra cancelar");
+    expect(e.html).toContain("Ana &lt;Souza&gt;");
+    expect(e.html).not.toContain("Ana <Souza>");
+    expect(e.texto).toContain("NFS-e nº 7");
   });
 });

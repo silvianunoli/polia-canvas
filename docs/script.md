@@ -680,3 +680,15 @@ Sil, 01/12: a landing da Vitrine (GRW-108) queria dizer "a cliente faz o pedido 
 - Push hoje não alcança nenhuma dona de loja (2 aparelhos no total, nenhum de conta com Vitrine ativa). Quem entrega é o e-mail.
 - Tutoriais de Pedidos e da Vitrine online atualizados; novidade em 20261202120200 (entra com o gatilho).
 - 03/12: estrutura aplicada, função publicada e teste na `vitrine-sil-teste` (200, e-mail aceito pelo Resend; a segunda chamada voltou `sem_alvo`). A Sil aprovou o e-mail ("Aprovado, pode subir") e o gatilho e a novidade entraram junto com este commit.
+
+## 2026-12-17 — Nota fiscal pela Contajá (fila no lugar da NFE.io, PAY-66)
+
+A Sil cancelou a NFE.io e aprovou o fluxo semiautomático. A Contajá emite NFS-e, mas não achamos API: a emissão é à mão.
+
+- `invoice.paid` grava a nota como `pendente` em `notas_fiscais`, com `avisar_em` = dia do pagamento + 8 (passada a garantia de 7 dias), nunca depois do último dia do mês do pagamento.
+- Função `notas-a-emitir` (pg_cron, 9h de Brasília) manda um e-mail pra oi@usepolia.com.br com os dados na ordem das telas da Contajá. Relembra nos dias 1 e 4 o que ficou do mês anterior. Nome, CPF e endereço vêm do Stripe na hora do envio, não ficam no banco.
+- Reembolso total: pendente vira `cancelada`; emitida vira `a_cancelar` (Telegram + e-mail).
+- No dia 1 a função também compara as faturas pagas no mês anterior (Stripe) com a fila e relata o que ficou fora, sem gravar.
+- A Sil marca emitida/cancelada no office, em `/notas-fiscais`.
+- O agendamento fica em migração separada (`20261217180100`), aplicada só depois do e-mail de teste aprovado.
+- Sai `_shared/nfeio.ts`. Configurações e Privacidade trocam o texto.

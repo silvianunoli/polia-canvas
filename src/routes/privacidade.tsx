@@ -111,7 +111,7 @@ function PrivacidadePage() {
                 Política de Privacidade
               </h1>
               <p className="mt-3 text-[14px] text-[var(--ink-soft)]">
-                Última atualização: 01/12/2026 · Alinhada à LGPD (Lei 13.709/2018)
+                Última atualização: 17/12/2026 · Alinhada à LGPD (Lei 13.709/2018)
               </p>
               <p className="mt-6 text-[17px] leading-[1.7] text-[var(--ink-soft)]">
                 Os dados são da titular. Esta política explica, sem enrolação, o que a Pólia coleta,
@@ -237,8 +237,8 @@ function PrivacidadePage() {
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">Gerar texto com a IA da Pólia One</strong>{" "}
-                  (a assistente Poly e a ajuda pra completar o Planejamento) · base: execução
-                  de contrato. Vai para a IA só o pedido da titular e os dados do negócio que aquela
+                  (a assistente Poly e a ajuda pra completar o Planejamento) · base: execução de
+                  contrato. Vai para a IA só o pedido da titular e os dados do negócio que aquela
                   resposta usa.
                 </li>
                 <li>
@@ -356,8 +356,9 @@ function PrivacidadePage() {
                   <strong className="text-[var(--ink)]">Resend</strong>: envio dos e-mails da conta
                 </li>
                 <li>
-                  <strong className="text-[var(--ink)]">NFE.io</strong>: emissão da nota fiscal da
-                  assinatura, com nome, CPF ou CNPJ, e-mail e endereço de quem assina
+                  <strong className="text-[var(--ink)]">Contajá</strong>: contabilidade da empresa e
+                  emissão da nota fiscal da assinatura, com nome, CPF ou CNPJ, e-mail e endereço de
+                  quem assina
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">Google Firebase Cloud Messaging</strong>:
@@ -371,10 +372,10 @@ function PrivacidadePage() {
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">Google Gemini</strong>: a IA da Pólia One.
-                  Quando a titular usa a Poly ou pede ajuda pra completar um texto do
-                  Planejamento, o pedido e os dados do negócio que a
-                  resposta usa são enviados ao Google pra gerar o texto. A Pólia usa a versão paga
-                  da API, em que o Google não usa esse conteúdo pra treinar os modelos dele
+                  Quando a titular usa a Poly ou pede ajuda pra completar um texto do Planejamento,
+                  o pedido e os dados do negócio que a resposta usa são enviados ao Google pra gerar
+                  o texto. A Pólia usa a versão paga da API, em que o Google não usa esse conteúdo
+                  pra treinar os modelos dele
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">Google Analytics e Google Ads</strong>:

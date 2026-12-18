@@ -1093,8 +1093,8 @@ function ConfiguracoesPage() {
                 pré-condição de antes (plano pago, com cobrança de verdade). */}
             {!assinaturaCarregando && plano !== "beta" && assinatura?.preco && (
               <p className="max-w-[52ch] font-sans text-[13px] text-[var(--ink-soft)]">
-                A nota fiscal da sua assinatura é emitida automaticamente e chega no e-mail
-                cadastrado aqui na Pólia One.
+                A nota fiscal da sua assinatura chega no e-mail cadastrado aqui na Pólia One nos
+                dias seguintes ao pagamento.
               </p>
             )}
           </div>

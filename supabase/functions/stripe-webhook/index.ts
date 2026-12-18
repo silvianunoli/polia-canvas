@@ -29,17 +29,14 @@ import {
   type Cortesia,
 } from "../_shared/emailAtivacao.ts";
 import {
+  diaDeEmitir,
   documentoDaCliente,
   documentoDoCampo,
-  erroTemporario,
   faturaGeraNota,
-  montarTomador,
-  podeEmitir,
+  statusAposReembolso,
   tipoDeReembolso,
-  valorEmReais,
   type StatusNota,
 } from "../_shared/notaFiscalRegras.ts";
-import { buscarCep, cancelarNfse, emitirNfse, lerConfigNfeio } from "../_shared/nfeio.ts";
 
 // Stripe manda o corpo assinado (sem JWT de usuária) — esta função fica com
 // verify_jwt = false e valida a autenticidade pela assinatura HMAC do próprio
@@ -993,27 +990,21 @@ async function enviarEmailDaCompra(
 }
 
 // ---------------------------------------------------------------------------
-// Nota fiscal (PAY-32, 12/10/2026). Toda fatura paga vira NFS-e pela NFE.io,
-// e o reembolso total cancela a nota sozinho. A NFE.io manda o PDF pro e-mail
-// da cliente. Regras em _shared/notaFiscalRegras.ts.
-//
-// Erro temporário (NFE.io fora do ar, tempo esgotado) JOGA: o webhook devolve
-// 500 e o Stripe reentrega o evento. Erro que não melhora tentando de novo
-// (falta configurar, dado recusado) fica gravado na linha, vai pro Telegram e
-// o evento é dado como processado, senão o Stripe desligaria o endpoint
-// depois de dias de falha.
+// Nota fiscal (PAY-66, 17/12/2026). A nota é emitida à mão na Contajá: toda
+// fatura paga entra na fila notas_fiscais, a função notas-a-emitir avisa a Sil
+// depois da garantia, e o reembolso total tira da fila ou pede o cancelamento.
+// Regras em _shared/notaFiscalRegras.ts.
 
 interface LinhaNota {
   id: string;
   status: StatusNota;
-  nfeio_id: string | null;
-  tentativas: number;
+  avisada_em: string | null;
 }
 
 async function lerNota(stripeInvoiceId: string): Promise<LinhaNota | null> {
   const { data, error } = await supabaseAdmin
     .from("notas_fiscais")
-    .select("id, status, nfeio_id, tentativas")
+    .select("id, status, avisada_em")
     .eq("stripe_invoice_id", stripeInvoiceId)
     .maybeSingle();
   if (error) throw error;
@@ -1047,114 +1038,41 @@ async function documentoDoCheckout(invoice: Stripe.Invoice): Promise<string | nu
   }
 }
 
-async function emitirNotaDaFatura(invoice: Stripe.Invoice): Promise<void> {
+// Compra pela /planos: o CPF/CNPJ vem no campo próprio do Checkout. Guarda no
+// customer pra notas-a-emitir e as renovações acharem. Falha aqui não derruba o
+// webhook: o e-mail da nota avisa que falta o documento.
+async function guardarDocumentoNoCliente(invoice: Stripe.Invoice, customerId: string) {
+  try {
+    const cliente = await stripe.customers.retrieve(customerId, { expand: ["tax_ids"] });
+    if ("deleted" in cliente && cliente.deleted) return;
+    const c = cliente as Stripe.Customer;
+    if (documentoDaCliente(c.tax_ids?.data ?? [], c.metadata)) return;
+    const documento = await documentoDoCheckout(invoice);
+    if (documento) {
+      await stripe.customers.update(customerId, { metadata: { cpf_cnpj: documento } });
+    }
+  } catch (err) {
+    console.error("[stripe-webhook] Falha ao guardar CPF/CNPJ no customer:", err);
+  }
+}
+
+async function enfileirarNotaDaFatura(invoice: Stripe.Invoice): Promise<void> {
   if (!invoice.id || !faturaGeraNota(invoice)) return;
   const customerId =
     typeof invoice.customer === "string" ? invoice.customer : (invoice.customer?.id ?? null);
+  if (customerId) await guardarDocumentoNoCliente(invoice, customerId);
 
-  let linha = await lerNota(invoice.id);
-  if (!podeEmitir(linha)) return;
-  if (!linha) {
-    const { data, error } = await supabaseAdmin
-      .from("notas_fiscais")
-      .insert({
-        stripe_invoice_id: invoice.id,
-        stripe_customer_id: customerId,
-        valor_centavos: invoice.amount_paid,
-      })
-      .select("id, status, nfeio_id, tentativas")
-      .single();
-    if (error) {
-      // Duas entregas ao mesmo tempo: a outra criou a linha e está emitindo.
-      if ((error as { code?: string }).code === "23505") return;
-      throw error;
-    }
-    linha = data as LinhaNota;
-  }
-
-  const config = lerConfigNfeio((nome) => Deno.env.get(nome));
-  if (!config) {
-    await atualizarNota(linha.id, {
-      status: "erro_emissao",
-      erro: "NFE.io não configurada (NFEIO_API_KEY, NFEIO_COMPANY_ID, NFEIO_CODIGO_SERVICO)",
-    });
-    await dispararAlerta(
-      "nota_fiscal_nao_emitida",
-      "Nota fiscal não emitida: falta configurar a NFE.io",
-      {
-        fatura: invoice.id,
-      },
-    );
-    return;
-  }
-
-  // Dados da cliente: CPF/CNPJ como Tax ID e endereço, gravados no checkout.
-  let documento: string | null = null;
-  let nome: string | null = invoice.customer_name ?? null;
-  let endereco: Stripe.Address | null = invoice.customer_address ?? null;
-  if (customerId) {
-    const cliente = await stripe.customers.retrieve(customerId, { expand: ["tax_ids"] });
-    if (!("deleted" in cliente && cliente.deleted)) {
-      const c = cliente as Stripe.Customer;
-      documento = documentoDaCliente(c.tax_ids?.data ?? [], c.metadata);
-      nome = c.name ?? nome;
-      endereco = c.address ?? endereco;
-    }
-    // Compra pela /planos: o CPF/CNPJ vem no campo próprio do Checkout. Lê
-    // da sessão desta assinatura e guarda no customer, pra renovação achar
-    // direto. Não depende do checkout.session.completed ter chegado antes.
-    if (!documento) {
-      documento = await documentoDoCheckout(invoice);
-      if (documento) {
-        try {
-          await stripe.customers.update(customerId, { metadata: { cpf_cnpj: documento } });
-        } catch (err) {
-          console.error("[stripe-webhook] Falha ao guardar CPF/CNPJ no customer:", err);
-        }
-      }
-    }
-  }
-  const cep = endereco?.postal_code ? await buscarCep(endereco.postal_code) : null;
-  const tomador = montarTomador({
-    documento,
-    nome,
-    email: invoice.customer_email ?? null,
-    endereco,
-    codigoIbge: cep?.codigoIbge ?? null,
-    bairro: cep?.bairro ?? null,
+  const pagoEmMs = (invoice.status_transitions?.paid_at ?? invoice.created) * 1000;
+  const { error } = await supabaseAdmin.from("notas_fiscais").insert({
+    stripe_invoice_id: invoice.id,
+    stripe_customer_id: customerId,
+    valor_centavos: invoice.amount_paid,
+    status: "pendente",
+    pago_em: new Date(pagoEmMs).toISOString(),
+    avisar_em: diaDeEmitir(pagoEmMs),
   });
-
-  await atualizarNota(linha.id, { status: "emitindo", tentativas: linha.tentativas + 1 });
-  const resposta = await emitirNfse(config, {
-    tomador,
-    valor: valorEmReais(invoice.amount_paid),
-    externalId: invoice.id,
-  });
-
-  const nfeioId = typeof resposta.corpo?.id === "string" ? resposta.corpo.id : null;
-  if (resposta.ok && nfeioId) {
-    await atualizarNota(linha.id, {
-      status: "emitida",
-      nfeio_id: nfeioId,
-      nfeio_status:
-        typeof resposta.corpo?.flowStatus === "string" ? resposta.corpo.flowStatus : null,
-      erro: documento ? null : "Sem CPF/CNPJ no Stripe: nota como cliente não identificada",
-      emitida_em: new Date().toISOString(),
-    });
-    return;
-  }
-
-  // Aceitou sem devolver id: não tenta de novo (podia duplicar a nota), avisa.
-  const motivo = resposta.erro ?? "NFE.io respondeu sem o id da nota";
-  await atualizarNota(linha.id, { status: "erro_emissao", erro: motivo });
-  if (!resposta.ok && (erroTemporario(resposta.statusHttp) || resposta.statusHttp === 0)) {
-    throw new Error(`NFE.io indisponível ao emitir nota (${resposta.statusHttp}): ${motivo}`);
-  }
-  await dispararAlerta("nota_fiscal_nao_emitida", "Nota fiscal recusada pela NFE.io", {
-    fatura: invoice.id,
-    status_http: resposta.statusHttp,
-    motivo,
-  });
+  // 23505 = reentrega do Stripe: a fatura já está na fila.
+  if (error && (error as { code?: string }).code !== "23505") throw error;
 }
 
 // Fatura da cobrança reembolsada. Na API atual do Stripe a cobrança não traz
@@ -1187,55 +1105,26 @@ async function cancelarNotaDoReembolso(charge: Stripe.Charge): Promise<void> {
   }
 
   const linha = await lerNota(faturaId);
-  if (!linha || linha.status === "cancelada") return;
+  const novoStatus = linha ? statusAposReembolso(linha.status) : null;
+  if (!linha || !novoStatus) return;
 
-  // A nota ainda não tinha saído: marca cancelada e ela não sai mais.
-  if (!linha.nfeio_id) {
-    await atualizarNota(linha.id, {
-      status: "cancelada",
-      erro: "Reembolsada antes da nota ser emitida",
-      cancelada_em: new Date().toISOString(),
-    });
-    return;
-  }
-
-  const config = lerConfigNfeio((nome) => Deno.env.get(nome));
-  if (!config) {
-    await atualizarNota(linha.id, { status: "erro_cancelamento", erro: "NFE.io não configurada" });
-    await dispararAlerta(
-      "nota_fiscal_nao_cancelada",
-      "Nota fiscal não cancelada: falta configurar a NFE.io",
-      {
-        fatura: faturaId,
-      },
-    );
-    return;
-  }
-
-  const resposta = await cancelarNfse(config, linha.nfeio_id);
-  if (resposta.ok) {
-    await atualizarNota(linha.id, {
-      status: "cancelada",
-      erro: null,
-      cancelada_em: new Date().toISOString(),
-    });
-    return;
-  }
-
-  await atualizarNota(linha.id, { status: "erro_cancelamento", erro: resposta.erro });
-  if (erroTemporario(resposta.statusHttp) || resposta.statusHttp === 0) {
-    throw new Error(
-      `NFE.io indisponível ao cancelar nota (${resposta.statusHttp}): ${resposta.erro}`,
-    );
-  }
-  // Recusa da prefeitura (prazo de cancelamento passou, ISS já recolhido):
-  // aí é com o contador, e a Sil precisa saber.
-  await dispararAlerta("nota_fiscal_nao_cancelada", "Nota fiscal de reembolso NÃO foi cancelada", {
-    fatura: faturaId,
-    nota: linha.nfeio_id,
-    status_http: resposta.statusHttp,
-    motivo: resposta.erro,
+  // a_cancelar zera o aviso pra entrar no próximo e-mail.
+  await atualizarNota(linha.id, {
+    status: novoStatus,
+    ...(novoStatus === "cancelada"
+      ? { erro: "Reembolsada antes da nota ser emitida", cancelada_em: new Date().toISOString() }
+      : { avisada_em: null }),
   });
+  // Já avisada pra emitir: pode ter saído na Contajá sem estar marcada ainda.
+  if (novoStatus === "a_cancelar" || linha.avisada_em) {
+    await dispararAlerta(
+      "nota_fiscal_a_cancelar",
+      novoStatus === "a_cancelar"
+        ? "Reembolso: cancelar a nota na Contajá"
+        : "Reembolso: se a nota já saiu na Contajá, cancelar",
+      { fatura: faturaId },
+    );
+  }
 }
 
 Deno.serve(async (req) => {
@@ -1552,7 +1441,7 @@ Deno.serve(async (req) => {
         break;
       }
       case "invoice.paid": {
-        await emitirNotaDaFatura(event.data.object as Stripe.Invoice);
+        await enfileirarNotaDaFatura(event.data.object as Stripe.Invoice);
         break;
       }
       case "charge.refunded": {

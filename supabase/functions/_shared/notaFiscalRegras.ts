@@ -1,10 +1,10 @@
-// Regras puras da nota fiscal (PAY-32, 12/10/2026). Mesmo padrão do
+// Regras puras da fila de notas fiscais (PAY-66, 17/12/2026). Mesmo padrão do
 // stripeWebhookRegras.ts: sem import de runtime, testado pelo Vitest do app
-// (src/lib/notaFiscalRegras.test.ts). O stripe-webhook só fala com Stripe,
-// NFE.io e banco; o que DECIDE (emite ou não, cancela ou não, o que vai na
-// nota) mora aqui.
+// (src/lib/notaFiscalRegras.test.ts). A nota é emitida à mão na Contajá; o
+// stripe-webhook põe a fatura na fila e a função notas-a-emitir avisa a Sil.
 
 import { soDigitos, tipoDocumento } from "./documentoFiscal.ts";
+import { DIAS_GARANTIA } from "./stripeWebhookRegras.ts";
 
 export interface FaturaParaNota {
   status?: string | null;
@@ -24,9 +24,9 @@ export interface CobrancaReembolsada {
 }
 
 /**
- * "total": devolveu tudo, a nota é cancelada. "parcial": NFS-e não tem
- * cancelamento parcial, então a nota fica e a Sil é avisada. "nenhum": evento
- * sem valor devolvido.
+ * "total": devolveu tudo, a nota não sai (ou é cancelada). "parcial": NFS-e não
+ * tem cancelamento parcial, então a nota fica e a Sil é avisada. "nenhum":
+ * evento sem valor devolvido.
  */
 export function tipoDeReembolso(c: CobrancaReembolsada): "total" | "parcial" | "nenhum" {
   if (c.refunded === true || (c.amount > 0 && c.amount_refunded >= c.amount)) return "total";
@@ -34,25 +34,88 @@ export function tipoDeReembolso(c: CobrancaReembolsada): "total" | "parcial" | "
   return "nenhum";
 }
 
-// Estados da linha em notas_fiscais. "emitida" = a NFE.io aceitou o pedido
-// (ela segue processando com a prefeitura e manda o PDF pro e-mail da cliente).
-export type StatusNota =
-  | "emitindo"
-  | "emitida"
-  | "erro_emissao"
-  | "cancelada"
-  | "erro_cancelamento";
+// Estados da linha em notas_fiscais.
+export type StatusNota = "pendente" | "emitida" | "cancelada" | "a_cancelar";
 
-/** Pode pedir a nota (de novo)? Nunca pede duas vezes nem emite o que já foi reembolsado. */
-export function podeEmitir(linha: { status: StatusNota; nfeio_id: string | null } | null): boolean {
-  if (!linha) return true;
-  if (linha.nfeio_id) return false;
-  return linha.status === "emitindo" || linha.status === "erro_emissao";
+/** Situação da linha depois de um reembolso total; null = não muda. */
+export function statusAposReembolso(status: StatusNota): StatusNota | null {
+  if (status === "pendente") return "cancelada";
+  if (status === "emitida") return "a_cancelar";
+  return null;
 }
 
-/** Erro da NFE.io que vale tentar de novo (Stripe reentrega o evento). */
-export function erroTemporario(statusHttp: number): boolean {
-  return statusHttp === 408 || statusHttp === 429 || statusHttp >= 500;
+// Brasília é UTC-3 o ano todo (sem horário de verão desde 2019).
+const FUSO_MS = 3 * 60 * 60 * 1000;
+
+/** Dia (AAAA-MM-DD) em Brasília de um instante em milissegundos. */
+export function diaEmBrasilia(ms: number): string {
+  return new Date(ms - FUSO_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * Dia de avisar a Sil pra emitir: o primeiro depois da garantia de 7 dias, mas
+ * nunca depois do último dia do mês do pagamento (a nota sai na competência da
+ * venda).
+ */
+export function diaDeEmitir(pagoEmMs: number): string {
+  const local = new Date(pagoEmMs - FUSO_MS);
+  const ano = local.getUTCFullYear();
+  const mes = local.getUTCMonth();
+  const depoisDaGarantia = Date.UTC(ano, mes, local.getUTCDate() + DIAS_GARANTIA + 1);
+  const fimDoMes = Date.UTC(ano, mes + 1, 0);
+  return new Date(Math.min(depoisDaGarantia, fimDoMes)).toISOString().slice(0, 10);
+}
+
+export interface LinhaDaFila {
+  status: StatusNota;
+  pago_em: string | null;
+  avisar_em: string | null;
+  avisada_em: string | null;
+}
+
+/** Dias em que o que ficou do mês anterior é relembrado (o prazo é o dia 5). */
+const DIAS_DE_LEMBRETE = [1, 4];
+
+/** A linha entra no e-mail de hoje (AAAA-MM-DD em Brasília)? */
+export function precisaAvisar(linha: LinhaDaFila, hoje: string): boolean {
+  if (linha.status !== "pendente" && linha.status !== "a_cancelar") return false;
+  if (!linha.avisada_em) {
+    if (linha.status === "a_cancelar") return true;
+    return !linha.avisar_em || linha.avisar_em <= hoje;
+  }
+  if (linha.status !== "pendente" || !linha.pago_em) return false;
+  const mesDoPagamento = diaEmBrasilia(Date.parse(linha.pago_em)).slice(0, 7);
+  return (
+    DIAS_DE_LEMBRETE.includes(Number(hoje.slice(8, 10))) &&
+    mesDoPagamento < hoje.slice(0, 7) &&
+    diaEmBrasilia(Date.parse(linha.avisada_em)) < hoje
+  );
+}
+
+/** Mês (AAAA-MM) anterior ao do dia informado (AAAA-MM-DD). */
+export function mesAnterior(hoje: string): string {
+  const ano = Number(hoje.slice(0, 4));
+  const mes = Number(hoje.slice(5, 7));
+  return new Date(Date.UTC(ano, mes - 2, 1)).toISOString().slice(0, 7);
+}
+
+export interface FaturaPaga extends FaturaParaNota {
+  id: string;
+  pagoEmMs: number;
+}
+
+/**
+ * Conferência do dia 1: faturas pagas no mês que deveriam ter nota e não estão
+ * na fila (webhook que não chegou).
+ */
+export function faturasSemNota(
+  faturas: FaturaPaga[],
+  naFila: Set<string>,
+  mes: string,
+): FaturaPaga[] {
+  return faturas.filter(
+    (f) => faturaGeraNota(f) && !naFila.has(f.id) && diaEmBrasilia(f.pagoEmMs).startsWith(mes),
+  );
 }
 
 export interface EnderecoStripe {
@@ -102,52 +165,10 @@ export function documentoDoCampo(campos: CampoCheckout[] | null | undefined): st
 
 /**
  * Separa "Rua X, 123" em rua e número. O Stripe guarda a linha inteira em
- * line1; a nota pede os dois separados. Sem número reconhecível vai "S/N".
+ * line1; a Contajá pede os dois separados. Sem número reconhecível vai "S/N".
  */
 export function separarNumero(line1: string): { rua: string; numero: string } {
   const m = line1.trim().match(/^(.*?)[,\s]+(?:n[ºo°.]?\s*)?(\d+[A-Za-z]?)\s*$/i);
   if (m && m[1].trim()) return { rua: m[1].trim().replace(/,$/, ""), numero: m[2] };
   return { rua: line1.trim(), numero: "S/N" };
-}
-
-export interface DadosTomador {
-  documento: string | null;
-  nome: string | null;
-  email: string | null;
-  endereco: EnderecoStripe | null;
-  /** Código IBGE da cidade, achado pelo CEP. Sem ele o endereço não vai. */
-  codigoIbge: string | null;
-  bairro: string | null;
-}
-
-/** Tomador no formato da NFE.io. Sem documento, vai só nome e e-mail ("não identificado"). */
-export function montarTomador(d: DadosTomador): Record<string, unknown> {
-  const tomador: Record<string, unknown> = {};
-  const tipo = d.documento ? tipoDocumento(d.documento) : null;
-  if (d.documento && tipo) {
-    tomador.type = tipo === "cnpj" ? "LegalEntity" : "NaturalPerson";
-    tomador.federalTaxNumber = Number(soDigitos(d.documento));
-  }
-  if (d.nome) tomador.name = d.nome;
-  if (d.email) tomador.email = d.email;
-  const e = d.endereco;
-  if (e?.line1 && e.postal_code && d.codigoIbge && (e.country ?? "BR") === "BR") {
-    const { rua, numero } = separarNumero(e.line1);
-    tomador.address = {
-      country: "BRA",
-      postalCode: soDigitos(e.postal_code),
-      street: rua,
-      number: numero,
-      ...(e.line2 ? { additionalInformation: e.line2 } : {}),
-      district: d.bairro ?? "",
-      city: { code: d.codigoIbge, name: e.city ?? "" },
-      state: e.state ?? "",
-    };
-  }
-  return tomador;
-}
-
-/** Valor da fatura em reais, com 2 casas (a NFE.io recebe decimal). */
-export function valorEmReais(centavos: number): number {
-  return Math.round(centavos) / 100;
 }
