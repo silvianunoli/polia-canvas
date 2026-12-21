@@ -110,15 +110,10 @@ function procurar(
 // "Recebemos a mensagem!" fica de propósito: exceção aprovada pela Sil (COPY-11).
 const EXCECOES_TRAVESSAO: readonly Excecao[] = [];
 const EXCECOES_EXCLAMACAO: readonly Excecao[] = [["src/routes/ajuda.tsx", "Recebemos a mensagem!"]];
-// "Transforma" é liberado em peça de venda (Sil, 26/10/2026). Só entra aqui a frase
-// que ela mesma escreveu, com o endereço exato: o subtítulo do topo da /vitrine-online
-// (briefing de 18/12/2026).
-const EXCECOES_VOCABULARIO: readonly Excecao[] = [
-  [
-    "src/components/landing/catalogo/conteudo.ts",
-    "transforme um único link em uma vitrine profissional com a identidade da sua marca",
-  ],
-];
+// "Transforma" é liberado em peça de venda (Sil, 26/10/2026), mas só entra aqui a frase
+// que ela mesma escrever, com o endereço exato. A única que havia (o subtítulo antigo do
+// topo da /vitrine-online) saiu quando ela enxugou o topo, em 19/12/2026.
+const EXCECOES_VOCABULARIO: readonly Excecao[] = [];
 
 describe("regras de marca no texto visível do src", () => {
   it("varreu o código de verdade (sanidade da varredura)", () => {

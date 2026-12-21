@@ -17,7 +17,14 @@ const prazo = (dias: number) => `${dias} dias úteis`;
 
 /* ───────────────────────────── topo ───────────────────────────── */
 
-/** O catálogo demonstrativo no celular, com os dois selos do conceito "aberto 24 horas". */
+/**
+ * O catálogo demonstrativo no celular, com os dois selos do conceito "aberto 24 horas".
+ *
+ * O print tem 640x1280 e abre com a faixa "Loja de exemplo..." (140px). O recorte 2:3
+ * com 43,75% de deslocamento mostra dos 140px aos 1100px: começa no nome da loja e
+ * termina logo depois do botão "Ver os produtos". Assim a primeira tela do celular já
+ * mostra a loja e as fotos, e quem diz que é loja de exemplo é a legenda embaixo.
+ */
 export function CelularDoTopo({
   demo,
   className = "",
@@ -27,8 +34,8 @@ export function CelularDoTopo({
 }) {
   return (
     <figure className={className}>
-      <div className="relative rounded-[24px] bg-[var(--accent)] px-6 pb-[88px] pt-8 md:px-10">
-        <div className="mx-auto w-full max-w-[250px] overflow-hidden rounded-[32px] border-[6px] border-[var(--ink)] bg-white lg:max-w-[280px]">
+      <div className="relative rounded-[24px] bg-[var(--accent)] px-6 pb-[88px] pt-7 md:px-10 lg:pt-8">
+        <div className="mx-auto w-full max-w-[260px] overflow-hidden rounded-[32px] border-[6px] border-[var(--ink)] bg-white lg:max-w-[300px]">
           <img
             src={demo.imagem.src}
             alt={demo.imagem.alt}
@@ -37,7 +44,7 @@ export function CelularDoTopo({
             loading="eager"
             fetchPriority="high"
             decoding="async"
-            className="aspect-[9/14] w-full object-cover object-top"
+            className="aspect-[2/3] w-full object-cover object-[center_43.75%]"
           />
         </div>
         <p

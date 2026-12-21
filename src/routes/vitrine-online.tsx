@@ -54,6 +54,7 @@ function VitrineOnline() {
     <div className="polia-v3 min-h-screen bg-[var(--bg)] text-[var(--ink)]">
       <HeaderCampanha
         busca={busca}
+        baixoNoCelular
         botao={
           <BotaoPrecos origem={origem} contexto="header" compacto>
             Quero meu catálogo

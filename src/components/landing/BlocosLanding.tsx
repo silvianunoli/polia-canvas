@@ -183,19 +183,26 @@ export function HeaderCampanha({
   busca,
   premium = false,
   botao,
+  baixoNoCelular = false,
 }: {
   busca: BuscaCadastro;
   /** Landings Premium: o botão do topo vende o Premium em vez do cadastro. */
   premium?: boolean;
   /** Botão próprio da landing, no lugar do de cadastro (ex.: /vitrine-online desce pros preços). */
   botao?: ReactNode;
+  /** 56px no celular em vez de 64px, pra sobrar primeira tela pro produto (/vitrine-online). */
+  baixoNoCelular?: boolean;
 }) {
   return (
     <header className="z-30 border-b border-[var(--line)] bg-[var(--bg)] md:sticky md:top-0">
       <a href="#conteudo" className="skip-link">
         Pular para o conteúdo
       </a>
-      <div className={`${CONTAINER} flex h-16 items-center justify-between gap-4`}>
+      <div
+        className={`${CONTAINER} flex items-center justify-between gap-4 ${
+          baixoNoCelular ? "h-14 md:h-16" : "h-16"
+        }`}
+      >
         {/* 44px de altura: o logo sozinho tem 24px, abaixo do piso de toque do projeto. */}
         <Link
           to="/"

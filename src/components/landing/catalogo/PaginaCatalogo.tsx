@@ -343,38 +343,45 @@ export function PaginaCatalogo({
     <>
       <main id="conteudo">
         {/* 1 · TOPO: desejo, venda e automação. h1 e botão chegam prontos do servidor. */}
-        <Secao className="!pb-[clamp(40px,5vw,72px)] !pt-[clamp(24px,3vw,40px)]">
-          <div className="grid grid-cols-1 items-center gap-x-[clamp(32px,5vw,64px)] gap-y-8 lg:grid-cols-[7fr_5fr]">
-            <div>
+        {/*
+            A ordem do código é a do celular (briefing de 19/12/2026): texto, botão, preço,
+            catálogo e só então o botão do demonstrativo, pra o catálogo já aparecer na
+            primeira tela. No desktop a grade põe os dois botões lado a lado e o catálogo
+            na coluna da direita; as linhas 1fr de cima e de baixo centram o texto nele.
+        */}
+        <Secao className="!pb-[clamp(32px,5vw,72px)] !pt-5 md:!pt-[clamp(24px,3vw,40px)]">
+          <div className="grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,43%)] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:gap-x-3">
+            <div className="lg:col-span-2 lg:col-start-1 lg:row-start-2">
               <Eyebrow>{c.hero.apoio}</Eyebrow>
-              <h1 className="mt-4 text-[clamp(31px,4.3vw,58px)] font-bold leading-[1.05] tracking-[-0.03em] text-balance">
+              <h1 className="mt-3 text-[clamp(31px,4.3vw,58px)] font-bold leading-[1.05] tracking-[-0.03em] text-balance lg:mt-4">
                 <TituloDoTopo titulo={c.hero.titulo} />
               </h1>
-              <p className="mt-5 max-w-[56ch] text-[clamp(17px,1.5vw,19px)] leading-[1.55] text-[var(--ink)]">
+              <p className="mt-3 max-w-[46ch] text-[clamp(17px,1.6vw,20px)] leading-[1.5] text-[var(--ink)] lg:mt-5">
                 {c.hero.subtitulo}
               </p>
-              <p className="mt-3 max-w-[56ch] text-[16px] leading-[1.6] text-[var(--ink-soft)]">
-                {c.hero.texto}
-              </p>
-              <p className="mt-4 max-w-[44ch] text-[17px] font-semibold leading-[1.4] text-[var(--ink)]">
-                {REFORCO}
-              </p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <BotaoPrecos origem={origem} contexto="hero" botaoRef={heroCta} />
-                <LinkDemo demo={c.demo} origem={origem} contexto="hero">
-                  Conhecer catálogo demonstrativo
-                </LinkDemo>
-              </div>
-              <p className="mt-4 text-[15px] leading-[1.6] text-[var(--ink-soft)]">
-                <b className="font-semibold text-[var(--ink)]">{precoBR(precoMensal)}/mês</b> •{" "}
-                <span className="whitespace-nowrap">Sem comissão por venda</span> •{" "}
-                <span className="whitespace-nowrap">{diasGarantia} dias de garantia.</span>
-              </p>
             </div>
+            <BotaoPrecos
+              origem={origem}
+              contexto="hero"
+              botaoRef={heroCta}
+              className="mt-5 sm:justify-self-start lg:col-start-1 lg:row-start-3 lg:mt-7"
+            />
+            <p className="mt-3 text-[15px] leading-[1.5] text-[var(--ink-soft)] lg:col-span-2 lg:col-start-1 lg:row-start-4 lg:mt-4">
+              <b className="font-semibold text-[var(--ink)]">{precoBR(precoMensal)}/mês</b> ·{" "}
+              <span className="whitespace-nowrap">{diasGarantia} dias de garantia</span>
+            </p>
             <CelularDoTopo
               demo={c.demo}
-              className="max-lg:mx-auto max-lg:w-full max-lg:max-w-[440px]"
+              className="mt-6 max-lg:w-full max-lg:max-w-[440px] lg:col-start-3 lg:row-span-5 lg:row-start-1 lg:ml-[clamp(24px,4vw,52px)] lg:mt-0 lg:self-center"
             />
+            <LinkDemo
+              demo={c.demo}
+              origem={origem}
+              contexto="hero"
+              className="mt-4 sm:justify-self-start lg:col-start-2 lg:row-start-3 lg:mt-7"
+            >
+              Conhecer catálogo demonstrativo
+            </LinkDemo>
           </div>
         </Secao>
 

@@ -9,7 +9,9 @@ import { OFERTA_CATALOGO } from "@/lib/ofertaCatalogo";
  * src/lib/ofertaCatalogo.ts).
  *
  * Copy do briefing da Sil de 18/12/2026 (a versão compacta, em seis seções, que
- * vende primeiro e organiza depois). Mudança de texto passa por ela.
+ * vende primeiro e organiza depois). O topo foi enxugado por ela em 19/12/2026:
+ * apoio, título, uma frase e os botões, pra o catálogo aparecer na primeira tela do
+ * celular. Mudança de texto passa por ela.
  */
 
 const PASTA = "/marketing/landing/catalogo";
@@ -62,7 +64,7 @@ export type ConteudoCatalogo = {
   origem: string;
   caminho: string;
   seo: { titulo: string; descricao: string };
-  hero: { apoio: string; titulo: string; subtitulo: string; texto: string };
+  hero: { apoio: string; titulo: string; subtitulo: string };
   perguntasRepetidas: string[];
   pedido: PedidoDeExemplo;
   segmentos: Segmento[];
@@ -82,11 +84,9 @@ export const CONTEUDO_GERAL: ConteudoCatalogo = {
   },
   hero: {
     apoio: "Catálogo virtual inteligente",
-    titulo: "Seu negócio aberto 24 horas por dia, 7 dias por semana. Mesmo enquanto você dorme.",
+    titulo: "Seu negócio aberto 24 horas por dia. Mesmo enquanto você dorme.",
     subtitulo:
-      "Automatize o recebimento de pedidos, potencialize suas vendas e transforme um único link em uma vitrine profissional com a identidade da sua marca.",
-    texto:
-      "Com a Pólia One, suas clientes conhecem seus produtos, escolhem suas opções e enviam pedidos diretamente para o seu WhatsApp, a qualquer hora do dia.",
+      "Automatize seus pedidos pelo WhatsApp com um catálogo virtual personalizado para sua marca.",
   },
   perguntasRepetidas: [
     "Qual é o valor?",
@@ -158,7 +158,7 @@ export const CONTEUDO_GERAL: ConteudoCatalogo = {
     url: "https://one.usepolia.com.br/loja/doces-da-ana",
     imagem: {
       src: `${PASTA}/demo-doces-da-ana.webp`,
-      alt: "Catálogo da Doces da Ana aberto no celular: o aviso de loja de exemplo, o banner Monte a mesa de doces da festa com fotos de brigadeiros, a chamada Doce de festa, feito por encomenda e os botões Ver os produtos e Como encomendar.",
+      alt: "Catálogo da Doces da Ana aberto no celular: o nome da loja, o banner Monte a mesa de doces da festa com fotos de brigadeiros, a chamada Doce de festa, feito por encomenda e o botão Ver os produtos.",
     },
     aviso: "Os produtos e os preços não são reais.",
     confirmada: true,

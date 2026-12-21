@@ -80,9 +80,27 @@ describe("landing do catálogo virtual (/vitrine-online)", () => {
     ]);
   });
 
-  it("abre e fecha com a promessa central", () => {
+  it("o topo tem só apoio, título, uma frase, botão e preço, e o catálogo vem antes do demonstrativo", () => {
+    const topo = montar().querySelector("section") as HTMLElement;
+    // Ordem do celular pedida pela Sil em 19/12/2026: é a ordem do código.
+    const ordem = Array.from(topo.querySelectorAll("h1, p, a, figure"))
+      .filter((el) => !el.closest("figure") || el.tagName === "FIGURE")
+      .map((el) => (el.tagName === "FIGURE" ? "catálogo" : (el.textContent ?? "").trim()));
+    expect(ordem).toEqual([
+      "Catálogo virtual inteligente",
+      "Seu negócio aberto 24 horas por dia. Mesmo enquanto você dorme.",
+      "Automatize seus pedidos pelo WhatsApp com um catálogo virtual personalizado para sua marca.",
+      CTA,
+      "R$ 14,90/mês · 7 dias de garantia",
+      "catálogo",
+      "Conhecer catálogo demonstrativo (abre em outra aba)",
+    ]);
+  });
+
+  it("fecha com a promessa central", () => {
     const texto = montar().textContent ?? "";
-    expect(texto.split(REFORCO)).toHaveLength(3);
+    // A promessa central fecha a página; o topo ficou só com título, uma frase e botões.
+    expect(texto.split(REFORCO)).toHaveLength(2);
     expect(texto).toContain(
       "O problema não é vender pelo WhatsApp. É precisar fazer tudo por ele.",
     );
@@ -91,7 +109,7 @@ describe("landing do catálogo virtual (/vitrine-online)", () => {
 
   it("anuncia os dois preços, a economia e a cobrança anual à vista", () => {
     const texto = montar().textContent ?? "";
-    expect(texto).toContain("R$ 14,90/mês • Sem comissão por venda • 7 dias de garantia.");
+    expect(texto).toContain("R$ 14,90/mês · 7 dias de garantia");
     expect(texto).toContain("R$ 119,90/ano");
     expect(texto).toContain("Economize R$ 58,90 por ano.");
     expect(texto).toContain("Aproximadamente 33% de economia");
