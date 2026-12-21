@@ -14,7 +14,7 @@ export const GANHO_POR_ROTA: Record<string, string> = {
   "/financeiro/resumo": "O {plano} monta o resumo do mês pro contador, em PDF e CSV.",
   // Produtos, Calculadora, Pedidos e Vitrine online abrem a partir do Vitrine
   // (PAY-57, 30/11/2026). A Encomenda da Calculadora segue no Premium.
-  "/produtos": "O {plano} abre os Produtos sem limite, com foto, variação, custo e preço.",
+  "/produtos": "O {plano} abre os Produtos, com foto, variação, custo e preço.",
   "/calculadora": "O {plano} abre a Calculadora de preço pra produto e serviço.",
   "/catalogo":
     "O {plano} abre a Vitrine online: a cliente escolhe a peça e o pedido entra no quadro.",

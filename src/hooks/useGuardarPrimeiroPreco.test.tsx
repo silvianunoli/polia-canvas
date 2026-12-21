@@ -157,7 +157,7 @@ describe("useGuardarPrimeiroPreco (GRW-90)", () => {
     const { result } = montar({ ativo: true, pronto: true, preco: 10, margem: "20" });
     await passar(2100);
     expect(result.current.estado).toBe("erro");
-    expect(result.current.erro).toMatch(/catálogo do plano Grátis já está cheio/);
+    expect(result.current.erro).toMatch(/cadastro de produtos do plano já está cheio/);
     banco.erroInsert = null;
     await act(async () => {
       result.current.tentarDeNovo();

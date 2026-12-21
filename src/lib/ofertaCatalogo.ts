@@ -1,5 +1,5 @@
 import { MAX_FOTOS_PRODUTO } from "@/lib/loja";
-import { DIAS_GARANTIA } from "@/lib/planos";
+import { COTA_VITRINE_PRODUTOS, DIAS_GARANTIA } from "@/lib/planos";
 
 /**
  * A oferta do catálogo virtual, num lugar só (landing /vitrine-online, 17/12/2026).
@@ -12,13 +12,13 @@ import { DIAS_GARANTIA } from "@/lib/planos";
  * antes de publicar, então a landing não vai ao ar anunciando um preço e cobrando
  * outro. A ordem é: Prices novos no Stripe, secrets, planos.ts, e aí publicar.
  *
- * LIMITE: os 300 produtos ainda não são aplicados no cadastro (tarefa separada). As
- * fotos por produto já são, e vêm de loja.ts.
+ * LIMITE: os 300 produtos são o teto de produtos ativos do plano Vitrine, aplicado
+ * na tela e no banco desde ONE-277 (planos.ts). As fotos por produto vêm de loja.ts.
  */
 export const OFERTA_CATALOGO = {
   precoMensal: 14.9,
   precoAnual: 119.9,
-  maxProdutos: 300,
+  maxProdutos: COTA_VITRINE_PRODUTOS,
   fotosPorProduto: MAX_FOTOS_PRODUTO,
   diasGarantia: DIAS_GARANTIA,
 } as const;

@@ -20,9 +20,19 @@ import { useUserMeta } from "@/hooks/useUserMeta";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { Vazio } from "@/components/layout/Vazio";
 import { BTN_ACAO, BTN_MIUDO, BTN_MIUDO_ACAO } from "@/lib/botoes";
-import { COTAS_CONFERE, temNumerosDoMes, temVitrine } from "@/lib/planos";
+import { temNumerosDoMes, temVitrine } from "@/lib/planos";
+import {
+  cotaCheia,
+  cotaDeProdutos,
+  pertoDoTeto,
+  restanteDaCota,
+  textoCotaCheia,
+  textoPertoDoTeto,
+  textoReativarCheio,
+  textoReativarVarios,
+} from "@/lib/cotaProdutos";
+import { ehErroDeCota } from "@/lib/primeiroPreco";
 import { SELECT_PRODUTO } from "@/components/produtos/colunasProduto";
-import { ehPlanoGratis } from "@/lib/planoGratis";
 import { toastErro, toastSucesso } from "@/lib/toast";
 import { BlockError } from "@/components/ui/BlockError";
 import { sobraDoProduto } from "@/lib/precificacao.functions";
@@ -122,7 +132,6 @@ function ProdutosPage() {
   const meta = useUserMeta();
   // Grátis do jeito que a trava de rota entende (cancelada conta) e só depois
   // de o perfil carregar: antes o cadeado de cota piscava pra quem paga.
-  const ehConfere = ehPlanoGratis(meta);
   const { aba: abaDaUrl } = Route.useSearch();
   const aba: AbaProdutos = abaDaUrl ?? "catalogo";
   const trocarAba = (nova: AbaProdutos) =>
@@ -212,15 +221,18 @@ function ProdutosPage() {
         : { coluna, direcao: direcaoInicial(coluna) },
     );
 
-  // Cota do plano Grátis: 5 produtos ativos. Os mais antigos por created_at ficam
-  // dentro da cota; o excedente (de um downgrade, por ex.) vira somente
-  // leitura — mesma regra imposta pela trigger do banco (20260727130000).
+  // Teto de produtos ativos do plano (lib/cotaProdutos): 300 no Vitrine (ONE-277)
+  // e 5 na conta sem plano. Na conta sem plano, os mais antigos por created_at
+  // ficam dentro da cota e o excedente (de um downgrade, por ex.) vira somente
+  // leitura, mesma regra da trigger do banco (20260727130000). No Vitrine nada
+  // vira somente leitura: o teto só segura cadastrar e reativar (20261221190000).
+  const cota = cotaDeProdutos(meta);
   const idsExcedentes = useMemo(() => {
-    if (!ehConfere) return new Set<string>();
+    if (!cota?.excedenteSoLeitura) return new Set<string>();
     const porCriacao = [...produtos].sort((a, b) => a.created_at.localeCompare(b.created_at));
-    return new Set(porCriacao.slice(COTAS_CONFERE.produtos).map((p) => p.id));
-  }, [ehConfere, produtos]);
-  const cotaAtingida = ehConfere && produtos.length >= COTAS_CONFERE.produtos;
+    return new Set(porCriacao.slice(cota.limite).map((p) => p.id));
+  }, [cota?.excedenteSoLeitura, cota?.limite, produtos]);
+  const cotaAtingida = cotaCheia(cota, produtos.length);
 
   // Desde 24/11/2026 (ONE-254) o cadastro é uma página, não a janela estreita,
   // e a Calculadora abre dentro da seção Preço. Recalcular abre o próprio
@@ -266,8 +278,8 @@ function ProdutosPage() {
       console.error("produto_chave", error);
       const reativando = "arquivado" in mudanca && !mudanca.arquivado;
       toastErro(
-        reativando && cotaAtingida
-          ? `No plano Grátis cabem ${COTAS_CONFERE.produtos} produtos ativos. Desative um pra ativar este.`
+        reativando && cota && ehErroDeCota(error.message)
+          ? textoReativarCheio(cota)
           : "A Pólia One não conseguiu salvar a mudança. Tenta de novo.",
       );
       return;
@@ -371,10 +383,8 @@ function ProdutosPage() {
 
   const gravarEmMassa = async (acao: AcaoEmMassa, alvos: Produto[]): Promise<boolean> => {
     if (!userId || alvos.length === 0 || gravandoEmMassa) return false;
-    if (acao === "ativar" && ehConfere && produtos.length + alvos.length > COTAS_CONFERE.produtos) {
-      toastErro(
-        `No plano Grátis cabem ${COTAS_CONFERE.produtos} produtos ativos. Hoje são ${produtos.length}, então dá pra ativar até ${Math.max(0, COTAS_CONFERE.produtos - produtos.length)}.`,
-      );
+    if (acao === "ativar" && cota && produtos.length + alvos.length > cota.limite) {
+      toastErro(textoReativarVarios(cota, produtos.length));
       return false;
     }
     const mudanca =
@@ -390,8 +400,8 @@ function ProdutosPage() {
     setGravandoEmMassa(false);
     if (error) {
       toastErro(
-        acao === "ativar" && ehConfere
-          ? `No plano Grátis cabem ${COTAS_CONFERE.produtos} produtos ativos. Desative algum pra ativar estes.`
+        acao === "ativar" && cota && ehErroDeCota(error)
+          ? textoReativarVarios(cota, produtos.length)
           : "A Pólia One não conseguiu salvar a mudança. Nada foi alterado, tenta de novo.",
       );
       return false;
@@ -559,10 +569,12 @@ function ProdutosPage() {
         </Abas.Content>
 
         <Abas.Content value="catalogo" className="mt-6 focus-visible:outline-none">
-          {cotaAtingida && (
-            <div className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-[13px] text-[var(--ink-soft)]">
-              No plano Grátis você cria até {COTAS_CONFERE.produtos} produtos. Suba pro Premium pra
-              deixar ilimitado.{" "}
+          {cota && (cotaAtingida || pertoDoTeto(cota, produtos.length)) && (
+            <div
+              role="status"
+              className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-[13px] text-[var(--ink-soft)]"
+            >
+              {cotaAtingida ? textoCotaCheia(cota) : textoPertoDoTeto(cota, produtos.length)}{" "}
               {/* Botão de assinar leva ao checkout, não a outra tela de bloqueio. */}
               <Link
                 to="/assinar"
@@ -693,7 +705,8 @@ function ProdutosPage() {
         <ModalImportarProdutos
           userId={userId}
           nomesExistentes={produtos.map((p) => p.nome)}
-          restanteCota={ehConfere ? Math.max(0, COTAS_CONFERE.produtos - produtos.length) : null}
+          cota={cota}
+          restanteCota={restanteDaCota(cota, produtos.length)}
           onClose={() => setImportarAberto(false)}
           onMudou={() => qc.invalidateQueries({ queryKey: ["produtos", userId] })}
         />

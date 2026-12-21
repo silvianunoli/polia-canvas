@@ -14,6 +14,8 @@ import { sobraDoProduto, type CalculadoraBreakdown } from "@/lib/precificacao.fu
 import { Campo } from "@/components/ui/Campo";
 import { Modal } from "@/components/ui/Modal";
 import { toastErro } from "@/lib/toast";
+import { TEXTO_CADASTRO_CHEIO } from "@/lib/cotaProdutos";
+import { ehErroDeCota } from "@/lib/primeiroPreco";
 import { BTN_ACAO, BTN_ACAO_CONTORNO, BTN_MIUDO } from "@/lib/botoes";
 import {
   fmt,
@@ -67,7 +69,7 @@ export function FormularioProduto({
   casca: "janela" | "pagina";
   /** Página aberta pelo "Recalcular preço": a calculadora já vem aberta. */
   calculadoraAberta?: boolean;
-  /** Produto novo com o catálogo do Grátis cheio: mostra o aviso e não salva. */
+  /** Produto novo com o teto de produtos do plano cheio: mostra o aviso e não salva. */
   bloqueadoPorCota?: ReactNode;
 }) {
   const edit = !!produtoEdit;
@@ -305,7 +307,11 @@ export function FormularioProduto({
       if (error || !criado) {
         setSalvando(false);
         console.error("produto_salvar", error);
-        setErro("A Pólia One não conseguiu salvar o produto. Tenta de novo.");
+        setErro(
+          ehErroDeCota(error?.message)
+            ? TEXTO_CADASTRO_CHEIO
+            : "A Pólia One não conseguiu salvar o produto. Tenta de novo.",
+        );
         return;
       }
       const gravadas = await fotos.salvar(criado.id);

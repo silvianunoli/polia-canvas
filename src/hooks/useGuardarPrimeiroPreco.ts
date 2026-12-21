@@ -110,7 +110,7 @@ export function useGuardarPrimeiroPreco({
       if (error || !data) {
         console.error("primeiro_preco_guardar", error);
         falha = ehErroDeCota(error?.message)
-          ? "O catálogo do plano Grátis já está cheio, então esse preço não foi guardado. Os números continuam na tela."
+          ? "O cadastro de produtos do plano já está cheio, então esse preço não foi guardado. Os números continuam na tela."
           : "A Pólia One não conseguiu guardar esse preço agora. Os números continuam na tela.";
         track("primeiro_preco_falhou", { motivo: error?.message || "erro_desconhecido" });
       } else {

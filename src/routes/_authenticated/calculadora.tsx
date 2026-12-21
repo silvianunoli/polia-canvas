@@ -5,8 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSupabaseSession } from "@/hooks/useSupabaseSession";
 import { useUserMeta } from "@/hooks/useUserMeta";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
-import { COTAS_CONFERE } from "@/lib/planos";
-import { ehPlanoGratis } from "@/lib/planoGratis";
+import { cotaCheia, cotaDeProdutos } from "@/lib/cotaProdutos";
 import { useDadosDaCalculadora } from "@/components/produtos/useDadosDaCalculadora";
 import { useCustosMarca } from "@/components/financeiro/custosMarcaDados";
 import { Calculadora } from "@/components/produtos/Calculadora";
@@ -23,9 +22,9 @@ interface CalculadoraSearch {
   tipo?: TipoPreco;
 }
 
-// Ferramenta própria, separada do catálogo de Produtos. Abre no plano Grátis:
-// calcular não gasta cota. Só guardar o resultado como produto passa pela cota
-// do catálogo (5 no Grátis), a mesma da trigger do banco.
+// Ferramenta própria, separada do catálogo de Produtos. Calcular não gasta cota.
+// Só guardar o resultado como produto passa pelo teto do plano (300 produtos
+// ativos no Vitrine, lib/cotaProdutos), o mesmo das triggers do banco.
 export const Route = createFileRoute("/_authenticated/calculadora")({
   head: () => ({
     meta: [
@@ -56,9 +55,8 @@ function CalculadoraPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const meta = useUserMeta();
-  // Cancelada conta como Grátis e o cadeado espera o perfil carregar
-  // (antes piscava pra quem paga).
-  const ehConfere = ehPlanoGratis(meta);
+  // O teto espera o perfil carregar (antes o aviso piscava pra quem não tem teto).
+  const cota = cotaDeProdutos(meta);
 
   const [prefill, setPrefill] = useState<Prefill | null>(null);
   const [modalAberto, setModalAberto] = useState(false);
@@ -70,10 +68,10 @@ function CalculadoraPage() {
   const custosMarca = useCustosMarca(userId);
 
   // Quantos produtos ativos ela já tem, pra avisar da cota antes de abrir o
-  // modal de salvar (só o Grátis tem teto).
+  // modal de salvar (só plano com teto pergunta).
   const totalProdutosQuery = useQuery({
     queryKey: ["produtos-total-ativos", userId],
-    enabled: !!userId && ehConfere,
+    enabled: !!userId && !!cota,
     queryFn: async () => {
       const { count } = await supabase
         .from("produtos")
@@ -83,7 +81,7 @@ function CalculadoraPage() {
       return count ?? 0;
     },
   });
-  const cotaAtingida = ehConfere && (totalProdutosQuery.data ?? 0) >= COTAS_CONFERE.produtos;
+  const cotaAtingida = cotaCheia(cota, totalProdutosQuery.data ?? 0);
 
   // Já tem preço calculado? Mesma régua do passo dos Primeiros passos (produto
   // com calculadora_breakdown). Sem preço, o primeiro resultado é guardado
@@ -172,10 +170,10 @@ function CalculadoraPage() {
         </p>
       )}
 
-      {cotaAtingida && !produtoRecalcular && (
+      {cota && cotaAtingida && !produtoRecalcular && (
         <p className="mb-6 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-[13px] text-[var(--ink-soft)]">
-          Seu catálogo do plano Grátis já tem {COTAS_CONFERE.produtos} produtos. Dá pra calcular à
-          vontade, e guardar mais um pede o Premium.{" "}
+          O plano {cota.nomePlano} já está com os {cota.limite} produtos ativos que cabem nele. Dá
+          pra calcular à vontade; guardar mais um pede desativar um produto ou o Premium.{" "}
           <Link
             to="/assinar"
             search={{ plano: "controle" }}

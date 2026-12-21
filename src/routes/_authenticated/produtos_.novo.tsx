@@ -6,8 +6,7 @@ import { useUserMeta } from "@/hooks/useUserMeta";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { FormularioProduto } from "@/components/produtos/FormularioProduto";
 import { chavesDoCatalogo } from "@/components/produtos/colunasProduto";
-import { COTAS_CONFERE } from "@/lib/planos";
-import { ehPlanoGratis } from "@/lib/planoGratis";
+import { cotaCheia, cotaDeProdutos, textoCotaCheia } from "@/lib/cotaProdutos";
 
 // Cadastro de produto em página (ONE-254, 24/11/2026): saiu da janela estreita
 // pra caber a Calculadora dentro da seção Preço. `calcular` abre a calculadora.
@@ -29,14 +28,15 @@ function NovoProduto() {
   const { user } = useSupabaseSession();
   const userId = user?.id;
   const meta = useUserMeta();
-  const ehConfere = ehPlanoGratis(meta);
+  const cota = cotaDeProdutos(meta);
   const qc = useQueryClient();
   const navigate = useNavigate();
 
-  // Mesma cota da lista e da trigger do banco: 5 produtos ativos no Grátis.
+  // Mesmo teto da lista e das triggers do banco (lib/cotaProdutos): 300 produtos
+  // ativos no Vitrine, 5 na conta sem plano.
   const totalQuery = useQuery({
     queryKey: ["produtos-total-ativos", userId],
-    enabled: !!userId && ehConfere,
+    enabled: !!userId && !!cota,
     queryFn: async () => {
       const { count } = await supabase
         .from("produtos")
@@ -46,7 +46,7 @@ function NovoProduto() {
       return count ?? 0;
     },
   });
-  const cotaAtingida = ehConfere && (totalQuery.data ?? 0) >= COTAS_CONFERE.produtos;
+  const cotaAtingida = cotaCheia(cota, totalQuery.data ?? 0);
 
   const voltar = () => void navigate({ to: "/produtos" });
 
@@ -67,10 +67,9 @@ function NovoProduto() {
             voltar();
           }}
           bloqueadoPorCota={
-            cotaAtingida ? (
+            cota && cotaAtingida ? (
               <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-[13px] text-[var(--ink-soft)]">
-                No plano Grátis cabem {COTAS_CONFERE.produtos} produtos ativos. Desative um na lista
-                ou assine o Premium pra cadastrar mais.{" "}
+                {textoCotaCheia(cota)}{" "}
                 <Link
                   to="/assinar"
                   search={{ plano: "controle" }}

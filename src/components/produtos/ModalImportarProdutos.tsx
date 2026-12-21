@@ -8,7 +8,13 @@ import { track } from "@/lib/analytics";
 import { registrar } from "@/lib/founder-eventos";
 import { toastErro, toastSucesso } from "@/lib/toast";
 import { baixarCsv, gerarCsv } from "@/lib/csv";
-import { COTAS_CONFERE } from "@/lib/planos";
+import {
+  TEXTO_CADASTRO_CHEIO,
+  textoCabemNaImportacao,
+  textoPassouNaImportacao,
+  type CotaDeProdutos,
+} from "@/lib/cotaProdutos";
+import { ehErroDeCota } from "@/lib/primeiroPreco";
 import { Modal } from "@/components/ui/Modal";
 import { BTN_ACAO, BTN_ACAO_CONTORNO, BTN_MIUDO } from "@/lib/botoes";
 import { decodificarArquivo, MAX_BYTES_ARQUIVO } from "@/lib/importarExtrato";
@@ -43,13 +49,16 @@ const TIPOS: ProdutoTipo[] = ["fisico", "digital", "servico"];
 export function ModalImportarProdutos({
   userId,
   nomesExistentes,
+  cota,
   restanteCota,
   onClose,
   onMudou,
 }: {
   userId: string;
   nomesExistentes: string[];
-  /** Quantos ainda cabem no plano Grátis; null quando não há teto. */
+  /** O teto de produtos do plano (lib/cotaProdutos); null quando não há. */
+  cota: CotaDeProdutos | null;
+  /** Quantos ainda cabem no plano; null quando não há teto. */
   restanteCota: number | null;
   onClose: () => void;
   onMudou: () => void;
@@ -77,7 +86,7 @@ export function ModalImportarProdutos({
     let cabem = restanteCota ?? Infinity;
     setItens(
       produtos.map((produto, i) => {
-        // No Grátis, marca só o que cabe; o resto ela escolhe se troca.
+        // Com teto no plano, marca só o que cabe; o resto ela escolhe se troca.
         const marcado = !repetidos[i] && cabem > 0;
         if (marcado) cabem--;
         return { produto, jaExiste: repetidos[i], marcado, tipo: produto.tipo };
@@ -122,7 +131,7 @@ export function ModalImportarProdutos({
 
   const marcados = itens.filter((i) => i.marcado);
   const jaExistem = itens.filter((i) => i.jaExiste).length;
-  const passouDaCota = restanteCota !== null && marcados.length > restanteCota;
+  const passouDaCota = !!cota && restanteCota !== null && marcados.length > restanteCota;
 
   const atualizar = (indice: number, mudanca: Partial<Item>) =>
     setItens((lista) => lista.map((it, i) => (i === indice ? { ...it, ...mudanca } : it)));
@@ -152,8 +161,8 @@ export function ModalImportarProdutos({
         if (ids.length > 0) await supabase.from("produtos").delete().in("id", ids);
         setImportando(false);
         toastErro(
-          /cota|limite/i.test(error.message ?? "")
-            ? `O plano Grátis guarda até ${COTAS_CONFERE.produtos} produtos. Nada foi gravado.`
+          ehErroDeCota(error.message)
+            ? `${TEXTO_CADASTRO_CHEIO} Nada foi gravado.`
             : "A Pólia One não conseguiu importar. Nada foi gravado, tenta de novo.",
         );
         return;
@@ -273,10 +282,9 @@ export function ModalImportarProdutos({
           >
             Baixar a planilha modelo
           </button>
-          {restanteCota !== null && (
+          {cota && restanteCota !== null && (
             <p className="mt-2 text-[13px] text-[var(--muted)]">
-              No plano Grátis{" "}
-              {restanteCota === 1 ? "cabe mais 1 produto" : `cabem mais ${restanteCota} produtos`}.
+              {textoCabemNaImportacao(cota, restanteCota)}
             </p>
           )}
         </div>
@@ -314,10 +322,9 @@ export function ModalImportarProdutos({
               {recusadas.length > 5 ? ` e mais ${recusadas.length - 5}` : ""}.
             </p>
           )}
-          {passouDaCota && (
+          {passouDaCota && cota && (
             <p role="alert" className="mt-2 text-[13px] text-[var(--danger)]">
-              No plano Grátis cabem mais {restanteCota}. Desmarque{" "}
-              {marcados.length - (restanteCota ?? 0)} pra importar.
+              {textoPassouNaImportacao(cota, restanteCota ?? 0, marcados.length)}
             </p>
           )}
           <ul className="mt-3 divide-y divide-[var(--line)] border-y border-[var(--line)]">

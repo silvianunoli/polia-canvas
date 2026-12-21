@@ -13,7 +13,13 @@
 // Sem `trecho`, a página mostra só o passo a passo: Anúncios nos canais fica sem
 // clipe porque só o Mercado Livre conecta. O vídeo foi refeito em 06/11/2026 (ONE-143).
 
-import { VIRADA_PRECOS, ehRotaProjete, tierMinimoDaRota, tiersPagos } from "@/lib/planos";
+import {
+  COTA_VITRINE_PRODUTOS,
+  VIRADA_PRECOS,
+  ehRotaProjete,
+  tierMinimoDaRota,
+  tiersPagos,
+} from "@/lib/planos";
 
 // Preço fixado na data da virada, sem ler o relógio: esta lista monta quando o
 // módulo carrega, e no Worker o relógio ainda não anda nessa hora. Com `tiersPagos()`
@@ -315,8 +321,8 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      `Vitrine, ${reaisDoPlano(PRECOS.vitrine.precoMensal)} por mês: Painel, Vitrine online, Produtos e Pedidos sem limite e a Calculadora de preço. O resto do sistema aparece com cadeado no menu.`,
-      `Premium, ${reaisDoPlano(PRECOS.controle.precoMensal)} por mês: tudo do Vitrine, mais Vendas, Estoque, Financeiro, Clientes, Calendário, Metas, a assistente Poly, Projeção, Encomenda, Equipamentos e Resumo pro contador.`,
+      `Vitrine, ${reaisDoPlano(PRECOS.vitrine.precoMensal)} por mês: Painel, Vitrine online, Produtos com até ${COTA_VITRINE_PRODUTOS} ativos, Pedidos sem limite e a Calculadora de preço. O resto do sistema aparece com cadeado no menu.`,
+      `Premium, ${reaisDoPlano(PRECOS.controle.precoMensal)} por mês: tudo do Vitrine, mais Produtos sem limite, Vendas, Estoque, Financeiro, Clientes, Calendário, Metas, a assistente Poly, Projeção, Encomenda, Equipamentos e Resumo pro contador.`,
       `Pro, ${reaisDoPlano(PRECOS.projete.precoMensal)} por mês: tudo do Premium, mais a conexão com o Mercado Livre e a Poly lendo os números do mês antes de responder.`,
       `No anual, Premium e Pro custam 10 mensalidades: Premium ${reaisDoPlano(PRECOS.controle.precoAnual)} e Pro ${reaisDoPlano(PRECOS.projete.precoAnual)}. O Vitrine anual sai por ${reaisDoPlano(PRECOS.vitrine.precoAnual)}.`,
       "Todo plano tem 7 dias de garantia, contados da assinatura: cancelou nesse prazo, a Pólia devolve o valor inteiro. A renovação e a troca de plano não abrem um prazo novo.",
@@ -433,7 +439,8 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "Produtos abre em todo plano, do Vitrine ao Pro, sem limite de produtos.",
+      `Produtos abre em todo plano, do Vitrine ao Pro. No Vitrine cabem até ${COTA_VITRINE_PRODUTOS} produtos ativos; no Premium e no Pro não há limite.`,
+      'Produto inativo não conta nesse limite: desligar a chave "Ativo" de um produto abre espaço pra outro.',
       "Produto não se apaga, só fica inativo, pra não perder o histórico de venda.",
       "A planilha aceita .csv ou .txt, até 5 MB e até 1000 produtos por vez.",
       'As abas "Materiais e receitas", "Estoque" e "Equipamentos" ficam na mesma tela, ao lado do "Catálogo", cada uma com o número do que tem nela.',
@@ -450,6 +457,10 @@ const LISTA = [
         pergunta: "O lucro da lista desconta taxa e imposto",
         resposta:
           'Só quando o preço veio da Calculadora. Use "Recalcular preço", no menu "⋯" da linha, ou "Calcular o preço" dentro do cadastro, pra entrar com essas porcentagens.',
+      },
+      {
+        pergunta: 'O botão "+ Produto" ficou desligado',
+        resposta: `O plano Vitrine guarda até ${COTA_VITRINE_PRODUTOS} produtos ativos, e a conta chegou nesse número. Desligue a chave "Ativo" de um produto que não vende mais, ou assine o Premium, que não tem limite de produtos.`,
       },
     ],
   },
@@ -494,7 +505,7 @@ const LISTA = [
       },
     ],
     bomSaber: [
-      "A Calculadora abre em todo plano, do Vitrine ao Pro, e guarda o preço no produto sem limite.",
+      "A Calculadora abre em todo plano, do Vitrine ao Pro, e guarda o preço no produto. Calcular não conta no limite de produtos do Vitrine; guardar um produto novo conta.",
       'A aba "Encomenda (sob medida)" mostra o preço no Premium e no Pro.',
       "Com a Meta do mês criada, a Calculadora mostra quantas vendas desse produto fecham a meta.",
       'No Premium, "Quanto esse preço deixa em cada canal" compara o lucro por canal, com as taxas salvas em Vendas.',

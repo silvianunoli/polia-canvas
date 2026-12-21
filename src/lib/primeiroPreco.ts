@@ -55,7 +55,7 @@ export function tipoDoProduto(perfil: PerfilCalculadora): "fisico" | "servico" {
   return perfil === "servico" ? "servico" : "fisico";
 }
 
-/** A trigger assert_cota_confere recusou (catálogo do Grátis cheio). */
+/** Uma trigger de teto de produtos recusou: assert_cota_confere ou assert_limite_produtos_vitrine. */
 export function ehErroDeCota(mensagem: string | null | undefined): boolean {
   return !!mensagem && /limite do plano|cota do plano/i.test(mensagem);
 }

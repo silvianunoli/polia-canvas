@@ -155,7 +155,8 @@ const ROTAS_TIER: { prefixo: string; tier: Tier }[] = [
   { prefixo: "/como-usar", tier: "confere" }, // tutorial narrado: a conta travada também lê
   // Loja da marca (22/11/2026): serviço do Pólia Lab, vale pra quem tem a loja, em qualquer plano.
   { prefixo: "/loja-da-marca", tier: "confere" },
-  // O plano Vitrine (PAY-57): Produtos e Pedidos sem limite, Calculadora e a Vitrine online.
+  // O plano Vitrine (PAY-57): Produtos (até 300 ativos, ONE-277), Pedidos sem limite,
+  // Calculadora e a Vitrine online.
   { prefixo: "/produtos", tier: "vitrine" },
   { prefixo: "/calculadora", tier: "vitrine" },
   { prefixo: "/pedidos", tier: "vitrine" },
@@ -204,6 +205,14 @@ export const COTAS_CONFERE = {
   // (assert_cota_cartoes, migration 20261008210000).
   cartoes: 100,
 } as const;
+
+/**
+ * Teto de produtos ativos do plano Vitrine (ONE-277, 21/12/2026). É o número que a
+ * landing /vitrine-online anuncia (ofertaCatalogo.ts lê daqui). Premium e Pro
+ * seguem sem teto. O banco trava igual: assert_limite_produtos_vitrine, migration
+ * 20261221190000. Produto inativo não conta, como na cota antiga.
+ */
+export const COTA_VITRINE_PRODUTOS = 300;
 
 /** Mensagem do limite de cartões, igual na tela e no erro do banco. */
 export const MSG_LIMITE_CARTOES =
@@ -329,7 +338,10 @@ const INFO_VITRINE: InfoTierPago = {
         "Vitrine online da marca: a cliente escolhe a peça, a variação e confirma, e o pedido entra no quadro",
       novoAte: "2026-12-31",
     },
-    { id: "catalogo", texto: "Produtos sem limite, com foto, variação, custo e preço" },
+    {
+      id: "catalogo",
+      texto: `Até ${COTA_VITRINE_PRODUTOS} produtos, com foto, variação, custo e preço`,
+    },
     { id: "pedidos", texto: "Quadro de Pedidos sem limite, do combinado à entrega" },
     {
       id: "calculadora",
@@ -499,8 +511,11 @@ const IDS_QUE_DESCEM = ["projecao", "resumo-contador", "encomenda"];
 // A Vitrine online saiu do Pro em 22/11 e, desde 30/11 (PAY-57), mora no plano
 // Vitrine, que o Premium inclui inteiro ("Tudo do Vitrine").
 const IDS_QUE_SAEM_DO_PRO = [...IDS_QUE_DESCEM, "vitrine"];
-// O que o Premium repetia do Vitrine (catálogo e pedidos sem limite) sai da lista dele.
-const IDS_DO_PREMIUM_QUE_O_VITRINE_JA_TEM = ["catalogo", "pedidos"];
+// O que o Premium repetia do Vitrine (pedidos sem limite) sai da lista dele. O
+// catálogo fica, com texto próprio: no Vitrine são até 300 produtos (ONE-277) e
+// o Premium tira o teto.
+const IDS_DO_PREMIUM_QUE_O_VITRINE_JA_TEM = ["pedidos"];
+const CATALOGO_DO_PREMIUM = { id: "catalogo", texto: "Produtos sem limite de quantidade" };
 const NOVO_DEZ_2026 = "2026-12-31";
 
 function montarTiersDez2026(): Record<TierPago, InfoTierPago> {
@@ -510,9 +525,9 @@ function montarTiersDez2026(): Record<TierPago, InfoTierPago> {
     if (!b) throw new Error(`Benefício "${id}" não está na lista do Pro.`);
     return { ...b, novoAte: NOVO_DEZ_2026 };
   });
-  const premiumSemRepetir = controle.beneficios.filter(
-    (b) => !IDS_DO_PREMIUM_QUE_O_VITRINE_JA_TEM.includes(b.id),
-  );
+  const premiumSemRepetir = controle.beneficios
+    .filter((b) => !IDS_DO_PREMIUM_QUE_O_VITRINE_JA_TEM.includes(b.id))
+    .map((b) => (b.id === "catalogo" ? CATALOGO_DO_PREMIUM : b));
   const posFinanceiro = premiumSemRepetir.findIndex((b) => b.id === "financeiro") + 1;
   return {
     vitrine: INFO_VITRINE,
