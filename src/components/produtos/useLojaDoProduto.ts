@@ -40,7 +40,6 @@ export interface CategoriaDaLoja {
 
 interface DadosDoProduto {
   categoria_id: string | null;
-  colecao_id: string | null;
   prazo_dias_uteis: number | null;
   eixos_variacao: unknown;
   peso_kg: number | null;
@@ -64,6 +63,38 @@ const LIMITES_PACOTE: Record<keyof PacoteDoProduto, number> = {
   comprimentoCm: 200,
 };
 const pacoteEmTexto = (n: number | null) => (n == null ? "" : String(n).replace(".", ","));
+
+/** Um produto pode estar em várias coleções (produto_colecoes). Grava só o que mudou. */
+async function gravarColecoes(userId: string, produtoId: string, ids: string[]): Promise<string | null> {
+  const falhou = "A Pólia One não conseguiu salvar as coleções. Tenta de novo.";
+  const tabela = () => supabase.from("produto_colecoes" as never);
+  const { data, error } = await tabela().select("colecao_id").eq("produto_id" as never, produtoId as never);
+  if (error) {
+    console.error("colecoes_ler", error);
+    return falhou;
+  }
+  const antes = ((data ?? []) as unknown as Array<{ colecao_id: string }>).map((c) => c.colecao_id);
+  const sair = antes.filter((id) => !ids.includes(id));
+  if (ids.length) {
+    const linhas = ids.map((colecao_id, ordem) => ({ produto_id: produtoId, colecao_id, user_id: userId, ordem }));
+    const { error: e } = await tabela().upsert(linhas as never, { onConflict: "produto_id,colecao_id" });
+    if (e) {
+      console.error("colecoes_salvar", e);
+      return falhou;
+    }
+  }
+  if (sair.length) {
+    const { error: e } = await tabela()
+      .delete()
+      .eq("produto_id" as never, produtoId as never)
+      .in("colecao_id" as never, sair as never);
+    if (e) {
+      console.error("colecoes_tirar", e);
+      return falhou;
+    }
+  }
+  return null;
+}
 
 export function useLojaDoProduto(
   userId: string,
@@ -105,12 +136,12 @@ export function useLojaDoProduto(
     queryKey: ["produto-na-loja", produtoId],
     enabled: temLoja && !!produtoId,
     queryFn: async () => {
-      const [{ data: produto, error: e1 }, { data: skus, error: e2 }, { data: saldos, error: e3 }] =
+      const [{ data: produto, error: e1 }, { data: skus, error: e2 }, { data: saldos, error: e3 }, { data: cols, error: e4 }] =
         await Promise.all([
           supabase
             .from("produtos")
             .select(
-              "categoria_id, colecao_id, prazo_dias_uteis, eixos_variacao, peso_kg, altura_cm, largura_cm, comprimento_cm, detalhes_loja",
+              "categoria_id, prazo_dias_uteis, eixos_variacao, peso_kg, altura_cm, largura_cm, comprimento_cm, detalhes_loja",
             )
             .eq("id", produtoId!)
             .single(),
@@ -125,8 +156,14 @@ export function useLojaDoProduto(
             .from("estoque_saldos")
             .select("sku_id, variacao, saldo")
             .eq("produto_id", produtoId!),
+          supabase
+            .from("produto_colecoes" as never)
+            .select("colecao_id")
+            .eq("produto_id" as never, produtoId! as never)
+            .order("ordem" as never)
+            .order("created_at" as never),
         ]);
-      if (e1 || e2 || e3) throw e1 ?? e2 ?? e3;
+      if (e1 || e2 || e3 || e4) throw e1 ?? e2 ?? e3 ?? e4;
       const saldoPor = new Map((saldos ?? []).map((s) => [s.sku_id, Number(s.saldo ?? 0)]));
       return {
         produto: produto as unknown as DadosDoProduto,
@@ -134,6 +171,7 @@ export function useLojaDoProduto(
           ...s,
           saldo: saldoPor.get(s.id) ?? 0,
         })),
+        colecoesDoProduto: ((cols ?? []) as unknown as Array<{ colecao_id: string }>).map((c) => c.colecao_id),
         saldoPadrao: (saldos ?? []).find((s) => s.variacao == null)?.saldo ?? null,
       };
     },
@@ -141,7 +179,7 @@ export function useLojaDoProduto(
 
   const [controla, setControla] = useState(controlaInicial);
   const [categoriaId, setCategoriaId] = useState("");
-  const [colecaoId, setColecaoId] = useState("");
+  const [colecaoIds, setColecaoIds] = useState<string[]>([]);
   const [detalhes, setDetalhes] = useState<DetalheDoProduto[]>([]);
   const [prazo, setPrazo] = useState("");
   const [eixos, setEixos] = useState<EixoEditavel[]>([]);
@@ -158,10 +196,10 @@ export function useLojaDoProduto(
 
   useEffect(() => {
     if (pronto || !dadosQuery.data) return;
-    const { produto, skus } = dadosQuery.data;
+    const { produto, skus, colecoesDoProduto } = dadosQuery.data;
     const inicial = estadoDoBanco(produto.eixos_variacao, skus);
     setCategoriaId(produto.categoria_id ?? "");
-    setColecaoId(produto.colecao_id ?? "");
+    setColecaoIds(colecoesDoProduto);
     setDetalhes(lerDetalhes(produto.detalhes_loja));
     setPrazo(produto.prazo_dias_uteis == null ? "" : String(produto.prazo_dias_uteis));
     setPacote({
@@ -223,7 +261,7 @@ export function useLojaDoProduto(
     }
     await qc.invalidateQueries({ queryKey: ["produto-categorias", userId] });
     const id = (data as unknown as { id: string }).id;
-    if (tipo === "colecao") setColecaoId(id);
+    if (tipo === "colecao") setColecaoIds((ids) => [...ids, id]);
     else setCategoriaId(id);
     return null;
   };
@@ -261,7 +299,6 @@ export function useLojaDoProduto(
       .from("produtos")
       .update({
         categoria_id: categoriaId || null,
-        colecao_id: colecaoId || null,
         detalhes_loja: detalhesParaSalvar(detalhes),
         prazo_dias_uteis: prazo.trim() ? prazoNum : null,
         peso_kg: pacoteNum.pesoKg,
@@ -274,6 +311,8 @@ export function useLojaDoProduto(
       console.error("loja_produto_salvar", erroDados);
       return "A Pólia One não conseguiu salvar os dados da loja. Tenta de novo.";
     }
+    const erroColecoes = await gravarColecoes(userId!, idDoProduto, colecaoIds);
+    if (erroColecoes) return erroColecoes;
     if (ehKit) return null;
     const { error } = await supabase.rpc(
       "salvar_combinacoes_loja" as never,
@@ -302,8 +341,9 @@ export function useLojaDoProduto(
     setControla,
     categoriaId,
     setCategoriaId,
-    colecaoId,
-    setColecaoId,
+    colecaoIds,
+    alternarColecao: (id: string) =>
+      setColecaoIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])),
     detalhes,
     setDetalhes,
     prazo,

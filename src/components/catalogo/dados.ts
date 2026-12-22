@@ -29,8 +29,8 @@ export interface ProdutoDoCatalogo {
   ordem: number | null;
   /** produto_categorias.id; null = sem categoria. */
   categoriaId: string | null;
-  /** produto_categorias.id de tipo coleção; null = sem coleção. */
-  colecaoId: string | null;
+  /** Todas as coleções do produto (produto_colecoes), a principal primeiro. */
+  colecaoIds: string[];
   fotos: FotoProduto[];
   variacoes: number;
 }
@@ -44,7 +44,7 @@ export function useProdutosDoCatalogo(userId: string | undefined, habilitado: bo
     queryFn: async (): Promise<ProdutoDoCatalogo[]> => {
       const { data: prods, error } = await supabase
         .from("produtos")
-        .select("id, nome, preco_venda, no_catalogo, catalogo_ordem, categoria_id, colecao_id, created_at")
+        .select("id, nome, preco_venda, no_catalogo, catalogo_ordem, categoria_id, created_at, produto_colecoes(colecao_id, ordem, created_at)")
         .eq("user_id", userId!)
         .eq("arquivado", false)
         // Mesma ordem da loja pública (lerLojaPublica): a dela primeiro, depois do cadastro mais recente pro mais antigo.
@@ -58,7 +58,7 @@ export function useProdutosDoCatalogo(userId: string | undefined, habilitado: bo
         no_catalogo: boolean;
         catalogo_ordem: number | null;
         categoria_id: string | null;
-        colecao_id: string | null;
+        produto_colecoes: Array<{ colecao_id: string; ordem: number; created_at: string }> | null;
         created_at: string;
       }>;
       lista.sort(compararOrdemDaVitrine);
@@ -83,7 +83,9 @@ export function useProdutosDoCatalogo(userId: string | undefined, habilitado: bo
         noCatalogo: !!p.no_catalogo,
         ordem: p.catalogo_ordem ?? null,
         categoriaId: p.categoria_id ?? null,
-        colecaoId: p.colecao_id ?? null,
+        colecaoIds: [...(p.produto_colecoes ?? [])]
+          .sort((a, b) => a.ordem - b.ordem || a.created_at.localeCompare(b.created_at))
+          .map((c) => c.colecao_id),
         fotos: fotosPor.get(p.id) ?? [],
         variacoes: varPor.get(p.id) ?? 0,
       }));
@@ -132,10 +134,10 @@ export function useCategoriasDaVitrine(userId: string | undefined) {
   });
 }
 
-export async function mudarCategoria(produtoId: string, categoriaId: string | null, tipo: TipoDaCategoria = "categoria") {
-  const campo = tipo === "colecao" ? { colecao_id: categoriaId } : { categoria_id: categoriaId };
-  const { error } = await supabase.from("produtos").update(campo as never).eq("id", produtoId);
-  return { error: error ? `A Pólia One não conseguiu mudar a ${tipo === "colecao" ? "coleção" : "categoria"} agora.` : null };
+/** Categoria é uma só por produto. Coleção é outra coisa: fica em produto_colecoes e pode ser várias. */
+export async function mudarCategoria(produtoId: string, categoriaId: string | null) {
+  const { error } = await supabase.from("produtos").update({ categoria_id: categoriaId } as never).eq("id", produtoId);
+  return { error: error ? "A Pólia One não conseguiu mudar a categoria agora." : null };
 }
 
 /** Cria a categoria (ou a coleção) e devolve o id. Nome repetido volta com o motivo. */

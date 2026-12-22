@@ -192,23 +192,29 @@ export function NaLojaDoProduto({ loja, ehKit }: { loja: LojaDoProduto; ehKit: b
       </div>
 
       <div className="mb-4">
-        <Campo
-          label="Coleção"
-          hint="O tema da estampa, como Natal. Na loja, fica nas bolinhas e em Explore por coleção."
-        >
-          <select
-            value={loja.colecaoId}
-            onChange={(e) => loja.setColecaoId(e.target.value)}
-            className={INPUT}
-          >
-            <option value="">Sem coleção</option>
-            {loja.colecoes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </Campo>
+        <div role="group" aria-label="Coleções">
+          <p className="mb-1 text-[12px] text-[var(--muted)]">Coleções</p>
+          {loja.colecoes.length ? (
+            <div className="flex flex-wrap gap-x-4">
+              {loja.colecoes.map((c) => (
+                <label
+                  key={c.id}
+                  className="flex min-h-11 cursor-pointer items-center gap-2 text-[14px] text-[var(--ink)]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={loja.colecaoIds.includes(c.id)}
+                    onChange={() => loja.alternarColecao(c.id)}
+                  />
+                  {c.nome}
+                </label>
+              ))}
+            </div>
+          ) : null}
+          <p className="mt-1 text-[12px] text-[var(--muted)]">
+            O tema da estampa, como Natal. Pode marcar mais de uma. Na loja, fica nas bolinhas e em Explore por coleção.
+          </p>
+        </div>
         <NovaCategoria loja={loja} tipo="colecao" />
       </div>
 

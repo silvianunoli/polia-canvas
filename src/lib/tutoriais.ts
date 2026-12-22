@@ -1228,7 +1228,7 @@ const LISTA = [
       "Cupom de Pix, de cartão ou de frete grátis não vale na Vitrine online, que não cobra nem calcula frete. Lá, só a regra de produto vale.",
       'O preço "de" riscado aparece sozinho na loja quando o produto tem "Preço promocional" em Produtos. Variação com preço próprio é vendida pelo preço dela, sem promoção.',
       "Categoria é o tipo do produto (Canecas, Papelaria) e aparece no menu do topo. Coleção é o tema da estampa (Natal, Clube das Exaustas) e aparece nas bolinhas e em Explore por coleção.",
-      'A categoria e a coleção de cada produto se escolhem em Produtos, na parte "Na loja" do produto.',
+      'A categoria e as coleções de cada produto se escolhem em Produtos, na parte "Na loja" do produto. A categoria é uma só. Em "Coleções", dá pra marcar mais de uma, e o produto aparece em cada uma delas.',
       'Ainda em "Na loja", "Detalhes do produto" monta a tabela que aparece na página do produto, na aba ao lado da descrição: uma linha por medida ou informação, como Capacidade e 325 ml. Cabem até 20 linhas; sem nenhuma, a aba não aparece.',
       'O primeiro carrossel, "Chegou agora", mostra os 12 produtos cadastrados por último. O carrossel com botões de categoria abre em "Todos", com as categorias misturadas.',
     ],

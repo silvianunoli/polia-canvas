@@ -27,8 +27,8 @@ const loja = (extra: Partial<LojaDoProduto> = {}) =>
     erroAoCarregar: false,
     categorias: [{ id: "c1", nome: "Bolsas", tipo: "categoria" }],
     colecoes: [],
-    colecaoId: "",
-    setColecaoId: () => {},
+    colecaoIds: [],
+    alternarColecao: () => {},
     detalhes: [],
     setDetalhes: () => {},
     saldoPadrao: null,
@@ -56,6 +56,28 @@ const loja = (extra: Partial<LojaDoProduto> = {}) =>
   }) as unknown as LojaDoProduto;
 
 describe("NaLojaDoProduto", () => {
+  it("mostra várias coleções marcadas e alterna a que ela tocar", () => {
+    const alternarColecao = vi.fn();
+    render(
+      <NaLojaDoProduto
+        loja={loja({
+          colecoes: [
+            { id: "t", nome: "Trends", tipo: "colecao" },
+            { id: "p", nome: "Vida de Pet", tipo: "colecao" },
+            { id: "g", nome: "Geek", tipo: "colecao" },
+          ],
+          colecaoIds: ["t", "p"],
+          alternarColecao,
+        })}
+        ehKit={false}
+      />,
+    );
+    const marcada = (nome: string) => (screen.getByLabelText(nome) as HTMLInputElement).checked;
+    expect([marcada("Trends"), marcada("Vida de Pet"), marcada("Geek")]).toEqual([true, true, false]);
+    fireEvent.click(screen.getByLabelText("Geek"));
+    expect(alternarColecao).toHaveBeenCalledWith("g");
+  });
+
   it("sob encomenda mostra o prazo e nenhuma quantidade", () => {
     render(<NaLojaDoProduto loja={loja({ combinacoes: [combinacao()] })} ehKit={false} />);
     expect(screen.getByLabelText(/Prazo de produção/)).toBeTruthy();
