@@ -581,7 +581,7 @@ const LISTA = [
       'Os pedidos só começam a chegar em Vendas depois que os anúncios estão ligados, e entram como "a receber".',
       "No Mercado Livre, quantidade zero pausa o anúncio. Anúncio no Full continua com o estoque do Mercado Livre.",
       "A Pólia não publica anúncio, não responde compradora e não guarda dados de quem comprou.",
-      'O TikTok Shop ainda está em teste e não abre pra todas as contas. Onde já está liberado, "Anunciar produto" envia um produto da Pólia como rascunho, e a publicação é feita na Central do Vendedor do TikTok.',
+      'O TikTok Shop ainda está em teste e não abre pra todas as contas. Onde já está liberado, "Anunciar produto" envia um produto da Pólia como rascunho, e a publicação é feita na Central do Vendedor do TikTok. Se a categoria sugerida não vier ou vier errada, use "Procurar categoria".',
       "A Shopee ainda não conecta. Por enquanto, ela aparece só nas taxas da Calculadora e de Vendas.",
     ],
     duvidas: [

@@ -211,3 +211,52 @@ export async function chaveDoEnvio(envio: unknown): Promise<string> {
   ).join("");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
+
+export interface CategoriaApi {
+  id?: string;
+  parent_id?: string;
+  local_name?: string;
+  is_leaf?: boolean;
+  permission_statuses?: string[];
+}
+
+const semAcento = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/**
+ * Procura na árvore do TikTok: só categoria final e sem convite, com todas as
+ * palavras no caminho inteiro. Quem casa no próprio nome vem primeiro.
+ */
+export function filtrarCategorias(
+  arvore: CategoriaApi[],
+  termo: string,
+  limite = 30,
+): Array<{ id: string; nome: string }> {
+  const palavras = semAcento(termo).split(/\s+/).filter(Boolean);
+  if (!palavras.length) return [];
+  const porId = new Map(arvore.filter((c) => c.id).map((c) => [c.id!, c]));
+  const caminho = (c: CategoriaApi) => {
+    const nomes: string[] = [];
+    // O teto de voltas protege de um pai que aponte para o próprio filho.
+    for (let atual: CategoriaApi | undefined = c, i = 0; atual && i < 10; i++) {
+      if (atual.local_name) nomes.unshift(atual.local_name);
+      atual = atual.parent_id ? porId.get(atual.parent_id) : undefined;
+    }
+    return nomes.join(" > ");
+  };
+  return arvore
+    .filter((c) => c.id && c.is_leaf && !c.permission_statuses?.includes("INVITE_ONLY"))
+    .map((c) => ({ id: c.id!, nome: caminho(c), folha: semAcento(c.local_name ?? "") }))
+    .filter((c) => palavras.every((p) => semAcento(c.nome).includes(p)))
+    .sort(
+      (a, b) =>
+        Number(palavras.some((p) => b.folha.includes(p))) -
+          Number(palavras.some((p) => a.folha.includes(p))) ||
+        a.nome.localeCompare(b.nome, "pt-BR"),
+    )
+    .slice(0, limite)
+    .map(({ id, nome }) => ({ id, nome }));
+}

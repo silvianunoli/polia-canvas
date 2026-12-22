@@ -5,6 +5,7 @@ import {
   chaveDoEnvio,
   corpoDoRascunho,
   depositoDeVenda,
+  filtrarCategorias,
   descricaoHtml,
   problemasDoRascunho,
   type ItemRascunho,
@@ -134,5 +135,27 @@ describe("chaveDoEnvio", () => {
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     expect(await chaveDoEnvio({ titulo: "a" })).toBe(a);
     expect(await chaveDoEnvio({ titulo: "b" })).not.toBe(a);
+  });
+});
+
+describe("filtrarCategorias", () => {
+  const arvore = [
+    { id: "1", local_name: "Papelaria", is_leaf: false },
+    { id: "2", parent_id: "1", local_name: "Cadernos", is_leaf: true },
+    { id: "3", parent_id: "1", local_name: "Canetas", is_leaf: true },
+    {
+      id: "4",
+      parent_id: "1",
+      local_name: "Caderno raro",
+      is_leaf: true,
+      permission_statuses: ["INVITE_ONLY"],
+    },
+  ];
+  it("acha pela folha ou pelo caminho, sem ligar pra acento, e tira a de convite", () => {
+    expect(filtrarCategorias(arvore, "cadérno")).toEqual([
+      { id: "2", nome: "Papelaria > Cadernos" },
+    ]);
+    expect(filtrarCategorias(arvore, "papelaria").map((c) => c.id)).toEqual(["2", "3"]);
+    expect(filtrarCategorias(arvore, " ")).toEqual([]);
   });
 });

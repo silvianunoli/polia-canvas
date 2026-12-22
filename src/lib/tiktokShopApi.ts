@@ -13,7 +13,12 @@ import {
   pedirTokenTiktok,
   type TokensTiktok,
 } from "../../supabase/functions/_shared/tiktokShopCliente.ts";
-import { atributosObrigatorios, depositoDeVenda, type corpoDoRascunho } from "./tiktokShopPublicar";
+import {
+  atributosObrigatorios,
+  depositoDeVenda,
+  type CategoriaApi,
+  type corpoDoRascunho,
+} from "./tiktokShopPublicar";
 
 // Id do app "Pólia One" no Partner Center (App & Service). Não é segredo: vai na
 // URL de autorização que a vendedora abre.
@@ -202,4 +207,16 @@ export async function criarRascunho(
     corpo: p.corpo,
   });
   return { produtoId: r.data?.product_id ?? null, skus: r.data?.skus ?? [], error: r.error };
+}
+
+/** A árvore inteira de categorias da loja, em português. */
+export async function listarCategorias(p: AcessoDaLoja) {
+  const r = await chamarApi<{ categories?: CategoriaApi[] }>({
+    metodo: "GET",
+    path: "/product/202309/categories",
+    accessToken: p.accessToken,
+    shopCipher: p.shopCipher,
+    query: { locale: "pt-BR" },
+  });
+  return { arvore: r.data?.categories ?? [], error: r.error };
 }

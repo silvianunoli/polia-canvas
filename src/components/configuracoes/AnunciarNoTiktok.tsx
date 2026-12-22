@@ -4,7 +4,9 @@ import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { LinkInterno } from "@/components/ui/LinkInterno";
 import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
 import {
+  buscarCategoriasTiktok,
   enviarRascunhoTiktok,
+  fichaDaCategoriaTiktok,
   listarProdutosParaAnunciar,
   prepararRascunhoTiktok,
   type ProdutoParaAnunciar,
@@ -14,8 +16,10 @@ import {
   LIMITES_TIKTOK,
   atributosSemResposta,
   problemasDoRascunho,
+  type AtributoCategoria,
   type RespostaAtributo,
 } from "@/lib/tiktokShopPublicar";
+import type { CategoriaSugerida } from "@/lib/tiktokShopApi";
 import { taxaTiktokDoItem } from "../../../supabase/functions/_shared/taxaTiktokShop.ts";
 
 // Tela "Anunciar no TikTok" (Fase 7, VND-09): escolhe o produto, revisa e envia
@@ -354,12 +358,18 @@ function Formulario({
             value={descricao}
             onChange={(e) => setDescricao(e.target.value)}
           />
+          {!inicial.descricao.trim() && (
+            <p className={`${NOTA} mt-1`}>
+              Este produto está sem descrição no cadastro. O que for escrito aqui vai para o TikTok
+              e fica guardado no produto quando o rascunho for enviado.
+            </p>
+          )}
         </div>
 
         <div>
           <p className={ROTULO}>Categoria no TikTok</p>
           <p className="font-sans text-[14px] text-[var(--ink)]">
-            {categoria?.nome ?? "O TikTok não sugeriu categoria. Ajuste o título e peça de novo."}
+            {categoria?.nome ?? "O TikTok não sugeriu categoria. Procure abaixo."}
           </p>
           <button
             type="button"
@@ -371,9 +381,18 @@ function Formulario({
           </button>
           {(sugerir.isError || (sugerir.data && !sugerir.data.ok)) && (
             <p role="alert" className="mt-1 font-sans text-[12px] text-[var(--danger)]">
-              A Pólia One não conseguiu pedir a categoria agora.
+              {sugerir.data && !sugerir.data.ok
+                ? sugerir.data.error
+                : "A Pólia One não conseguiu pedir a categoria agora."}
             </p>
           )}
+          <BuscaCategoria
+            escolher={(c, ficha) => {
+              setCategoria(c);
+              setAtributos(ficha);
+              setRespostas([]);
+            }}
+          />
         </div>
 
         {atributos.map((a) => {
@@ -515,5 +534,91 @@ function Formulario({
         </button>
       </div>
     </form>
+  );
+}
+
+function BuscaCategoria({
+  escolher,
+}: {
+  escolher: (c: CategoriaSugerida, ficha: AtributoCategoria[]) => void;
+}) {
+  const [termo, setTermo] = useState("");
+  const buscar = useMutation({
+    mutationFn: () => buscarCategoriasTiktok({ data: { termo: termo.trim() } }),
+  });
+  const marcar = useMutation({
+    mutationFn: async (c: CategoriaSugerida) => ({
+      c,
+      r: await fichaDaCategoriaTiktok({ data: { categoriaId: c.id } }),
+    }),
+    onSuccess: ({ c, r }) => {
+      if (!r.ok) return;
+      escolher(c, r.atributos);
+      buscar.reset();
+      setTermo("");
+    },
+  });
+  const pronto = termo.trim().length >= 2 && !buscar.isPending;
+  const erro =
+    (buscar.data && !buscar.data.ok && buscar.data.error) ||
+    (marcar.data && !marcar.data.r.ok && marcar.data.r.error) ||
+    ((buscar.isError || marcar.isError) && "A Pólia One não conseguiu buscar a categoria agora.");
+
+  return (
+    <div className="mt-3 space-y-2">
+      <label htmlFor="busca-categoria" className={NOTA}>
+        Procurar categoria (uma palavra, como caderno ou chaveiro)
+      </label>
+      <div className="flex gap-2">
+        <input
+          id="busca-categoria"
+          type="search"
+          className={CAMPO}
+          maxLength={60}
+          value={termo}
+          onChange={(e) => setTermo(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter busca; sem isto, enviaria o rascunho.
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            if (pronto) buscar.mutate();
+          }}
+        />
+        <button
+          type="button"
+          className={BTN_ACAO_CONTORNO}
+          disabled={!pronto}
+          onClick={() => buscar.mutate()}
+        >
+          {buscar.isPending ? "Buscando..." : "Procurar"}
+        </button>
+      </div>
+      {erro && (
+        <p role="alert" className="font-sans text-[12px] text-[var(--danger)]">
+          {erro}
+        </p>
+      )}
+      {buscar.data?.ok && !buscar.data.categorias.length && (
+        <p role="status" className={NOTA}>
+          Nenhuma categoria com essa palavra. Tente outra, no singular.
+        </p>
+      )}
+      {buscar.data?.ok && buscar.data.categorias.length > 0 && (
+        <ul className="max-h-64 divide-y divide-[var(--line)] overflow-y-auto rounded-xl border border-[var(--line)] bg-white">
+          {buscar.data.categorias.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                className="min-h-11 w-full px-4 py-2 text-left font-sans text-[13px] text-[var(--ink)] hover:bg-[var(--surface)]"
+                disabled={marcar.isPending}
+                onClick={() => marcar.mutate(c)}
+              >
+                {c.nome}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

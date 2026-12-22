@@ -9,6 +9,7 @@ import {
   criarRascunho,
   detalheProduto,
   enviarImagem,
+  listarCategorias,
   listarDepositos,
   recomendarCategoria,
   tiktokAbertoPara,
@@ -21,6 +22,7 @@ import {
   chaveDoEnvio,
   corpoDoRascunho,
   descricaoHtml,
+  filtrarCategorias,
   problemasDoRascunho,
   type AtributoCategoria,
   type ItemRascunho,
@@ -306,6 +308,49 @@ export const prepararRascunhoTiktok = createServerFn({ method: "POST" })
     },
   );
 
+/** Busca manual, para quando a sugestão do TikTok não vem ou vem errada. */
+export const buscarCategoriasTiktok = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ termo: z.string().trim().min(2).max(60) }).parse(input),
+  )
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<{ ok: false; error: string } | { ok: true; categorias: CategoriaSugerida[] }> => {
+      const { acesso, error } = await liberar(context.userId);
+      if (!acesso) return { ok: false, error: error ?? "O TikTok Shop não está conectado." };
+      const r = await listarCategorias(acesso);
+      if (r.error)
+        return {
+          ok: false,
+          error: `O TikTok não devolveu as categorias: ${r.error.slice(0, 200)}`,
+        };
+      return { ok: true, categorias: filtrarCategorias(r.arvore, data.termo) };
+    },
+  );
+
+/** Campos obrigatórios da categoria que ela escolheu. */
+export const fichaDaCategoriaTiktok = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ categoriaId: z.string().regex(/^\d{1,30}$/) }).parse(input),
+  )
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<{ ok: false; error: string } | { ok: true; atributos: AtributoCategoria[] }> => {
+      const { acesso, error } = await liberar(context.userId);
+      if (!acesso) return { ok: false, error: error ?? "O TikTok Shop não está conectado." };
+      const r = await atributosDaCategoria({ ...acesso, categoriaId: data.categoriaId });
+      if (r.error)
+        return { ok: false, error: "O TikTok não devolveu a ficha da categoria. Tenta de novo." };
+      return { ok: true, atributos: r.atributos };
+    },
+  );
+
 const enviarInput = z.object({
   produtoId: z.string().uuid(),
   titulo: z.string().trim().min(1).max(LIMITES_TIKTOK.tituloMax),
@@ -435,6 +480,13 @@ export const enviarRascunhoTiktok = createServerFn({ method: "POST" })
       } as never)
       .eq("user_id", context.userId)
       .eq("id", data.produtoId);
+
+    if (!produto.descricao.trim())
+      await context.supabase
+        .from("produtos")
+        .update({ descricao: data.descricao } as never)
+        .eq("user_id", context.userId)
+        .eq("id", data.produtoId);
 
     const ligado = await ligarRascunho(context.userId, acesso, criado.produtoId, itens);
     return { ok: true, produtoExternoId: criado.produtoId, ligado };
