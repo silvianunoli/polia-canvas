@@ -9,6 +9,7 @@ import { statusConexaoTiktok } from "@/lib/tiktokShop.functions";
 
 export const CHAVE_STATUS_TIKTOK = "tiktok-status";
 export const CHAVE_STATUS_ML = "mercado-livre-status";
+export const CHAVE_STATUS_SHOPEE = "shopee-status";
 
 export type CanalConectado = {
   canal: "mercado_livre" | "tiktok_shop";

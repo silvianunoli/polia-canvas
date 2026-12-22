@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { useSupabaseSession } from "@/hooks/useSupabaseSession";
 import { CardMercadoLivre } from "@/components/configuracoes/CardMercadoLivre";
+import { CardShopee } from "@/components/configuracoes/CardShopee";
 import { CardTiktokShop } from "@/components/configuracoes/CardTiktokShop";
 import { AcrescimoPorCanal } from "@/components/configuracoes/AcrescimoPorCanal";
 
@@ -41,6 +42,7 @@ function Marketplaces() {
       <div className="space-y-3">
         <CardMercadoLivre userId={userId} />
         <CardTiktokShop userId={userId} />
+        <CardShopee userId={userId} />
       </div>
 
       <p className="mt-6 font-sans text-[13px] text-[var(--ink-soft)]">
