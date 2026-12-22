@@ -31,10 +31,12 @@ export function tiktokConfigurado(): boolean {
   return credenciais() !== null;
 }
 
-// oi@usepolia.com.br (teste da Sil) e a conta que o TikTok usa na avaliação do app.
+// oi@usepolia.com.br (teste da Sil), a conta que o TikTok usa na avaliação do app e a
+// Mundo de Aimer (teste com loja de verdade, VND-42).
 const CONTAS_TESTE = [
   "1aa18965-2aed-4c38-a827-f829b0c0f760",
   "05099e07-0501-46b3-86ac-8d884894f703",
+  "6ac87988-fdf7-4c2f-92b0-03a707f23218",
 ];
 
 /**
