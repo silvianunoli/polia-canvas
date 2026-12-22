@@ -1230,7 +1230,7 @@ const LISTA = [
       "Categoria é o tipo do produto (Canecas, Papelaria) e aparece no menu do topo. Coleção é o tema da estampa (Natal, Clube das Exaustas) e aparece nas bolinhas e em Explore por coleção.",
       'A categoria e a coleção de cada produto se escolhem em Produtos, na parte "Na loja" do produto.',
       'Ainda em "Na loja", "Detalhes do produto" monta a tabela que aparece na página do produto, na aba ao lado da descrição: uma linha por medida ou informação, como Capacidade e 325 ml. Cabem até 20 linhas; sem nenhuma, a aba não aparece.',
-      "O primeiro carrossel mostra os mais vendidos dos últimos 90 dias. Com pouca venda, completa com a ordem da vitrine.",
+      'O primeiro carrossel, "Chegou agora", mostra os 12 produtos cadastrados por último. O carrossel com botões de categoria abre em "Todos", com as categorias misturadas.',
     ],
     duvidas: [
       {

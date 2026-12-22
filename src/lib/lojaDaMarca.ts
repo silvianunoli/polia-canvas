@@ -9,7 +9,7 @@ export const MAX_ALT = 160;
 
 /** Blocos da página inicial que têm título, com o padrão que a loja usa quando fica vazio. */
 export const TITULOS_DA_LOJA = [
-  { bloco: "produtos", nome: "Primeiro carrossel", padrao: "Mais vendidos" },
+  { bloco: "produtos", nome: "Primeiro carrossel", padrao: "Chegou agora" },
   { bloco: "atalhos", nome: "Cartões das coleções", padrao: "Explore por coleção" },
   { bloco: "destaques", nome: "Segundo carrossel", padrao: "Destaques" },
   { bloco: "rotina", nome: "Carrossel com botões de categoria", padrao: "Complete seu pedido" },
