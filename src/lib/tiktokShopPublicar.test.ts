@@ -71,6 +71,11 @@ describe("problemasDoRascunho", () => {
     });
     expect(faltas).toHaveLength(7);
   });
+  it("avisa quando o peso vem em gramas", () => {
+    expect(problemasDoRascunho({ ...base, pacote: { ...pacote, pesoKg: 200 } })).toEqual([
+      "O peso é em quilos: 200 gramas se escreve 0,2.",
+    ]);
+  });
   it("pede nome em cada variação", () => {
     expect(problemasDoRascunho({ ...base, itens: [item, item] })).toEqual([
       "Dê um nome a cada variação no cadastro do produto.",

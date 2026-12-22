@@ -10,6 +10,10 @@ export const LIMITES_TIKTOK = {
   fotoLadoMin: 300,
   fotoBytesMax: 10 * 1024 * 1024,
   variacaoMax: 50,
+  pesoKgMax: 100,
+  medidaCmMax: 300,
+  precoMax: 1_000_000,
+  quantidadeMax: 99_999,
 } as const;
 
 export interface AtributoCategoria {
@@ -119,6 +123,19 @@ export function problemasDoRascunho(p: {
   if (!positivo(p.pacote.pesoKg)) faltas.push("Preencha o peso do pacote pronto para envio.");
   if (![p.pacote.alturaCm, p.pacote.larguraCm, p.pacote.comprimentoCm].every(positivo))
     faltas.push("Preencha altura, largura e comprimento do pacote.");
+  // Os mesmos tetos da validação do servidor: sem eles a tela só diz que não enviou.
+  if ((p.pacote.pesoKg ?? 0) > LIMITES_TIKTOK.pesoKgMax)
+    faltas.push("O peso é em quilos: 200 gramas se escreve 0,2.");
+  if (
+    [p.pacote.alturaCm, p.pacote.larguraCm, p.pacote.comprimentoCm].some(
+      (v) => (v ?? 0) > LIMITES_TIKTOK.medidaCmMax,
+    )
+  )
+    faltas.push(`As medidas são em centímetros e vão até ${LIMITES_TIKTOK.medidaCmMax}.`);
+  if (p.itens.some((i) => i.preco > LIMITES_TIKTOK.precoMax))
+    faltas.push("Confira o preço: o valor está alto demais.");
+  if (p.itens.some((i) => i.quantidade > LIMITES_TIKTOK.quantidadeMax))
+    faltas.push(`O estoque vai até ${LIMITES_TIKTOK.quantidadeMax}.`);
   if (!p.itens.length) faltas.push("O produto não tem o que anunciar.");
   if (p.itens.some((i) => !(Number.isFinite(i.preco) && i.preco > 0)))
     faltas.push("Preencha o preço de cada item.");

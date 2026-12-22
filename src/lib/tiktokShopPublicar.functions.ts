@@ -357,17 +357,17 @@ const enviarInput = z.object({
   descricao: z.string().trim().min(1).max(LIMITES_TIKTOK.descricaoMax),
   categoriaId: z.string().regex(/^\d{1,30}$/),
   pacote: z.object({
-    pesoKg: z.number().positive().max(100),
-    alturaCm: z.number().positive().max(300),
-    larguraCm: z.number().positive().max(300),
-    comprimentoCm: z.number().positive().max(300),
+    pesoKg: z.number().positive().max(LIMITES_TIKTOK.pesoKgMax),
+    alturaCm: z.number().positive().max(LIMITES_TIKTOK.medidaCmMax),
+    larguraCm: z.number().positive().max(LIMITES_TIKTOK.medidaCmMax),
+    comprimentoCm: z.number().positive().max(LIMITES_TIKTOK.medidaCmMax),
   }),
   itens: z
     .array(
       z.object({
         skuId: z.string().uuid().nullable(),
-        preco: z.number().positive().max(1_000_000),
-        quantidade: z.number().int().min(0).max(99_999),
+        preco: z.number().positive().max(LIMITES_TIKTOK.precoMax),
+        quantidade: z.number().int().min(0).max(LIMITES_TIKTOK.quantidadeMax),
       }),
     )
     .min(1)

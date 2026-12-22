@@ -456,7 +456,8 @@ function Formulario({
             ))}
           </div>
           <p className={`${NOTA} mt-1`}>
-            Pese e meça já embalado: o frete sai daqui. As medidas ficam guardadas no produto.
+            Pese e meça já embalado: o frete sai daqui. O peso é em quilos (200 gramas é 0,2). As
+            medidas ficam guardadas no produto.
           </p>
         </fieldset>
 
