@@ -82,6 +82,8 @@ export async function chamarApiTiktok<T>(
     shopCipher?: string;
     query?: Record<string, string>;
     corpo?: unknown;
+    /** Envio de arquivo (multipart). O corpo fica fora da assinatura, como a doc pede. */
+    formulario?: FormData;
   },
 ): Promise<{ data: T | null; error: string | null }> {
   const query: Record<string, string> = {
@@ -96,8 +98,12 @@ export async function chamarApiTiktok<T>(
   try {
     const res = await fetch(url, {
       method: p.metodo,
-      headers: { "x-tts-access-token": p.accessToken, "content-type": "application/json" },
-      body,
+      // No multipart o fetch põe o content-type com o boundary sozinho.
+      headers: {
+        "x-tts-access-token": p.accessToken,
+        ...(p.formulario ? {} : { "content-type": "application/json" }),
+      },
+      body: p.formulario ?? body,
     });
     const resposta = (await res.json()) as RespostaApi<T>;
     if (!res.ok || resposta.code !== 0) {

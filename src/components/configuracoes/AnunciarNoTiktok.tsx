@@ -1,0 +1,519 @@
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { PaginaLogada } from "@/components/layout/PaginaLogada";
+import { LinkInterno } from "@/components/ui/LinkInterno";
+import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
+import {
+  enviarRascunhoTiktok,
+  listarProdutosParaAnunciar,
+  prepararRascunhoTiktok,
+  type ProdutoParaAnunciar,
+  type RascunhoPreparado,
+} from "@/lib/tiktokShopPublicar.functions";
+import {
+  LIMITES_TIKTOK,
+  atributosSemResposta,
+  problemasDoRascunho,
+  type RespostaAtributo,
+} from "@/lib/tiktokShopPublicar";
+import { taxaTiktokDoItem } from "../../../supabase/functions/_shared/taxaTiktokShop.ts";
+
+// Tela "Anunciar no TikTok" (Fase 7, VND-09): escolhe o produto, revisa e envia
+// como rascunho. Publicar continua sendo dela, na Central do Vendedor.
+
+const CAMPO =
+  "min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-[14px] text-[var(--ink)] focus:border-[var(--secondary-text)] focus:outline-none disabled:opacity-60";
+const ROTULO = "mb-1 block font-sans text-[13px] font-medium text-[var(--ink)]";
+const NOTA = "font-sans text-[12px] text-[var(--muted)]";
+
+const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const numero = (t: string) => (t.trim() ? Number(t.trim().replace(",", ".")) : NaN);
+const texto = (v: number | undefined) => (v == null ? "" : String(v).replace(".", ","));
+
+export function AnunciarNoTiktok() {
+  const [produtoId, setProdutoId] = useState<string | null>(null);
+  const lista = useQuery({
+    queryKey: ["tiktok-anunciar-produtos"],
+    queryFn: () => listarProdutosParaAnunciar(),
+    staleTime: 0,
+    gcTime: 0,
+  });
+
+  return (
+    <PaginaLogada
+      titulo="Anunciar no TikTok"
+      eyebrow="TikTok Shop"
+      subtitulo="A Pólia envia o produto como rascunho. Nada vai a público: a publicação é feita por você na Central do Vendedor do TikTok."
+      largura="larga"
+    >
+      {lista.isLoading && (
+        <p role="status" className="font-sans text-[14px] text-[var(--ink-soft)]">
+          Buscando os produtos...
+        </p>
+      )}
+      {(lista.isError || (lista.data && !lista.data.ok)) && (
+        <div role="alert" className="space-y-4">
+          <p className="font-sans text-[14px] text-[var(--danger)]">
+            {lista.data && !lista.data.ok
+              ? lista.data.error
+              : "A Pólia One não conseguiu buscar os produtos agora."}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className={BTN_ACAO} onClick={() => lista.refetch()}>
+              Tentar de novo
+            </button>
+            <LinkInterno href="/produtos/anuncios" className={BTN_ACAO_CONTORNO}>
+              Voltar para Marketplaces
+            </LinkInterno>
+          </div>
+        </div>
+      )}
+      {lista.data?.ok &&
+        (produtoId ? (
+          <Revisao key={produtoId} produtoId={produtoId} voltar={() => setProdutoId(null)} />
+        ) : (
+          <Escolha produtos={lista.data.produtos} escolher={setProdutoId} />
+        ))}
+    </PaginaLogada>
+  );
+}
+
+function Escolha({
+  produtos,
+  escolher,
+}: {
+  produtos: ProdutoParaAnunciar[];
+  escolher: (id: string) => void;
+}) {
+  const [busca, setBusca] = useState("");
+  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+  const visiveis = produtos.filter((p) => p.nome.toLocaleLowerCase("pt-BR").includes(termo));
+  if (!produtos.length)
+    return (
+      <p className="font-sans text-[14px] text-[var(--ink-soft)]">
+        Ainda não há produto cadastrado. Cadastre um em Produtos e volte aqui.
+      </p>
+    );
+  return (
+    <div className="space-y-3">
+      <div>
+        <label htmlFor="busca-produto" className={ROTULO}>
+          Qual produto vai para o TikTok?
+        </label>
+        <input
+          id="busca-produto"
+          type="search"
+          className={CAMPO}
+          placeholder="Buscar pelo nome"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+        />
+      </div>
+      {!visiveis.length && (
+        <p className="font-sans text-[14px] text-[var(--ink-soft)]">
+          Nenhum produto com esse nome.
+        </p>
+      )}
+      <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-white">
+        {visiveis.map((p) => {
+          const motivo = p.ligado
+            ? "já tem anúncio ligado"
+            : p.fotos === 0
+              ? "sem foto"
+              : `${p.fotos} ${p.fotos === 1 ? "foto" : "fotos"}`;
+          return (
+            <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div>
+                <p className="font-sans text-[14px] text-[var(--ink)]">{p.nome}</p>
+                <p className={NOTA}>{motivo}</p>
+              </div>
+              <button
+                type="button"
+                className={BTN_ACAO_CONTORNO}
+                disabled={p.ligado || p.fotos === 0}
+                onClick={() => escolher(p.id)}
+                aria-label={`Revisar o anúncio de ${p.nome}`}
+              >
+                Revisar
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function Revisao({ produtoId, voltar }: { produtoId: string; voltar: () => void }) {
+  const inicial = useQuery({
+    queryKey: ["tiktok-anunciar-rascunho", produtoId],
+    queryFn: () => prepararRascunhoTiktok({ data: { produtoId } }),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+
+  if (inicial.isLoading)
+    return (
+      <p role="status" className="font-sans text-[14px] text-[var(--ink-soft)]">
+        Montando o anúncio e pedindo a categoria ao TikTok...
+      </p>
+    );
+  if (!inicial.data?.ok)
+    return (
+      <div role="alert" className="space-y-4">
+        <p className="font-sans text-[14px] text-[var(--danger)]">
+          {inicial.data && !inicial.data.ok
+            ? inicial.data.error
+            : "A Pólia One não conseguiu montar o anúncio agora."}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className={BTN_ACAO} onClick={() => inicial.refetch()}>
+            Tentar de novo
+          </button>
+          <button type="button" className={BTN_ACAO_CONTORNO} onClick={voltar}>
+            Escolher outro produto
+          </button>
+        </div>
+      </div>
+    );
+  return <Formulario produtoId={produtoId} inicial={inicial.data.rascunho} voltar={voltar} />;
+}
+
+function Formulario({
+  produtoId,
+  inicial,
+  voltar,
+}: {
+  produtoId: string;
+  inicial: RascunhoPreparado;
+  voltar: () => void;
+}) {
+  const [chave] = useState(() => crypto.randomUUID());
+  const [titulo, setTitulo] = useState(inicial.titulo);
+  const [descricao, setDescricao] = useState(inicial.descricao);
+  const [categoria, setCategoria] = useState(inicial.categoria);
+  const [atributos, setAtributos] = useState(inicial.atributos);
+  const [respostas, setRespostas] = useState<RespostaAtributo[]>([]);
+  const [pacote, setPacote] = useState({
+    pesoKg: texto(inicial.pacote.pesoKg),
+    alturaCm: texto(inicial.pacote.alturaCm),
+    larguraCm: texto(inicial.pacote.larguraCm),
+    comprimentoCm: texto(inicial.pacote.comprimentoCm),
+  });
+  const [itens, setItens] = useState(
+    inicial.itens.map((i) => ({
+      ...i,
+      precoTexto: i.preco ? i.preco.toFixed(2).replace(".", ",") : "",
+      quantidadeTexto: String(i.quantidade),
+    })),
+  );
+  const [tentou, setTentou] = useState(false);
+
+  const valores = {
+    pacote: {
+      pesoKg: numero(pacote.pesoKg),
+      alturaCm: numero(pacote.alturaCm),
+      larguraCm: numero(pacote.larguraCm),
+      comprimentoCm: numero(pacote.comprimentoCm),
+    },
+    itens: itens.map((i) => ({
+      skuId: i.skuId,
+      codigo: i.codigo,
+      variacao: i.variacao,
+      preco: numero(i.precoTexto),
+      quantidade: numero(i.quantidadeTexto),
+    })),
+  };
+  const faltas = problemasDoRascunho({
+    titulo,
+    descricao,
+    categoriaId: categoria?.id ?? null,
+    fotos: inicial.fotos.length,
+    ...valores,
+  });
+  const ficha = atributosSemResposta(atributos, respostas);
+  if (ficha.length) faltas.push(`Preencha na ficha: ${ficha.join(", ")}.`);
+
+  const sugerir = useMutation({
+    mutationFn: () => prepararRascunhoTiktok({ data: { produtoId, titulo, descricao } }),
+    onSuccess: (r) => {
+      if (!r.ok) return;
+      setCategoria(r.rascunho.categoria);
+      setAtributos(r.rascunho.atributos);
+      setRespostas([]);
+    },
+  });
+
+  const enviar = useMutation({
+    mutationFn: () =>
+      enviarRascunhoTiktok({
+        data: {
+          produtoId,
+          titulo,
+          descricao,
+          categoriaId: categoria!.id,
+          pacote: valores.pacote,
+          itens: valores.itens.map(({ skuId, preco, quantidade }) => ({
+            skuId,
+            preco,
+            quantidade,
+          })),
+          atributos: respostas,
+          chave,
+        },
+      }),
+  });
+  const erroEnvio = enviar.isError
+    ? "A Pólia One não conseguiu enviar agora. Tenta de novo."
+    : enviar.data && !enviar.data.ok
+      ? enviar.data.error
+      : null;
+
+  const responder = (r: RespostaAtributo) =>
+    setRespostas((atual) => [...atual.filter((x) => x.id !== r.id), r]);
+
+  if (enviar.data?.ok)
+    return (
+      <div className="space-y-4" role="status">
+        <p className="font-cabinet text-[20px] text-[var(--ink)]">Rascunho criado no TikTok</p>
+        <p className="font-sans text-[14px] text-[var(--ink-soft)]">
+          Confira em Produtos, na Central do Vendedor, e publique por lá quando estiver do jeito
+          certo.{" "}
+          {enviar.data.ligado
+            ? "O anúncio já está ligado ao produto da Pólia: o pedido vai baixar o estoque certo."
+            : "Depois de publicado, ligue o anúncio em Ligar anúncios para o pedido baixar o estoque."}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href="https://seller-br.tiktok.com/product/manage"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={BTN_ACAO}
+          >
+            Abrir a Central do Vendedor<span className="sr-only"> (abre em outra aba)</span>
+          </a>
+          <button type="button" className={BTN_ACAO_CONTORNO} onClick={voltar}>
+            Anunciar outro produto
+          </button>
+        </div>
+      </div>
+    );
+
+  const ocupado = enviar.isPending;
+  return (
+    <form
+      className="space-y-6"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        setTentou(true);
+        if (!faltas.length) enviar.mutate();
+      }}
+    >
+      <fieldset disabled={ocupado} className="space-y-6">
+        <div>
+          <p className={ROTULO}>Fotos ({inicial.fotos.length})</p>
+          <ul className="flex flex-wrap gap-2">
+            {inicial.fotos.map((f, n) => (
+              <li key={f}>
+                <img
+                  src={f}
+                  alt={n === 0 ? "Foto de capa" : `Foto ${n + 1}`}
+                  className="h-20 w-20 rounded-lg border border-[var(--line)] object-cover"
+                />
+              </li>
+            ))}
+          </ul>
+          <p className={`${NOTA} mt-1`}>
+            A primeira é a capa. O TikTok pede pelo menos {LIMITES_TIKTOK.fotoLadoMin} pixels de
+            lado e foto do produto de verdade. Para trocar, mude as fotos no cadastro.
+          </p>
+        </div>
+
+        <div>
+          <label htmlFor="titulo" className={ROTULO}>
+            Título
+          </label>
+          <input
+            id="titulo"
+            className={CAMPO}
+            maxLength={LIMITES_TIKTOK.tituloMax}
+            value={titulo}
+            onChange={(e) => setTitulo(e.target.value)}
+          />
+        </div>
+        <div>
+          <label htmlFor="descricao" className={ROTULO}>
+            Descrição
+          </label>
+          <textarea
+            id="descricao"
+            rows={6}
+            className={`${CAMPO} py-2`}
+            value={descricao}
+            onChange={(e) => setDescricao(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <p className={ROTULO}>Categoria no TikTok</p>
+          <p className="font-sans text-[14px] text-[var(--ink)]">
+            {categoria?.nome ?? "O TikTok não sugeriu categoria. Ajuste o título e peça de novo."}
+          </p>
+          <button
+            type="button"
+            className={`${BTN_ACAO_CONTORNO} mt-2`}
+            disabled={sugerir.isPending || !titulo.trim()}
+            onClick={() => sugerir.mutate()}
+          >
+            {sugerir.isPending ? "Perguntando..." : "Sugerir categoria de novo"}
+          </button>
+          {(sugerir.isError || (sugerir.data && !sugerir.data.ok)) && (
+            <p role="alert" className="mt-1 font-sans text-[12px] text-[var(--danger)]">
+              A Pólia One não conseguiu pedir a categoria agora.
+            </p>
+          )}
+        </div>
+
+        {atributos.map((a) => {
+          const r = respostas.find((x) => x.id === a.id);
+          const id = `ficha-${a.id}`;
+          return (
+            <div key={a.id}>
+              <label htmlFor={id} className={ROTULO}>
+                {a.nome}
+              </label>
+              {a.opcoes.length > 0 ? (
+                <select
+                  id={id}
+                  className={CAMPO}
+                  value={r?.valorId ?? ""}
+                  onChange={(e) => responder({ id: a.id, valorId: e.target.value })}
+                >
+                  <option value="">Escolher...</option>
+                  {a.opcoes.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.nome}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={id}
+                  className={CAMPO}
+                  maxLength={200}
+                  value={r?.texto ?? ""}
+                  onChange={(e) => responder({ id: a.id, texto: e.target.value })}
+                />
+              )}
+            </div>
+          );
+        })}
+
+        <fieldset>
+          <legend className={ROTULO}>Pacote pronto para envio</legend>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {(
+              [
+                ["pesoKg", "Peso (kg)"],
+                ["alturaCm", "Altura (cm)"],
+                ["larguraCm", "Largura (cm)"],
+                ["comprimentoCm", "Comprimento (cm)"],
+              ] as const
+            ).map(([campo, rotulo]) => (
+              <div key={campo}>
+                <label htmlFor={campo} className={NOTA}>
+                  {rotulo}
+                </label>
+                <input
+                  id={campo}
+                  inputMode="decimal"
+                  className={CAMPO}
+                  value={pacote[campo]}
+                  onChange={(e) => setPacote((p) => ({ ...p, [campo]: e.target.value }))}
+                />
+              </div>
+            ))}
+          </div>
+          <p className={`${NOTA} mt-1`}>
+            Pese e meça já embalado: o frete sai daqui. As medidas ficam guardadas no produto.
+          </p>
+        </fieldset>
+
+        <fieldset className="space-y-3">
+          <legend className={ROTULO}>Preço e estoque</legend>
+          {itens.map((i, n) => {
+            const preco = numero(i.precoTexto);
+            const taxa = preco > 0 ? taxaTiktokDoItem(preco) : null;
+            const mudar = (campo: "precoTexto" | "quantidadeTexto", valor: string) =>
+              setItens((atual) => atual.map((x, k) => (k === n ? { ...x, [campo]: valor } : x)));
+            return (
+              <div
+                key={i.skuId ?? "unico"}
+                className="rounded-xl border border-[var(--line)] bg-white p-4"
+              >
+                {i.variacao && (
+                  <p className="mb-2 font-sans text-[14px] text-[var(--ink)]">{i.variacao}</p>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor={`preco-${n}`} className={NOTA}>
+                      Preço no TikTok (R$)
+                    </label>
+                    <input
+                      id={`preco-${n}`}
+                      inputMode="decimal"
+                      className={CAMPO}
+                      value={i.precoTexto}
+                      onChange={(e) => mudar("precoTexto", e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor={`estoque-${n}`} className={NOTA}>
+                      Estoque no TikTok
+                    </label>
+                    <input
+                      id={`estoque-${n}`}
+                      inputMode="numeric"
+                      className={CAMPO}
+                      value={i.quantidadeTexto}
+                      onChange={(e) => mudar("quantidadeTexto", e.target.value)}
+                    />
+                  </div>
+                </div>
+                {taxa != null && (
+                  <p className={`${NOTA} mt-2`}>
+                    Taxa estimada do TikTok: {moeda(taxa)}. Entram {moeda(preco - taxa)} por
+                    unidade, antes do custo da peça.
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </fieldset>
+      </fieldset>
+
+      {tentou && faltas.length > 0 && (
+        <ul role="alert" className="font-sans text-[13px] text-[var(--danger)]">
+          {faltas.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      )}
+      {erroEnvio && (
+        <p role="alert" className="font-sans text-[13px] text-[var(--danger)]">
+          {erroEnvio}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" className={BTN_ACAO} disabled={ocupado || sugerir.isPending}>
+          {ocupado ? "Enviando..." : "Enviar rascunho"}
+        </button>
+        <button type="button" className={BTN_ACAO_CONTORNO} disabled={ocupado} onClick={voltar}>
+          Escolher outro produto
+        </button>
+      </div>
+    </form>
+  );
+}

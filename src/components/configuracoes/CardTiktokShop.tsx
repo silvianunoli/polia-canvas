@@ -130,7 +130,7 @@ export function CardTiktokShop({ userId }: { userId: string | undefined }) {
               </li>
               <li>A Pólia importa: anúncios, pedidos e quantidades.</li>
               <li>
-                A Pólia não faz: criar anúncio, responder compradora, guardar dados de quem comprou.
+                A Pólia não faz: publicar anúncio, responder compradora, guardar dados de quem comprou.
               </li>
             </ul>
             {GUIA_VENDEDORA.tiktok_shop && (
@@ -154,9 +154,14 @@ export function CardTiktokShop({ userId }: { userId: string | undefined }) {
                 ? "Nenhum anúncio ligado a produto da Pólia ainda."
                 : `${tiktok.anunciosLigados} ${tiktok.anunciosLigados === 1 ? "anúncio ligado" : "anúncios ligados"} a produtos da Pólia.`}
             </p>
-            <LinkInterno href="/produtos/anuncios/tiktok" className={BTN_MIUDO}>
-              Ligar anúncios
-            </LinkInterno>
+            <div className="flex flex-wrap gap-2">
+              <LinkInterno href="/produtos/anuncios/tiktok-publicar" className={BTN_MIUDO}>
+                Anunciar produto
+              </LinkInterno>
+              <LinkInterno href="/produtos/anuncios/tiktok" className={BTN_MIUDO}>
+                Ligar anúncios
+              </LinkInterno>
+            </div>
           </div>
         )}
         {tiktok.conectada && (
