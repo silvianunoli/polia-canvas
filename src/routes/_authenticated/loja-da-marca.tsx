@@ -863,7 +863,7 @@ function Banners({
   return (
     <Secao
       titulo="Banners do topo"
-      texto={`Até ${MAX_BANNERS_LOJA_MARCA}, passando sozinhos. Computador: imagem deitada, 1600 x 600 px. Celular (opcional): mais alta, 800 x 800 px. JPG, PNG ou WEBP até 5 MB.`}
+      texto={`Até ${MAX_BANNERS_LOJA_MARCA}, passando sozinhos. Computador: imagem deitada, 1600 x 600 px. Celular (opcional): quadrada, 800 x 800 px; só vale quando todos os banners têm a de celular. JPG, PNG ou WEBP até 5 MB.`}
     >
       {!banners.length && (
         <p className="font-sans text-[13px] text-[var(--ink-soft)]">
