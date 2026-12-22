@@ -1199,9 +1199,9 @@ const LISTA = [
         ],
       },
       {
-        titulo: "Escolher a capa das coleções",
+        titulo: "Escolher o ícone e a capa das coleções",
         itens: [
-          'Na aba "Coleções", em "Capas das coleções", clique em "Subir capa" na coleção. A imagem vai pras bolinhas e pros cartões de Explore por coleção e vale na hora, sem salvar.',
+          'Na aba "Coleções", em "Imagens das coleções", clique em "Subir ícone" e em "Subir capa". O ícone vai pra bolinha da home e a capa, pro cartão de Explore por coleção. Vale na hora, sem salvar. Sem ícone, a bolinha usa a imagem do cartão.',
           '"Tirar" volta pra foto do primeiro produto da coleção.',
         ],
       },

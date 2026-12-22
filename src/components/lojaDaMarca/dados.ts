@@ -173,8 +173,13 @@ export async function salvarIdentidadeDaLoja(
 export interface ColecaoDaLoja {
   id: string;
   nome: string;
+  /** Imagem do cartão de Explore por coleção. */
   capaPath: string | null;
+  /** Imagem da bolinha da home. Sem ela, a loja usa a capa. */
+  iconePath: string | null;
 }
+
+export type ImagemDaColecao = "capa" | "icone";
 
 export const chaveColecoes = (userId: string | undefined) =>
   ["loja-marca-colecoes", userId] as const;
@@ -186,35 +191,47 @@ export function useColecoesDaLoja(userId: string | undefined) {
     queryFn: async (): Promise<ColecaoDaLoja[]> => {
       const { data, error } = await supabase
         .from("produto_categorias" as never)
-        .select("id, nome, capa_path")
+        .select("id, nome, capa_path, icone_path")
         .eq("user_id", userId!)
         .eq("tipo", "colecao")
         .order("ordem")
         .order("nome");
       if (error) throw error;
       return (
-        (data ?? []) as unknown as Array<{ id: string; nome: string; capa_path: string | null }>
+        (data ?? []) as unknown as Array<{
+          id: string;
+          nome: string;
+          capa_path: string | null;
+          icone_path: string | null;
+        }>
       ).map((c) => ({
         id: c.id,
         nome: c.nome,
         capaPath: c.capa_path,
+        iconePath: c.icone_path,
       }));
     },
   });
 }
 
-/** Troca (ou tira, com null) a capa da coleção e apaga a imagem antiga. */
-export async function trocarCapaDaColecao(
+/** Troca (ou tira, com null) a capa ou o ícone da coleção e apaga a imagem antiga. */
+export async function trocarImagemDaColecao(
   colecao: ColecaoDaLoja,
+  qual: ImagemDaColecao,
   path: string | null,
 ): Promise<{ error: string | null }> {
   const { error } = await supabase
     .from("produto_categorias" as never)
-    .update({ capa_path: path } as never)
+    .update((qual === "capa" ? { capa_path: path } : { icone_path: path }) as never)
     .eq("id", colecao.id);
-  if (error) return { error: "A Pólia One não conseguiu trocar a capa agora." };
-  if (colecao.capaPath && colecao.capaPath !== path)
-    await supabase.storage.from(BUCKET).remove([colecao.capaPath]);
+  if (error)
+    return {
+      error: `A Pólia One não conseguiu trocar ${qual === "capa" ? "a capa" : "o ícone"} agora.`,
+    };
+  const [antiga, outra] =
+    qual === "capa" ? [colecao.capaPath, colecao.iconePath] : [colecao.iconePath, colecao.capaPath];
+  if (antiga && antiga !== path && antiga !== outra)
+    await supabase.storage.from(BUCKET).remove([antiga]);
   return { error: null };
 }
 

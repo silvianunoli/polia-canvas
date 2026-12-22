@@ -43,11 +43,12 @@ import {
   trocarLinkDeTeste,
   salvarVitrineDaLoja,
   subirImagemDaLoja,
-  trocarCapaDaColecao,
+  trocarImagemDaColecao,
   urlDaImagemDaLoja,
   useColecoesDaLoja,
   useConteudoDaLojaDaMarca,
   type ColecaoDaLoja,
+  type ImagemDaColecao,
 } from "@/components/lojaDaMarca/dados";
 
 // Loja da marca (Sil, 22/11/2026): o "CMS" da loja white label (lojas_marca, site
@@ -389,7 +390,7 @@ function LojaDaMarcaPage() {
         </TabsContent>
 
         <TabsContent value="colecoes" forceMount className="data-[state=inactive]:hidden">
-          <CapasDasColecoes userId={userId} />
+          <ImagensDasColecoes userId={userId} />
         </TabsContent>
 
         <TabsContent value="cupons" forceMount className="data-[state=inactive]:hidden">
@@ -1022,35 +1023,96 @@ function Banners({
   );
 }
 
-function CapasDasColecoes({ userId }: { userId: string }) {
+function ImagemDeUmaColecao({
+  qual,
+  path,
+  ocupado,
+  onTrocar,
+}: {
+  qual: ImagemDaColecao;
+  path: string | null;
+  ocupado: boolean;
+  onTrocar: (arquivo: File | null) => void;
+}) {
+  const nome = qual === "capa" ? "capa" : "ícone";
+  // O formato da miniatura é o que a loja mostra: bolinha no ícone, 5:4 na capa.
+  const formato = qual === "capa" ? "h-16 w-20 rounded-lg" : "h-16 w-16 rounded-full";
+  return (
+    <div className="flex items-center gap-3">
+      {path ? (
+        <img
+          src={urlDaImagemDaLoja(path)}
+          alt=""
+          className={`${formato} shrink-0 border border-[var(--line)] object-cover`}
+        />
+      ) : (
+        <div
+          className={`${formato} flex shrink-0 items-center justify-center border border-dashed border-[var(--line)] text-center font-sans text-[10px] text-[var(--muted)]`}
+        >
+          {qual === "capa" ? "Foto do produto" : "Igual ao cartão"}
+        </div>
+      )}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+        <EscolherImagem
+          rotulo={`${path ? "Trocar" : "Subir"} ${nome}`}
+          ocupado={ocupado}
+          onArquivo={onTrocar}
+        />
+        {path && (
+          <button
+            type="button"
+            aria-label={`Tirar ${nome}`}
+            className="min-h-11 px-1 font-sans text-[13px] font-medium text-[var(--secondary-text)] hover:underline"
+            onClick={() => onTrocar(null)}
+            disabled={ocupado}
+          >
+            Tirar
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ImagensDasColecoes({ userId }: { userId: string }) {
   const qc = useQueryClient();
   const colecoes = useColecoesDaLoja(userId);
   const [ocupada, setOcupada] = useState<string | null>(null);
 
-  const trocar = async (c: ColecaoDaLoja, arquivo: File | null) => {
-    setOcupada(c.id);
+  const trocar = async (c: ColecaoDaLoja, qual: ImagemDaColecao, arquivo: File | null) => {
+    setOcupada(`${c.id}-${qual}`);
     let path: string | null = null;
     if (arquivo) {
-      const up = await subirImagemDaLoja(userId, arquivo, "colecao");
+      const up = await subirImagemDaLoja(
+        userId,
+        arquivo,
+        qual === "capa" ? "colecao" : "colecao-icone",
+      );
       if (up.error || !up.path) {
         setOcupada(null);
         return toastErro(up.error ?? "A Pólia One não conseguiu subir a imagem agora.");
       }
       path = up.path;
     }
-    const r = await trocarCapaDaColecao(c, path);
+    const r = await trocarImagemDaColecao(c, qual, path);
     setOcupada(null);
     if (r.error) return toastErro(r.error);
     toastSucesso(
-      path ? `Capa de ${c.nome} trocada.` : `${c.nome} voltou pra foto do primeiro produto.`,
+      qual === "capa"
+        ? path
+          ? `Capa de ${c.nome} trocada.`
+          : `O cartão de ${c.nome} voltou pra foto do primeiro produto.`
+        : path
+          ? `Ícone de ${c.nome} trocado.`
+          : `A bolinha de ${c.nome} voltou a usar a imagem do cartão.`,
     );
     await qc.invalidateQueries({ queryKey: chaveColecoes(userId) });
   };
 
   return (
     <Secao
-      titulo="Capas das coleções"
-      texto="A imagem das bolinhas e dos cartões de Explore por coleção. Sem capa, a loja usa a foto do primeiro produto da coleção. Vale na hora, sem salvar."
+      titulo="Imagens das coleções"
+      texto="O ícone vai na bolinha da home e a capa, no cartão de Explore por coleção. Sem ícone, a bolinha usa a imagem do cartão. Sem capa, a loja usa a foto do primeiro produto. Tamanho bom pras duas: 1000 x 800. Vale na hora, sem salvar."
     >
       {colecoes.isError ? (
         <BlockError
@@ -1065,44 +1127,22 @@ function CapasDasColecoes({ userId }: { userId: string }) {
           coleção".
         </p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 xl:grid-cols-2">
           {colecoes.data.map((c) => (
-            <li
-              key={c.id}
-              className="flex items-center gap-3 rounded-xl border border-[var(--line)] p-3"
-            >
-              {c.capaPath ? (
-                <img
-                  src={urlDaImagemDaLoja(c.capaPath)}
-                  alt=""
-                  className="h-16 w-16 shrink-0 rounded-full border border-[var(--line)] object-cover"
-                />
-              ) : (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--line)] text-center font-sans text-[10px] text-[var(--muted)]">
-                  Foto do produto
-                </div>
-              )}
-              <div className="min-w-0 space-y-1">
-                <p className="truncate font-sans text-[14px] font-medium text-[var(--ink)]">
-                  {c.nome}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <EscolherImagem
-                    rotulo={c.capaPath ? "Trocar" : "Subir capa"}
-                    ocupado={ocupada === c.id}
-                    onArquivo={(f) => void trocar(c, f)}
+            <li key={c.id} className="space-y-3 rounded-xl border border-[var(--line)] p-3">
+              <p className="truncate font-sans text-[14px] font-medium text-[var(--ink)]">
+                {c.nome}
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(["icone", "capa"] as const).map((qual) => (
+                  <ImagemDeUmaColecao
+                    key={qual}
+                    qual={qual}
+                    path={qual === "capa" ? c.capaPath : c.iconePath}
+                    ocupado={ocupada === `${c.id}-${qual}`}
+                    onTrocar={(f) => void trocar(c, qual, f)}
                   />
-                  {c.capaPath && (
-                    <button
-                      type="button"
-                      className="min-h-11 px-1 font-sans text-[13px] font-medium text-[var(--secondary-text)] hover:underline"
-                      onClick={() => void trocar(c, null)}
-                      disabled={ocupada === c.id}
-                    >
-                      Tirar
-                    </button>
-                  )}
-                </div>
+                ))}
               </div>
             </li>
           ))}
