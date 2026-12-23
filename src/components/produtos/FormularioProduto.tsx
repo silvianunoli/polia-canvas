@@ -37,6 +37,9 @@ import { CategoriaDaVitrine } from "./CategoriaDaVitrine";
 import { useLojaDoProduto } from "./useLojaDoProduto";
 import { Calculadora } from "./Calculadora";
 import { DadosFiscais } from "./DadosFiscais";
+import { CodigosDoProduto } from "./CodigosDoProduto";
+import { salvarCodigosDasVariacoes, type VariacaoComCodigos } from "./codigosDados";
+import { codigosParaSalvar, problemaDosCodigos, type Codigos } from "@/lib/codigosProduto";
 import { fiscalParaSalvar, lerFiscal, problemaDoFiscal } from "@/lib/dadosFiscais";
 import { useDadosDaCalculadora } from "./useDadosDaCalculadora";
 import { useCustosMarca } from "@/components/financeiro/custosMarcaDados";
@@ -44,6 +47,9 @@ import { CANAIS_ACRESCIMO, precoNoCanal } from "@/lib/custosMarca";
 
 const INPUT =
   "w-full rounded-lg border border-[var(--line)] px-3 py-2 text-[14px] text-[var(--ink)] focus:border-[var(--secondary-text)] focus:outline-none";
+
+const TEXTO_CODIGO_REPETIDO = "Esse código (SKU) já está em uso em outro produto.";
+const ehCodigoRepetido = (error: { code?: string } | null) => error?.code === "23505";
 
 /**
  * Cadastro de produto (adicionar e editar). Desde 24/11/2026 (ONE-254) mora
@@ -122,6 +128,11 @@ export function FormularioProduto({
   const [canal, setCanal] = useState(produtoEdit?.canal ?? "");
   const [fiscal, setFiscal] = useState(() => lerFiscal(produtoEdit?.fiscal));
   const [fiscalMudou, setFiscalMudou] = useState(false);
+  const [codigos, setCodigos] = useState<Codigos>({
+    sku: produtoEdit?.sku ?? "",
+    ean: produtoEdit?.ean ?? "",
+  });
+  const [codigosMudaram, setCodigosMudaram] = useState(false);
   const estoque = useEstoqueDoProduto(
     produtoEdit?.id ?? null,
     produtoEdit?.controla_estoque ?? false,
@@ -169,6 +180,33 @@ export function FormularioProduto({
   const podeSalvar =
     nome.trim().length > 0 && precoVendaNum > 0 && !precosInvalidos && !bloqueadoPorCota;
 
+  // Variações que têm código próprio: as da Loja da marca ou as do estoque.
+  const variacoesComCodigo: VariacaoComCodigos[] = ehKit
+    ? []
+    : loja.temLoja
+      ? loja.combinacoes.map((c) => ({
+          chave: c.chave,
+          nome: c.nome,
+          sku: c.sku ?? "",
+          ean: c.ean ?? "",
+        }))
+      : estoque.estado.controla && estoque.estado.temVariacoes
+        ? estoque.estado.variacoes.map((v) => ({
+            chave: v.chave,
+            nome: v.variacao,
+            sku: v.sku,
+            ean: v.ean,
+          }))
+        : [];
+  const mudarCodigosDaVariacao = (chave: string, novos: Codigos) => {
+    if (loja.temLoja) loja.mudarCombinacao(chave, novos);
+    else
+      estoque.setEstado((e) => ({
+        ...e,
+        variacoes: e.variacoes.map((v) => (v.chave === chave ? { ...v, ...novos } : v)),
+      }));
+  };
+
   /** Kit ligado: grava os itens (e desliga o estoque próprio). Senão, o estoque. */
   const salvarEstoqueOuKit = async (id: string): Promise<string | null> => {
     if (ehKit) {
@@ -180,7 +218,14 @@ export function FormularioProduto({
     // porque o banco não deixa kit ligar estoque próprio.
     const erroKit = await kit.salvar(id, true);
     if (erroKit) return erroKit;
-    return loja.temLoja ? loja.salvar(id, false) : estoque.salvar(id);
+    const erroEstoque = loja.temLoja
+      ? await loja.salvar(id, false)
+      : await estoque.salvar(id, codigos.sku);
+    if (erroEstoque) return erroEstoque;
+    return salvarCodigosDasVariacoes(
+      id,
+      variacoesComCodigo.filter((v) => v.nome.trim()),
+    );
   };
 
   const salvar = async () => {
@@ -208,6 +253,11 @@ export function FormularioProduto({
     const problemaFiscal = tipo === "fisico" && fiscalMudou ? problemaDoFiscal(fiscal) : null;
     if (problemaFiscal) {
       setErro(problemaFiscal);
+      return;
+    }
+    const problemaCodigos = problemaDosCodigos(codigos, variacoesComCodigo);
+    if (problemaCodigos) {
+      setErro(problemaCodigos);
       return;
     }
     setSalvando(true);
@@ -250,6 +300,7 @@ export function FormularioProduto({
         update.preco_promocional = precoPromocional.trim() ? num(precoPromocional) : null;
       // Só grava se mudou: tela que não leu a coluna não apaga os dados fiscais.
       if (fiscalMudou) update.fiscal = fiscalParaSalvar(fiscal);
+      if (codigosMudaram) Object.assign(update, codigosParaSalvar(codigos));
       // A composição só muda quando ela usou a Calculadora aqui.
       if (breakdownMudou) update.calculadora_breakdown = breakdown as unknown as Json;
 
@@ -272,7 +323,11 @@ export function FormularioProduto({
       if (error) {
         setSalvando(false);
         console.error("produto_salvar", error);
-        setErro("A Pólia One não conseguiu salvar o produto. Tenta de novo.");
+        setErro(
+          ehCodigoRepetido(error)
+            ? TEXTO_CODIGO_REPETIDO
+            : "A Pólia One não conseguiu salvar o produto. Tenta de novo.",
+        );
         return;
       }
       const erroEstoque = await salvarEstoqueOuKit(produtoEdit.id);
@@ -299,6 +354,7 @@ export function FormularioProduto({
           canal: canal.trim() || null,
           calculadora_breakdown: breakdown,
           ...(fiscalMudou ? { fiscal: fiscalParaSalvar(fiscal) } : {}),
+          ...codigosParaSalvar(codigos),
           ...(ehPro
             ? {
                 no_catalogo: naVitrine,
@@ -322,7 +378,9 @@ export function FormularioProduto({
         setErro(
           ehErroDeCota(error?.message)
             ? TEXTO_CADASTRO_CHEIO
-            : "A Pólia One não conseguiu salvar o produto. Tenta de novo.",
+            : ehCodigoRepetido(error)
+              ? TEXTO_CODIGO_REPETIDO
+              : "A Pólia One não conseguiu salvar o produto. Tenta de novo.",
         );
         return;
       }
@@ -565,7 +623,7 @@ export function FormularioProduto({
   const campoObservacao = (
     <Campo
       label="Observação interna"
-      hint="Só aparece pra você, aqui no cadastro. Bom pra código do produto e dados do fornecedor."
+      hint="Só aparece pra você, aqui no cadastro. Bom pra dados do fornecedor."
     >
       <textarea
         value={observacaoInterna}
@@ -573,9 +631,23 @@ export function FormularioProduto({
         maxLength={2000}
         rows={3}
         className={`${INPUT} resize-y`}
-        placeholder="ex: cód. CAM-014 · Malharia Sol, (11) 9999-0000, pedido mínimo 20 peças"
+        placeholder="ex: Malharia Sol, (11) 9999-0000, pedido mínimo 20 peças"
       />
     </Campo>
+  );
+
+  const blocoCodigos = (
+    <CodigosDoProduto
+      userId={userId}
+      nome={nome}
+      valor={codigos}
+      onMudar={(v) => {
+        setCodigos(v);
+        setCodigosMudaram(true);
+      }}
+      variacoes={variacoesComCodigo}
+      onMudarVariacao={mudarCodigosDaVariacao}
+    />
   );
 
   const blocoFiscal = tipo === "fisico" && (
@@ -795,6 +867,10 @@ export function FormularioProduto({
         <div className="mb-4">{campoObservacao}</div>
         {blocoVitrine && <div className="mb-4">{blocoVitrine}</div>}
         {blocoKitEstoque}
+        <fieldset className="mb-4 rounded-xl border border-[var(--line)] p-4">
+          <legend className="px-1 text-[12px] text-[var(--muted)]">Códigos</legend>
+          {blocoCodigos}
+        </fieldset>
         <div>{campoCanal}</div>
         {blocoFiscal && <div className="mt-4">{blocoFiscal}</div>}
         {mensagemErro}
@@ -889,6 +965,8 @@ export function FormularioProduto({
           {blocoVitrine && <Secao titulo="Vitrine online">{blocoVitrine}</Secao>}
 
           <Secao titulo="Estoque">{blocoKitEstoque}</Secao>
+
+          <Secao titulo="Códigos">{blocoCodigos}</Secao>
 
           <Secao titulo="Venda">{campoCanal}</Secao>
 

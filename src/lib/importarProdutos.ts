@@ -6,6 +6,7 @@
 import { parseCsv } from "@/lib/csv";
 import { detectarSeparador } from "@/lib/importarExtrato/csvExtrato";
 import { lerValorExtrato, limparTexto } from "@/lib/importarExtrato/comum";
+import { chaveDoSku, eanValido, limparEan, SKU_MAX } from "@/lib/codigosProduto";
 import type { ProdutoTipo } from "@/components/produtos/tipos";
 
 export interface ProdutoImportado {
@@ -18,6 +19,8 @@ export interface ProdutoImportado {
   canal: string | null;
   descricao: string | null;
   observacaoInterna: string | null;
+  sku: string | null;
+  ean: string | null;
 }
 
 export interface ColunasProduto {
@@ -28,7 +31,9 @@ export interface ColunasProduto {
   canal?: number;
   descricao?: number;
   observacao?: number;
-  /** Código, SKU, fornecedor: entram juntos na observação interna (ONE-120). */
+  sku?: number;
+  ean?: number;
+  /** Referência, fornecedor: entram juntos na observação interna (ONE-120). */
   extras?: { titulo: string; indice: number }[];
 }
 
@@ -45,6 +50,8 @@ export const TITULOS_MODELO = [
   "Onde vende",
   "Descrição",
   "Observação interna",
+  "SKU",
+  "EAN",
 ];
 
 export const EXEMPLO_MODELO = [
@@ -54,7 +61,9 @@ export const EXEMPLO_MODELO = [
   "32,50",
   "Instagram e feira",
   "Caneca de 300 ml, pintada à mão",
-  "Cód. CAN-014 · Ateliê Barro Bom",
+  "Ateliê Barro Bom",
+  "CAN-014",
+  "",
 ];
 
 function norm(s: string): string {
@@ -82,13 +91,16 @@ export function detectarColunasProduto(titulos: string[]): ColunasProduto | null
   const canal = achar((s) => s.startsWith("canal") || s.startsWith("onde"));
   const observacao = achar((s) => /^(observ|obs\b|nota)/.test(s));
   const descricao = achar((s) => s.startsWith("descri"));
+  // "Código de barras" antes de "Código": os dois começam igual.
+  const ean = achar((s) => /^(ean|gtin)\b/.test(s) || /^cod\S* (de )?barras?\b/.test(s));
+  const sku = achar((s) => s.startsWith("sku")) ?? achar((s) => /^(codigo|cod)\b/.test(s));
   const extras: { titulo: string; indice: number }[] = [];
   for (;;) {
     const i = achar((s) => /^(codigo|cod\b|sku|ref|referencia|fornecedor|ean|gtin)/.test(s));
     if (i === undefined) break;
     extras.push({ titulo: limparTexto(titulos[i]), indice: i });
   }
-  return { nome, precoVenda, tipo, custo, canal, descricao, observacao, extras };
+  return { nome, precoVenda, tipo, custo, canal, descricao, observacao, sku, ean, extras };
 }
 
 export function lerPlanilhaProdutos(texto: string): LeituraPlanilhaProdutos {
@@ -121,6 +133,7 @@ export function produtosDaPlanilha(
 ): { produtos: ProdutoImportado[]; recusadas: { linha: number; motivo: string }[] } {
   const produtos: ProdutoImportado[] = [];
   const recusadas: { linha: number; motivo: string }[] = [];
+  const skusDaPlanilha = new Set<string>();
   matriz.slice(linhaTitulos + 1).forEach((row, i) => {
     const linha = linhaTitulos + 2 + i;
     const nome = limparTexto(row[colunas.nome] ?? "").slice(0, 120);
@@ -135,8 +148,18 @@ export function produtosDaPlanilha(
     }
     const custoBruto =
       colunas.custo !== undefined ? lerValorExtrato(row[colunas.custo] ?? "") : null;
+    // Código que não serve pro campo (EAN que o Excel arredondou, SKU repetido) não se
+    // perde: fica na observação interna, com o nome da coluna.
+    const skuBruto = colunas.sku !== undefined ? limparTexto(row[colunas.sku] ?? "") : "";
+    const eanBruto = colunas.ean !== undefined ? limparTexto(row[colunas.ean] ?? "") : "";
+    const skuServe =
+      !!skuBruto && skuBruto.length <= SKU_MAX && !skusDaPlanilha.has(chaveDoSku(skuBruto));
+    const eanServe = eanValido(eanBruto);
+    if (skuServe) skusDaPlanilha.add(chaveDoSku(skuBruto));
     const partesObs = [
       colunas.observacao !== undefined ? limparTexto(row[colunas.observacao] ?? "") : "",
+      skuBruto && !skuServe ? `SKU: ${skuBruto}` : "",
+      eanBruto && !eanServe ? `EAN: ${eanBruto}` : "",
       ...(colunas.extras ?? []).map((e) => {
         const v = limparTexto(row[e.indice] ?? "");
         return v ? `${e.titulo}: ${v}` : "";
@@ -151,9 +174,18 @@ export function produtosDaPlanilha(
       canal: colunas.canal !== undefined ? textoOuNulo(row[colunas.canal], 120) : null,
       descricao: colunas.descricao !== undefined ? textoOuNulo(row[colunas.descricao], 300) : null,
       observacaoInterna: partesObs.length > 0 ? partesObs.join(" · ").slice(0, 2000) : null,
+      sku: skuServe ? skuBruto : null,
+      ean: eanServe ? limparEan(eanBruto) : null,
     });
   });
   return { produtos, recusadas };
+}
+
+/** SKU que a conta já usa vai pra observação: o banco recusaria a planilha inteira. */
+export function semSkuEmUso(p: ProdutoImportado, emUso: Set<string>): ProdutoImportado {
+  if (!p.sku || !emUso.has(chaveDoSku(p.sku))) return p;
+  const observacaoInterna = [p.observacaoInterna, `SKU: ${p.sku}`].filter(Boolean).join(" · ");
+  return { ...p, sku: null, observacaoInterna: observacaoInterna.slice(0, 2000) };
 }
 
 /** true no produto que já está no catálogo pelo nome (ou que se repete na planilha). */

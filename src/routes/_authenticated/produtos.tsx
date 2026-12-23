@@ -40,6 +40,7 @@ import { precoQueVale, promocionalQueVale } from "@/lib/precoPromocional";
 import { MenuOpcoes } from "@/components/ui/MenuOpcoes";
 import { ConfirmarAcao } from "@/components/ui/ConfirmarAcao";
 import { excluirProdutos, mudarProdutosEmMassa } from "@/components/produtos/acoesEmMassa";
+import { gerarCodigosEmMassa } from "@/components/produtos/codigosDados";
 import { Switch } from "@/components/ui/switch";
 import { ModalImportarProdutos } from "@/components/produtos/ModalImportarProdutos";
 import { CHAVE_PRODUTOS_CATALOGO } from "@/components/catalogo/dados";
@@ -280,7 +281,9 @@ function ProdutosPage() {
       toastErro(
         reativando && cota && ehErroDeCota(error.message)
           ? textoReativarCheio(cota)
-          : "A Pólia One não conseguiu salvar a mudança. Tenta de novo.",
+          : error.message.includes("produtos_user_sku_uniq")
+            ? "O código (SKU) desse produto já está em outro produto ativo. Mude um dos dois no cadastro e ative de novo."
+            : "A Pólia One não conseguiu salvar a mudança. Tenta de novo.",
       );
       return;
     }
@@ -402,7 +405,9 @@ function ProdutosPage() {
       toastErro(
         acao === "ativar" && cota && ehErroDeCota(error)
           ? textoReativarVarios(cota, produtos.length)
-          : "A Pólia One não conseguiu salvar a mudança. Nada foi alterado, tenta de novo.",
+          : error.includes("produtos_user_sku_uniq")
+            ? "O código (SKU) de um desses produtos já está em outro produto ativo. Mude um dos dois no cadastro e ative de novo."
+            : "A Pólia One não conseguiu salvar a mudança. Nada foi alterado, tenta de novo.",
       );
       return false;
     }
@@ -419,6 +424,25 @@ function ProdutosPage() {
     recarregarCatalogo();
     qc.invalidateQueries({ queryKey: [CHAVE_PRODUTOS_CATALOGO, userId] });
     return true;
+  };
+
+  /** Preenche SKU e EAN só onde falta, inclusive nas variações. */
+  const gerarCodigos = async () => {
+    if (!userId || marcados.length === 0 || gravandoEmMassa) return;
+    setGravandoEmMassa(true);
+    const { error } = await gerarCodigosEmMassa(userId, marcados);
+    setGravandoEmMassa(false);
+    recarregarCatalogo();
+    if (error) {
+      toastErro(
+        "A Pólia One não conseguiu gerar todos os códigos. Tenta de novo: os que já entraram continuam.",
+      );
+      return;
+    }
+    toastSucesso(
+      `${contaProdutos(marcados.length)} com SKU e EAN. Os códigos que já existiam continuam iguais.`,
+    );
+    desmarcarTodos();
   };
 
   const pedirAcao = (acao: AcaoEmMassa) => {
@@ -683,6 +707,7 @@ function ProdutosPage() {
                   mostrarVitrine={ehPro}
                   ocupado={gravandoEmMassa}
                   onAcao={pedirAcao}
+                  onGerarCodigos={() => void gerarCodigos()}
                   onExcluir={() => setConfirmacao({ tipo: "excluir", produtos: marcados })}
                   onDesmarcar={desmarcarTodos}
                 />
@@ -1301,6 +1326,7 @@ function BarraDaSelecao({
   mostrarVitrine,
   ocupado,
   onAcao,
+  onGerarCodigos,
   onExcluir,
   onDesmarcar,
 }: {
@@ -1308,6 +1334,7 @@ function BarraDaSelecao({
   mostrarVitrine: boolean;
   ocupado: boolean;
   onAcao: (acao: AcaoEmMassa) => void;
+  onGerarCodigos: () => void;
   onExcluir: () => void;
   onDesmarcar: () => void;
 }) {
@@ -1341,6 +1368,14 @@ function BarraDaSelecao({
       {botao("inativar", "Inativar")}
       {mostrarVitrine && botao("vitrine_ligar", "Pôr na Vitrine")}
       {mostrarVitrine && botao("vitrine_desligar", "Tirar da Vitrine")}
+      <button
+        type="button"
+        onClick={onGerarCodigos}
+        disabled={ocupado}
+        className={`${BTN_MIUDO_ACAO} bg-white`}
+      >
+        Gerar SKU e EAN
+      </button>
       <button
         type="button"
         onClick={onExcluir}

@@ -13,6 +13,7 @@ export interface VariacaoEditavel {
   id?: string;
   variacao: string;
   sku: string;
+  ean: string;
   minimo: string;
   /** Só pra variação nova: vira um movimento de entrada. */
   inicial: string;
@@ -30,6 +31,7 @@ type SkuBanco = {
   id: string;
   variacao: string | null;
   sku: string | null;
+  ean: string | null;
   estoque_minimo: number;
   saldo: number;
 };
@@ -40,6 +42,7 @@ export const vazia = (): VariacaoEditavel => ({
   chave: novaChave(),
   variacao: "",
   sku: "",
+  ean: "",
   minimo: "",
   inicial: "",
 });
@@ -55,6 +58,7 @@ function estadoDoBanco(controla: boolean, skus: SkuBanco[]): EstadoEstoque {
     id: s.id,
     variacao: s.variacao ?? "",
     sku: s.sku ?? "",
+    ean: s.ean ?? "",
     minimo: String(s.estoque_minimo ?? 0),
     inicial: "",
     saldo: Number(s.saldo ?? 0),
@@ -77,13 +81,14 @@ export function useEstoqueDoProduto(produtoId: string | null, controlaInicial: b
     queryFn: async () => {
       const { data, error } = await supabase
         .from("estoque_saldos")
-        .select("sku_id, variacao, sku, estoque_minimo, saldo")
+        .select("sku_id, variacao, sku, ean, estoque_minimo, saldo")
         .eq("produto_id", produtoId!);
       if (error) throw error;
       return (data ?? []).map((s) => ({
         id: s.sku_id!,
         variacao: s.variacao,
         sku: s.sku,
+        ean: s.ean,
         estoque_minimo: Number(s.estoque_minimo ?? 0),
         saldo: Number(s.saldo ?? 0),
       }));
@@ -101,12 +106,13 @@ export function useEstoqueDoProduto(produtoId: string | null, controlaInicial: b
 
   /**
    * Grava o estoque numa transação só (RPC salvar_estoque_produto), depois de
-   * o produto existir. Variação removida vira arquivada no banco.
+   * o produto existir. Variação removida vira arquivada no banco. Sem variação,
+   * o SKU é o do produto (bloco Códigos).
    */
-  const salvar = async (idDoProduto: string): Promise<string | null> => {
+  const salvar = async (idDoProduto: string, skuDoProduto: string): Promise<string | null> => {
     const alvo = estado.temVariacoes
       ? estado.variacoes.filter((v) => v.id || v.variacao.trim())
-      : [{ ...estado.padrao, variacao: "" }];
+      : [{ ...estado.padrao, variacao: "", sku: skuDoProduto }];
 
     if (estado.controla && estado.temVariacoes) {
       const nomes = alvo.map((v) => v.variacao.trim().toLocaleLowerCase("pt-BR"));

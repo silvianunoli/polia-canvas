@@ -45,6 +45,10 @@ export interface Produto {
   sob_medida?: boolean;
   /** Dados da nota fiscal (jsonb, ver lib/dadosFiscais). */
   fiscal?: unknown;
+  /** Código da marca, único por conta. Variação tem o dela (produto_skus). */
+  sku?: string | null;
+  /** Só números (ver lib/codigosProduto). Começa com 2 quando a Pólia gerou. */
+  ean?: string | null;
   arquivado: boolean;
   preco_atualizado_em: string | null;
   historico_precos: PrecoHistorico[];

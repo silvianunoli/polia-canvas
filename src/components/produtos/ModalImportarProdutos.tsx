@@ -23,10 +23,12 @@ import {
   lerPlanilhaProdutos,
   marcarJaCadastrados,
   produtosDaPlanilha,
+  semSkuEmUso,
   TITULOS_MODELO,
   type ColunasProduto,
   type ProdutoImportado,
 } from "@/lib/importarProdutos";
+import { lerCodigosEmUso } from "./codigosDados";
 import { fmt, TIPO_LABEL, type ProdutoTipo } from "./tipos";
 
 interface Item {
@@ -139,7 +141,14 @@ export function ModalImportarProdutos({
   const importar = async () => {
     if (marcados.length === 0 || passouDaCota) return;
     setImportando(true);
-    const linhas = marcados.map(({ produto, tipo }) => ({
+    const uso = await lerCodigosEmUso(userId);
+    if (!uso) {
+      setImportando(false);
+      toastErro("A Pólia One não conseguiu importar. Nada foi gravado, tenta de novo.");
+      return;
+    }
+    const prontos = marcados.map((m) => ({ ...m, produto: semSkuEmUso(m.produto, uso.skus) }));
+    const linhas = prontos.map(({ produto, tipo }) => ({
       user_id: userId,
       nome: produto.nome,
       tipo,
@@ -148,6 +157,8 @@ export function ModalImportarProdutos({
       canal: produto.canal,
       descricao: produto.descricao,
       observacao_interna: produto.observacaoInterna,
+      sku: produto.sku,
+      ean: produto.ean,
     }));
     const ids: string[] = [];
     for (let i = 0; i < linhas.length; i += LOTE) {
@@ -271,9 +282,9 @@ export function ModalImportarProdutos({
             Escolher planilha
           </label>
           <p className="mt-4 text-[13px] text-[var(--ink-soft)]">
-            Precisa de nome e preço de venda. Tipo, custo, onde vende, descrição e observação
-            interna são opcionais; coluna de código, SKU ou fornecedor vai pra observação interna.
-            No Excel ou no Google Planilhas, salve ou baixe como CSV.
+            Precisa de nome e preço de venda. Tipo, custo, onde vende, descrição, observação
+            interna, SKU e EAN são opcionais; coluna de fornecedor vai pra observação interna. No
+            Excel ou no Google Planilhas, salve ou baixe como CSV.
           </p>
           <button
             type="button"
@@ -377,6 +388,7 @@ function LinhaProduto({
         </p>
         <p className="truncate text-[12px] text-[var(--muted)]">
           {item.jaExiste ? "já está no catálogo" : `linha ${produto.linha}`}
+          {produto.sku ? ` · SKU ${produto.sku}` : ""}
           {produto.observacaoInterna ? ` · ${produto.observacaoInterna}` : ""}
         </p>
       </div>

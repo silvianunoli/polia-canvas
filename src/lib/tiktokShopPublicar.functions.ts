@@ -164,7 +164,7 @@ async function carregarProduto(
   const { data } = await supabaseAdmin
     .from("produtos")
     .select(
-      "nome, tipo, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, eixos_variacao, fiscal",
+      "nome, tipo, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, eixos_variacao, fiscal, sku",
     )
     .eq("user_id", userId)
     .eq("id", produtoId)
@@ -182,6 +182,7 @@ async function carregarProduto(
     comprimento_cm: number | null;
     eixos_variacao: unknown;
     fiscal: unknown;
+    sku: string | null;
   } | null;
   if (!p || p.tipo !== "fisico") return falha("Esse produto não pode ser anunciado.");
 
@@ -247,7 +248,7 @@ async function carregarProduto(
         preco: preco(s.preco_venda),
         quantidade: Math.max(0, Math.floor(saldoDe.get(s.id) ?? 0)),
       }))
-    : [{ skuId: null, codigo: null, variacao: null, preco: preco(null), quantidade: 0 }];
+    : [{ skuId: null, codigo: p.sku, variacao: null, preco: preco(null), quantidade: 0 }];
 
   let fotos = ((fotosBanco as unknown as { path: string }[] | null) ?? []).map((f) => f.path);
   if (!fotos.length) {

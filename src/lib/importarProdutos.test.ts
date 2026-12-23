@@ -7,6 +7,7 @@ import {
   lerTipoProduto,
   marcarJaCadastrados,
   produtosDaPlanilha,
+  semSkuEmUso,
   TITULOS_MODELO,
   type ProdutoImportado,
 } from "./importarProdutos";
@@ -29,7 +30,9 @@ describe("importarProdutos (ONE-121)", () => {
       precoCusto: 32.5,
       canal: "Instagram e feira",
       descricao: "Caneca de 300 ml, pintada à mão",
-      observacaoInterna: "Cód. CAN-014 · Ateliê Barro Bom",
+      observacaoInterna: "Ateliê Barro Bom",
+      sku: "CAN-014",
+      ean: null,
     });
   });
 
@@ -38,10 +41,29 @@ describe("importarProdutos (ONE-121)", () => {
     expect(c).toMatchObject({ nome: 0, custo: 1, precoVenda: 2 });
   });
 
-  it("código e fornecedor entram na observação interna", () => {
+  it("SKU vai pro campo e fornecedor pra observação interna", () => {
     const { produtos } = ler("Nome;Valor;SKU;Fornecedor\nVela de soja;45,00;VEL-02;Cera Viva");
-    expect(produtos[0].observacaoInterna).toBe("SKU: VEL-02 · Fornecedor: Cera Viva");
+    expect(produtos[0].observacaoInterna).toBe("Fornecedor: Cera Viva");
+    expect(produtos[0].sku).toBe("VEL-02");
     expect(produtos[0].precoCusto).toBeNull();
+  });
+
+  it("código de barras é EAN; o que não serve fica na observação", () => {
+    const { produtos } = ler(
+      "Nome;Valor;Código de barras;Código\nVela;45;4006381333931;V1\nSabonete;20;7,89E+12;v1",
+    );
+    expect(produtos[0]).toMatchObject({ ean: "4006381333931", sku: "V1", observacaoInterna: null });
+    expect(produtos[1]).toMatchObject({ ean: null, sku: null });
+    expect(produtos[1].observacaoInterna).toBe("SKU: v1 · EAN: 7,89E+12");
+  });
+
+  it("SKU que a conta já usa vai pra observação", () => {
+    const { produtos } = ler("Nome;Valor;SKU\nVela;45;VEL-1");
+    expect(semSkuEmUso(produtos[0], new Set(["vel-1"]))).toMatchObject({
+      sku: null,
+      observacaoInterna: "SKU: VEL-1",
+    });
+    expect(semSkuEmUso(produtos[0], new Set())).toBe(produtos[0]);
   });
 
   it("linha sem nome ou sem preço fica de fora, com o número da linha", () => {

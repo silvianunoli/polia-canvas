@@ -27,6 +27,9 @@ export interface CombinacaoEditavel {
   /** Só pra combinação nova: vira um movimento de entrada. */
   inicial: string;
   saldo?: number;
+  /** Gravados à parte (salvar_codigos_variacoes), no bloco Códigos do cadastro. */
+  sku?: string;
+  ean?: string;
 }
 
 export interface SkuDoBanco {
@@ -36,6 +39,8 @@ export interface SkuDoBanco {
   preco_venda: number | null;
   foto_path: string | null;
   saldo: number;
+  sku?: string | null;
+  ean?: string | null;
 }
 
 const normalizar = (s: string) => s.trim().toLocaleLowerCase("pt-BR");
@@ -133,6 +138,8 @@ export function estadoDoBanco(
       fotoPath: s.foto_path,
       inicial: "",
       saldo: s.saldo,
+      sku: s.sku ?? "",
+      ean: s.ean ?? "",
     };
   });
   return { eixos, combinacoes };

@@ -147,7 +147,7 @@ export function useLojaDoProduto(
             .single(),
           supabase
             .from("produto_skus")
-            .select("id, variacao, opcoes, preco_venda, foto_path")
+            .select("id, variacao, opcoes, preco_venda, foto_path, sku, ean")
             .eq("produto_id", produtoId!)
             .eq("arquivado", false)
             .not("variacao", "is", null)

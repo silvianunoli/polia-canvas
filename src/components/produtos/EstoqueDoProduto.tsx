@@ -1,6 +1,7 @@
 // Seção "Estoque" do modal de produto (VND-03): liga o controle, cadastra as
 // variações (cor, tamanho) e a quantidade inicial. Quantidade de variação que
-// já existe só muda pela aba Estoque, que deixa o movimento no histórico.
+// já existe só muda pela aba Estoque, que deixa o movimento no histórico. SKU e
+// EAN ficam no bloco Códigos (CodigosDoProduto).
 
 import { Trash2 } from "lucide-react";
 import { Campo } from "@/components/ui/Campo";
@@ -102,24 +103,13 @@ export function EstoqueDoProduto({
                   placeholder="0"
                 />
               </Campo>
-              <Campo label="Código (SKU)" hint="opcional">
-                <input
-                  value={estado.padrao.sku}
-                  maxLength={60}
-                  onChange={(e) =>
-                    onMudar({ ...estado, padrao: { ...estado.padrao, sku: e.target.value } })
-                  }
-                  className={INPUT}
-                  placeholder="ex: CAN-LUA"
-                />
-              </Campo>
             </div>
           ) : (
             <ul className="mt-2 flex flex-col gap-3">
               {estado.variacoes.map((v, idx) => (
                 <li
                   key={v.chave}
-                  className="grid grid-cols-2 gap-2 rounded-lg bg-[var(--surface)] p-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_72px_72px_44px] sm:items-end"
+                  className="grid grid-cols-2 gap-2 rounded-lg bg-[var(--surface)] p-3 sm:grid-cols-[minmax(0,1fr)_96px_72px_44px] sm:items-end"
                 >
                   <Campo label={`Variação ${idx + 1}`}>
                     <input
@@ -128,15 +118,6 @@ export function EstoqueDoProduto({
                       onChange={(e) => mudarVariacao(v.chave, { variacao: e.target.value })}
                       className={INPUT}
                       placeholder="ex: azul"
-                    />
-                  </Campo>
-                  <Campo label="Código">
-                    <input
-                      value={v.sku}
-                      maxLength={60}
-                      onChange={(e) => mudarVariacao(v.chave, { sku: e.target.value })}
-                      className={INPUT}
-                      placeholder="opcional"
                     />
                   </Campo>
                   {v.id ? (

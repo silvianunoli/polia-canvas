@@ -2254,6 +2254,8 @@ export type Database = {
           controla_estoque: boolean
           created_at: string
           da_jornada: boolean
+          ean: string | null
+          sku: string | null
           descricao: string | null
           observacao_interna: string | null
           foto_url: string | null
@@ -2275,6 +2277,8 @@ export type Database = {
           controla_estoque?: boolean
           created_at?: string
           da_jornada?: boolean
+          ean?: string | null
+          sku?: string | null
           descricao?: string | null
           observacao_interna?: string | null
           foto_url?: string | null
@@ -2296,6 +2300,8 @@ export type Database = {
           controla_estoque?: boolean
           created_at?: string
           da_jornada?: boolean
+          ean?: string | null
+          sku?: string | null
           descricao?: string | null
           observacao_interna?: string | null
           foto_url?: string | null
@@ -2352,6 +2358,7 @@ export type Database = {
           estoque_minimo: number
           id: string
           produto_id: string
+          ean: string | null
           sku: string | null
           updated_at: string
           user_id: string
@@ -2363,6 +2370,7 @@ export type Database = {
           estoque_minimo?: number
           id?: string
           produto_id: string
+          ean?: string | null
           sku?: string | null
           updated_at?: string
           user_id: string
@@ -2374,6 +2382,7 @@ export type Database = {
           estoque_minimo?: number
           id?: string
           produto_id?: string
+          ean?: string | null
           sku?: string | null
           updated_at?: string
           user_id?: string
@@ -3165,6 +3174,7 @@ export type Database = {
           estoque_minimo: number | null
           produto_id: string | null
           saldo: number | null
+          ean: string | null
           sku: string | null
           sku_id: string | null
           user_id: string | null

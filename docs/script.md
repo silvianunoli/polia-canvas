@@ -698,3 +698,10 @@ A Sil cancelou a NFE.io e aprovou o fluxo semiautomático. A Contajá emite NFS-
 - Estoque herdado em `canalVinculos.server.ts` (vale também pro TikTok): sem movimento anterior, a quantidade do anúncio entra antes de ligar. Sem isso o saldo zero pausaria o anúncio.
 - Pólia → Mercado Livre: tela `/produtos/anuncios/mercado-livre-publicar`. Confere em `/items/validate`, cria, pausa em seguida, grava a descrição e liga. Trava por produto e busca pelo código evitam anúncio repetido. Só na conta Mundo de Aimer até `MERCADO_LIVRE_ANUNCIAR_ABERTO=1`.
 - A confirmar na loja real: se o anúncio fica visível entre criar e pausar, unidade das medidas e tarifa. Produto com variações ainda não sai da Pólia.
+Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (com motivo). Consulta à parte, só leitura, até 40 anúncios. Feito na pasta polia-app-tiktok (branch feat/tiktok-situacao), ainda não publicado.
+
+## 2026-12-23 — SKU e EAN em todo produto (ONE-282)
+- Colunas `sku` e `ean` em `produtos`, `ean` em `produto_skus`; opcionais. Regras e geração em `src/lib/codigosProduto.ts`, bloco "Códigos" no cadastro, "Gerar SKU e EAN" na seleção da lista e colunas na planilha.
+- Produto sem variação: o código mora no produto e um gatilho repete na linha do estoque. Variação grava por `salvar_codigos_variacoes`.
+- EAN gerado usa a faixa 2 (uso interno). Não vai pra marketplace nenhum; o oficial é da GS1 Brasil.
+- Publicar: migration `20261223220000` ANTES do app (o cadastro lê as colunas); novidade `20261223220100` depois.
