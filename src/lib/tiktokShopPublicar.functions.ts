@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { lerFiscal, type DadosFiscais } from "./dadosFiscais";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { precoNoCanal } from "@/lib/custosMarca";
 import { temPro } from "./canalVinculos.server";
@@ -128,6 +129,7 @@ type ProdutoCarregado = {
   fotos: string[];
   itens: ItemRascunho[];
   nomeDoEixo: string;
+  fiscal: DadosFiscais;
 };
 
 async function carregarProduto(
@@ -138,7 +140,7 @@ async function carregarProduto(
   const { data } = await supabaseAdmin
     .from("produtos")
     .select(
-      "nome, tipo, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, eixos_variacao",
+      "nome, tipo, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, eixos_variacao, fiscal",
     )
     .eq("user_id", userId)
     .eq("id", produtoId)
@@ -155,6 +157,7 @@ async function carregarProduto(
     largura_cm: number | null;
     comprimento_cm: number | null;
     eixos_variacao: unknown;
+    fiscal: unknown;
   } | null;
   if (!p || p.tipo !== "fisico") return falha("Esse produto não pode ser anunciado.");
 
@@ -241,6 +244,7 @@ async function carregarProduto(
       fotos: fotos.slice(0, LIMITES_TIKTOK.fotosMax),
       itens,
       nomeDoEixo,
+      fiscal: lerFiscal(p.fiscal),
     },
     error: null,
   };
@@ -254,6 +258,8 @@ export type RascunhoPreparado = {
   itens: ItemRascunho[];
   categoria: CategoriaSugerida | null;
   atributos: AtributoCategoria[];
+  /** A API do TikTok não recebe: a tela mostra pra colar na Central do Vendedor. */
+  fiscal: DadosFiscais;
 };
 
 const prepararInput = z.object({
@@ -303,6 +309,7 @@ export const prepararRascunhoTiktok = createServerFn({ method: "POST" })
           itens: produto.itens,
           categoria: sugestao.categoria,
           atributos,
+          fiscal: produto.fiscal,
         },
       };
     },

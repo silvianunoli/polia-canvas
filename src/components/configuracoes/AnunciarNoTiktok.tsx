@@ -20,6 +20,7 @@ import {
   type RespostaAtributo,
 } from "@/lib/tiktokShopPublicar";
 import type { CategoriaSugerida } from "@/lib/tiktokShopApi";
+import { faltamNoFiscal, linhasDoFiscal, type DadosFiscais } from "@/lib/dadosFiscais";
 import { taxaTiktokDoItem } from "../../../supabase/functions/_shared/taxaTiktokShop.ts";
 
 // Tela "Anunciar no TikTok" (Fase 7, VND-09): escolhe o produto, revisa e envia
@@ -288,6 +289,7 @@ function Formulario({
             ? "O anúncio já está ligado ao produto da Pólia: o pedido vai baixar o estoque certo."
             : "Depois de publicado, ligue o anúncio em Ligar anúncios para o pedido baixar o estoque."}
         </p>
+        <FiscalParaColar produtoId={produtoId} fiscal={inicial.fiscal} />
         <div className="flex flex-wrap gap-3">
           <a
             href="https://seller-br.tiktok.com/product/manage"
@@ -315,6 +317,7 @@ function Formulario({
         if (!faltas.length) enviar.mutate();
       }}
     >
+      <FiscalParaColar produtoId={produtoId} fiscal={inicial.fiscal} />
       <fieldset disabled={ocupado} className="space-y-6">
         <div>
           <p className={ROTULO}>Fotos ({inicial.fotos.length})</p>
@@ -620,6 +623,63 @@ function BuscaCategoria({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** A integração não leva os dados fiscais: ela cola na Central do Vendedor. */
+function FiscalParaColar({ produtoId, fiscal }: { produtoId: string; fiscal: DadosFiscais }) {
+  const [copiado, setCopiado] = useState<boolean | null>(null);
+  const linhas = linhasDoFiscal(fiscal);
+  const faltam = faltamNoFiscal(fiscal);
+  const copiar = () =>
+    navigator.clipboard.writeText(linhas.map((l) => `${l.rotulo}: ${l.valor}`).join("\n")).then(
+      () => setCopiado(true),
+      () => setCopiado(false),
+    );
+
+  return (
+    <div className="space-y-2 rounded-xl border border-[var(--line)] bg-white p-4">
+      <p className={ROTULO}>Dados fiscais</p>
+      <p className={NOTA}>
+        O TikTok não recebe estes dados pela integração. Antes de publicar, cole na Central do
+        Vendedor, em "Informações fiscais".
+      </p>
+      {linhas.length > 0 && (
+        <dl className="space-y-1 font-sans text-[13px] text-[var(--ink)]">
+          {linhas.map((l) => (
+            <div key={l.rotulo} className="flex flex-wrap gap-x-2">
+              <dt className="text-[var(--muted)]">{l.rotulo}:</dt>
+              <dd>{l.valor}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {faltam.length > 0 && (
+        <p className="font-sans text-[13px] text-[var(--ink)]">
+          Falta no cadastro, e o TikTok exige: {faltam.join(", ")}.
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        {linhas.length > 0 && (
+          <button type="button" className={BTN_ACAO_CONTORNO} onClick={copiar}>
+            Copiar dados fiscais
+          </button>
+        )}
+        <a
+          href={`/produtos/${produtoId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center font-sans text-[14px] font-medium text-[var(--secondary-text)] hover:underline"
+        >
+          Editar no cadastro<span className="sr-only"> (abre em outra aba)</span>
+        </a>
+        {copiado !== null && (
+          <span role="status" className={NOTA}>
+            {copiado ? "Copiado." : "Não deu para copiar. Selecione o texto."}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

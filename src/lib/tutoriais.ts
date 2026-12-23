@@ -365,6 +365,7 @@ const LISTA = [
           'Pra fazer uma promoção, preencha o "Preço promocional (R$)", entre o preço de venda e o custo, com um valor menor que o preço de venda. Ele vira o preço que vale em todo o sistema: a Vitrine online e a Loja da marca cobram ele, o Novo pedido e a Nova venda já vêm com ele, e o lucro da lista e a Projeção contam com ele. Vazio, vale o preço de venda.',
           'Em "Fotos", clique em "Enviar foto" pra subir até 4 fotos do aparelho (JPG, PNG ou WEBP, até 3 MB). A primeira é a da vitrine; o "X" tira uma foto. Sem foto enviada, dá pra colar o link de uma imagem.',
           'Escreva também uma "Descrição curta" e uma "Observação interna", que só aparece pra você.',
+          'Produto físico tem "Nota fiscal", com os "Dados fiscais (opcional)": NCM, origem, CSOSN e os outros dados da nota. Não precisa preencher pra salvar, mas os marketplaces, como o TikTok Shop, exigem NCM, "Natureza da operação", "CST de PIS e COFINS", "Origem", "CSOSN" e "Unidade de medida". Na dúvida sobre os códigos, confirme com a contabilidade.',
           'No Premium e no Pro, marque "Mostrar na Vitrine online" pra o produto aparecer na loja da marca. Na lista, a chave "Vitrine" faz o mesmo sem abrir o cadastro.',
           'Com "Mostrar na Vitrine online" marcado, escolha a "Categoria na vitrine" ou crie uma em "+ Nova categoria": a cliente filtra a vitrine por ela. Quem tem a Loja da marca escolhe a "Categoria" na parte "Na loja".',
           'Com preço promocional, a Vitrine online mostra o preço de venda riscado, o promocional em verde ao lado e o selo do desconto, como "-25%".',
@@ -581,7 +582,7 @@ const LISTA = [
       'Os pedidos só começam a chegar em Vendas depois que os anúncios estão ligados, e entram como "a receber".',
       "No Mercado Livre, quantidade zero pausa o anúncio. Anúncio no Full continua com o estoque do Mercado Livre.",
       "A Pólia não publica anúncio, não responde compradora e não guarda dados de quem comprou.",
-      'O TikTok Shop ainda está em teste e não abre pra todas as contas. Onde já está liberado, "Anunciar produto" envia um produto da Pólia como rascunho, e a publicação é feita na Central do Vendedor do TikTok. Se a categoria sugerida não vier ou vier errada, use "Procurar categoria".',
+      'O TikTok Shop ainda está em teste e não abre pra todas as contas. Onde já está liberado, "Anunciar produto" envia um produto da Pólia como rascunho, e a publicação é feita na Central do Vendedor do TikTok. Se a categoria sugerida não vier ou vier errada, use "Procurar categoria". Os "Dados fiscais" do cadastro não vão pela integração: a tela mostra eles pra colar na Central do Vendedor.',
       "A Shopee ainda não conecta. Por enquanto, ela aparece só nas taxas da Calculadora e de Vendas.",
     ],
     duvidas: [

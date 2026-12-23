@@ -43,6 +43,8 @@ export interface Produto {
   preco_promocional?: number | string | null;
   /** Encomenda sob medida (ONE-258): o quarto Tipo da tela, produto físico no banco. */
   sob_medida?: boolean;
+  /** Dados da nota fiscal (jsonb, ver lib/dadosFiscais). */
+  fiscal?: unknown;
   arquivado: boolean;
   preco_atualizado_em: string | null;
   historico_precos: PrecoHistorico[];

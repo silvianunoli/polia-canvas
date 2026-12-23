@@ -36,6 +36,8 @@ import { NaLojaDoProduto } from "./NaLojaDoProduto";
 import { CategoriaDaVitrine } from "./CategoriaDaVitrine";
 import { useLojaDoProduto } from "./useLojaDoProduto";
 import { Calculadora } from "./Calculadora";
+import { DadosFiscais } from "./DadosFiscais";
+import { fiscalParaSalvar, lerFiscal, problemaDoFiscal } from "@/lib/dadosFiscais";
 import { useDadosDaCalculadora } from "./useDadosDaCalculadora";
 import { useCustosMarca } from "@/components/financeiro/custosMarcaDados";
 import { CANAIS_ACRESCIMO, precoNoCanal } from "@/lib/custosMarca";
@@ -118,6 +120,8 @@ export function FormularioProduto({
   const [descricao, setDescricao] = useState(produtoEdit?.descricao ?? "");
   const [observacaoInterna, setObservacaoInterna] = useState(produtoEdit?.observacao_interna ?? "");
   const [canal, setCanal] = useState(produtoEdit?.canal ?? "");
+  const [fiscal, setFiscal] = useState(() => lerFiscal(produtoEdit?.fiscal));
+  const [fiscalMudou, setFiscalMudou] = useState(false);
   const estoque = useEstoqueDoProduto(
     produtoEdit?.id ?? null,
     produtoEdit?.controla_estoque ?? false,
@@ -201,6 +205,11 @@ export function FormularioProduto({
       );
       return;
     }
+    const problemaFiscal = tipo === "fisico" && fiscalMudou ? problemaDoFiscal(fiscal) : null;
+    if (problemaFiscal) {
+      setErro(problemaFiscal);
+      return;
+    }
     setSalvando(true);
     setErro(null);
 
@@ -239,6 +248,8 @@ export function FormularioProduto({
       // Mesma trava: só grava o promocional quando ele mudou nesta janela.
       if (precoPromocional !== promocionalInicial)
         update.preco_promocional = precoPromocional.trim() ? num(precoPromocional) : null;
+      // Só grava se mudou: tela que não leu a coluna não apaga os dados fiscais.
+      if (fiscalMudou) update.fiscal = fiscalParaSalvar(fiscal);
       // A composição só muda quando ela usou a Calculadora aqui.
       if (breakdownMudou) update.calculadora_breakdown = breakdown as unknown as Json;
 
@@ -287,6 +298,7 @@ export function FormularioProduto({
           observacao_interna: observacaoInterna.trim() || null,
           canal: canal.trim() || null,
           calculadora_breakdown: breakdown,
+          ...(fiscalMudou ? { fiscal: fiscalParaSalvar(fiscal) } : {}),
           ...(ehPro
             ? {
                 no_catalogo: naVitrine,
@@ -566,6 +578,16 @@ export function FormularioProduto({
     </Campo>
   );
 
+  const blocoFiscal = tipo === "fisico" && (
+    <DadosFiscais
+      valor={fiscal}
+      onMudar={(v) => {
+        setFiscal(v);
+        setFiscalMudou(true);
+      }}
+    />
+  );
+
   const blocoVitrine = ehPro && (
     <div className="rounded-xl border border-[var(--line)] p-3">
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[14px] text-[var(--ink)]">
@@ -774,6 +796,7 @@ export function FormularioProduto({
         {blocoVitrine && <div className="mb-4">{blocoVitrine}</div>}
         {blocoKitEstoque}
         <div>{campoCanal}</div>
+        {blocoFiscal && <div className="mt-4">{blocoFiscal}</div>}
         {mensagemErro}
       </Modal>
     );
@@ -868,6 +891,8 @@ export function FormularioProduto({
           <Secao titulo="Estoque">{blocoKitEstoque}</Secao>
 
           <Secao titulo="Venda">{campoCanal}</Secao>
+
+          {blocoFiscal && <Secao titulo="Nota fiscal">{blocoFiscal}</Secao>}
 
           {mensagemErro}
           <div className="flex flex-wrap justify-end gap-2">{botoes}</div>
