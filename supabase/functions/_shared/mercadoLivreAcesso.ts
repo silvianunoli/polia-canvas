@@ -1,3 +1,6 @@
+// A mesma trava serve à Shopee (Fase 3b), que passa o próprio `canal` em
+// shopeeAcesso.server.ts: lá o token de renovação também é trocado a cada uso.
+//
 // Token válido de uma conexão do Mercado Livre (Fase 3c, VND-30), usado pelo
 // Worker (src/lib/mercadoLivreAcesso.server.ts) e pelo ml-sync. Sem cliente
 // próprio: quem chama passa a RPC do banco, a renovação e o que fazer em erro.
@@ -24,6 +27,19 @@ type TokenRow = {
   access_expira_em: string | null;
 };
 
+/** O que muda de um canal para outro: a chave da trava e as mensagens. */
+export interface CanalComTrava {
+  chave: (conexaoId: string) => string;
+  reconectar: string;
+  ocupado: string;
+  semResposta: string;
+}
+
+type TokensRenovados = Pick<TokensMl, "accessToken" | "refreshToken" | "accessExpiraEm"> & {
+  /** Validade do token de renovação, quando o canal tem (Shopee). */
+  refreshExpiraEm?: string;
+};
+
 export type RpcBanco = (
   nome: string,
   args: Record<string, unknown>,
@@ -31,9 +47,11 @@ export type RpcBanco = (
 
 export interface DependenciasAcesso {
   rpc: RpcBanco;
-  renovar: (refreshToken: string) => Promise<{ tokens: TokensMl | null; recusado: boolean }>;
+  renovar: (refreshToken: string) => Promise<{ tokens: TokensRenovados | null; recusado: boolean }>;
   /** Conexão vira "erro" e o card pede para conectar de novo. */
   marcarErro: (conexaoId: string, motivo: string) => Promise<void>;
+  /** Sem ele, vale o Mercado Livre. */
+  canal?: CanalComTrava;
   agora?: () => number;
   esperar?: (ms: number) => Promise<void>;
 }
@@ -41,10 +59,18 @@ export interface DependenciasAcesso {
 /** Chave da trava de renovação de uma conexão (mesma no Worker e no ml-sync). */
 export const chaveTravaToken = (conexaoId: string) => `ml_token:${conexaoId}`;
 
+const MERCADO_LIVRE: CanalComTrava = {
+  chave: chaveTravaToken,
+  reconectar: MSG_RECONECTAR_ML,
+  ocupado: MSG_OCUPADO,
+  semResposta: "A Pólia One não conseguiu falar com o Mercado Livre agora.",
+};
+
 export async function tokenComTrava(
   conexaoId: string,
   deps: DependenciasAcesso,
 ): Promise<{ accessToken: string | null; error: string | null }> {
+  const canal = deps.canal ?? MERCADO_LIVRE;
   const agora = deps.agora ?? Date.now;
   const esperar = deps.esperar ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
   const lerToken = async (): Promise<TokenRow | null> => {
@@ -58,10 +84,10 @@ export async function tokenComTrava(
   const falha = (error: string) => ({ accessToken: null, error });
 
   let token = await lerToken();
-  if (!token?.access_token || !token.refresh_token) return falha(MSG_RECONECTAR_ML);
+  if (!token?.access_token || !token.refresh_token) return falha(canal.reconectar);
   if (valido(token)) return ok(token.access_token);
 
-  const chave = chaveTravaToken(conexaoId);
+  const chave = canal.chave(conexaoId);
   // Trava com dono: só quem pegou solta (revisão 3c.5).
   const { data: dono } = await deps.rpc("pegar_trava_com_dono", {
     p_chave: chave,
@@ -74,14 +100,14 @@ export async function tokenComTrava(
       token = await lerToken();
       if (valido(token)) return ok(token!.access_token!);
     }
-    return falha(MSG_OCUPADO);
+    return falha(canal.ocupado);
   }
 
   try {
     // Pode ter terminado uma renovação entre a primeira leitura e a trava.
     token = await lerToken();
     if (valido(token)) return ok(token!.access_token!);
-    if (!token?.refresh_token) return falha(MSG_RECONECTAR_ML);
+    if (!token?.refresh_token) return falha(canal.reconectar);
 
     const usado = token.refresh_token;
     const { tokens, recusado } = await deps.renovar(usado);
@@ -92,11 +118,11 @@ export async function tokenComTrava(
         const agoraToken = await lerToken();
         if (valido(agoraToken)) return ok(agoraToken!.access_token!);
         if (agoraToken?.refresh_token && agoraToken.refresh_token !== usado)
-          return falha(MSG_OCUPADO);
+          return falha(canal.ocupado);
         await deps.marcarErro(conexaoId, "refresh_token_recusado");
-        return falha(MSG_RECONECTAR_ML);
+        return falha(canal.reconectar);
       }
-      return falha("A Pólia One não conseguiu falar com o Mercado Livre agora.");
+      return falha(canal.semResposta);
     }
 
     // O token de renovação antigo já morreu: o par novo PRECISA ser gravado.
@@ -106,12 +132,12 @@ export async function tokenComTrava(
         p_access: tokens.accessToken,
         p_refresh: tokens.refreshToken,
         p_access_expira: tokens.accessExpiraEm,
-        p_refresh_expira: null,
+        p_refresh_expira: tokens.refreshExpiraEm ?? null,
       });
       if (!error) return ok(tokens.accessToken);
     }
     await deps.marcarErro(conexaoId, "token_novo_nao_salvo");
-    return falha(MSG_RECONECTAR_ML);
+    return falha(canal.reconectar);
   } finally {
     await deps.rpc("soltar_trava_com_dono", { p_chave: chave, p_dono: dono });
   }

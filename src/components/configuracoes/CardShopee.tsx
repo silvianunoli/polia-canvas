@@ -13,8 +13,8 @@ import { toastErro, toastSucesso } from "@/lib/toast";
 import { CHAVE_STATUS_SHOPEE } from "@/hooks/useCanaisConectados";
 
 // Card da Shopee (VND-17), na tela Marketplaces. Só no Pro, e por enquanto só
-// para as contas de teste (shopeeApi.ts). Nesta etapa conecta e desconecta:
-// ligar anúncios, pedidos e estoque entram nas próximas, e o texto diz isso.
+// para as contas de teste (shopeeApi.ts). Nesta etapa conecta e
+// liga anúncios: pedidos e estoque entram nas próximas, e o texto diz isso.
 
 export function CardShopee({ userId }: { userId: string | undefined }) {
   const queryClient = useQueryClient();
@@ -65,8 +65,8 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
             </p>
             <p className="font-sans text-[var(--ink-soft)] text-[12px]">
               {shopee.conectada
-                ? "conectada · em teste: anúncios, pedidos e estoque ainda não passam para a Pólia"
-                : "em teste: por enquanto a Pólia só conecta a loja"}
+                ? "conectada · em teste: pedidos e estoque ainda não passam para a Pólia"
+                : "em teste: por enquanto a Pólia conecta a loja e liga os anúncios"}
             </p>
           </div>
           {shopee.conectada ? (
@@ -99,6 +99,18 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
           <p className="font-sans text-[var(--danger)] text-[12px] mt-2" role="alert">
             {shopee.erro}
           </p>
+        )}
+        {shopee.conectada && shopee.liberado && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="font-sans text-[var(--ink-soft)] text-[12px]">
+              {shopee.anunciosLigados === 0
+                ? "Nenhum anúncio ligado a produto da Pólia ainda."
+                : `${shopee.anunciosLigados} ${shopee.anunciosLigados === 1 ? "anúncio ligado" : "anúncios ligados"} a produtos da Pólia.`}
+            </p>
+            <LinkInterno href="/produtos/anuncios/shopee" className={BTN_MIUDO}>
+              Ligar anúncios
+            </LinkInterno>
+          </div>
         )}
       </div>
       <ConfirmarAcao

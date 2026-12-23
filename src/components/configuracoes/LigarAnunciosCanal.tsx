@@ -37,6 +37,8 @@ export interface LigarAnunciosCanalProps {
   nomeCanal: string;
   /** "TikTok", "Mercado Livre": como o canal aparece no meio da frase. */
   nomeCurto: string;
+  /** "a" para a Shopee ("anúncios da Shopee"). Sem ele, "o". */
+  artigo?: "o" | "a";
   chaveAnuncios: string;
   chaveStatus: string;
   listar: () => Promise<ResultadoListar>;
@@ -68,6 +70,7 @@ const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curr
 export function LigarAnunciosCanal({
   nomeCanal,
   nomeCurto,
+  artigo = "o",
   chaveAnuncios,
   chaveStatus,
   listar,
@@ -146,7 +149,7 @@ export function LigarAnunciosCanal({
 
   return (
     <PaginaLogada
-      titulo={`Ligar anúncios do ${nomeCurto} aos produtos da Pólia`}
+      titulo={`Ligar anúncios d${artigo} ${nomeCurto} aos produtos da Pólia`}
       eyebrow={nomeCanal}
       subtitulo="A Pólia sugeriu pelo código (SKU) e depois pelo nome. Confere antes de salvar: os pedidos só baixam o estoque de anúncio ligado."
       largura="larga"
@@ -186,7 +189,7 @@ export function LigarAnunciosCanal({
       {dados && dados.linhas.length === 0 && (
         <div className="space-y-4">
           <p className="font-sans text-[var(--ink-soft)] text-[14px]">
-            A loja não tem anúncios ativos no {nomeCanal}. Quando tiver, eles aparecem aqui.
+            A loja não tem anúncios ativos n{artigo} {nomeCanal}. Quando tiver, eles aparecem aqui.
           </p>
           {voltar}
         </div>
@@ -201,7 +204,9 @@ export function LigarAnunciosCanal({
           )}
           <div className="border border-[var(--line)] rounded-xl divide-y divide-[var(--line)] bg-white">
             <div className="hidden md:grid md:grid-cols-[1fr_1fr_120px] gap-4 px-4 py-3 font-sans text-[12px] font-medium text-[var(--muted)]">
-              <span>Anúncio no {nomeCurto}</span>
+              <span>
+                Anúncio n{artigo} {nomeCurto}
+              </span>
               <span>Produto na Pólia</span>
               <span />
             </div>
@@ -224,7 +229,7 @@ export function LigarAnunciosCanal({
                         l.preco != null ? moeda(l.preco) : null,
                         l.estoqueDoCanal
                           ? `${l.quantidade} no Full`
-                          : `${l.quantidade} em estoque no ${nomeCurto}`,
+                          : `${l.quantidade} em estoque n${artigo} ${nomeCurto}`,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -276,8 +281,8 @@ export function LigarAnunciosCanal({
             })}
           </div>
           <p className="font-sans text-[12px] text-[var(--muted)] mt-3">
-            Criar produto novo usa o nome, o preço e a quantidade que estão no {nomeCurto}. Produto
-            sem estoque ligado passa a controlar estoque com uma variação.
+            Criar produto novo usa o nome, o preço e a quantidade que estão n{artigo} {nomeCurto}.
+            Produto sem estoque ligado passa a controlar estoque com uma variação.
           </p>
           {temEstoqueDoCanal && (
             <p className="font-sans text-[12px] text-[var(--muted)] mt-2">

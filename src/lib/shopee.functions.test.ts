@@ -123,6 +123,7 @@ describe("status", () => {
       conectada: true,
       lojaNome: "L",
       erro: null,
+      anunciosLigados: 0,
     });
   });
 });

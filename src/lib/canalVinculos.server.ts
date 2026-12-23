@@ -14,7 +14,7 @@ import {
 // Criar produto e ligar estoque passam pelo cliente com a sessão dela
 // (context.supabase), pelas mesmas RPCs da tela de Produtos.
 
-export type CanalAnuncios = "tiktok_shop" | "mercado_livre";
+export type CanalAnuncios = "tiktok_shop" | "mercado_livre" | "shopee";
 
 export async function temPro(userId: string): Promise<boolean> {
   const { data } = await supabaseAdmin
@@ -152,6 +152,8 @@ export async function salvarVinculos(p: {
   canal: CanalAnuncios;
   /** "TikTok Shop", "Mercado Livre": entra nas mensagens e no nome de produto sem título. */
   nomeCanal: string;
+  /** "a" para a Shopee. Sem ele, "o". */
+  artigo?: "o" | "a";
   itens: Item[];
 }): Promise<ResultadoSalvar> {
   const falha = (error: string, criados = 0, avisos: string[] = []): ResultadoSalvar => ({
@@ -161,7 +163,9 @@ export async function salvarVinculos(p: {
     criados,
     avisos,
   });
-  if (!(await temPro(p.userId))) return falha(`A integração com o ${p.nomeCanal} é do plano Pro.`);
+  const artigo = p.artigo ?? "o";
+  if (!(await temPro(p.userId)))
+    return falha(`A integração com ${artigo} ${p.nomeCanal} é do plano Pro.`);
   const { data: conexao } = await supabaseAdmin
     .from("canal_conexoes" as never)
     .select("status")
@@ -169,7 +173,7 @@ export async function salvarVinculos(p: {
     .eq("canal", p.canal)
     .maybeSingle();
   if ((conexao as unknown as { status: string } | null)?.status !== "conectada")
-    return falha(`O ${p.nomeCanal} não está conectado.`);
+    return falha(`${artigo.toUpperCase()} ${p.nomeCanal} não está conectad${artigo}.`);
 
   const avisos: string[] = [];
   const destinoFinal = new Map<string, string>(); // skuExternoId → sku_id da Pólia
@@ -241,7 +245,7 @@ export async function salvarVinculos(p: {
       novos.set(i.produtoExternoId, [...(novos.get(i.produtoExternoId) ?? []), i]);
   let criados = 0;
   for (const itens of novos.values()) {
-    const nome = itens[0].titulo || `Produto do ${p.nomeCanal}`;
+    const nome = itens[0].titulo || `Produto d${artigo} ${p.nomeCanal}`;
     const { data: produto, error: erroProduto } = await p.supabase
       .from("produtos")
       .insert({

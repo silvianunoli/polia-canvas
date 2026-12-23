@@ -53,7 +53,15 @@ export const statusConexaoShopee = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     if (!shopeeConfigurada()) return { configurado: false as const };
-    const [conexao, pro] = await Promise.all([lerConexao(context.userId), temPro(context.userId)]);
+    const [conexao, pro, vinculos] = await Promise.all([
+      lerConexao(context.userId),
+      temPro(context.userId),
+      supabaseAdmin
+        .from("anuncio_vinculos" as never)
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", context.userId)
+        .eq("canal", CANAL),
+    ]);
     const conectada = conexao?.status === "conectada";
     // Fechada para as clientes até o teste com loja real. Quem já tem loja ligada
     // continua vendo, para poder desconectar.
@@ -64,6 +72,7 @@ export const statusConexaoShopee = createServerFn({ method: "GET" })
       conectada,
       lojaNome: conectada ? conexao.loja_nome : null,
       erro: conexao?.status === "erro" ? conexao.ultimo_erro : null,
+      anunciosLigados: vinculos.count ?? 0,
     };
   });
 

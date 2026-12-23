@@ -1,14 +1,19 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  anunciosDoItemShopee,
   assinarShopee,
   lerRetornoShopee,
+  renovacaoRecusadaShopee,
+  skuExternoShopee,
   tokensDaRespostaShopee,
   urlAssinadaShopee,
   urlDeAutorizacaoShopee,
 } from "../../supabase/functions/_shared/shopee.ts";
 import {
+  buscarIdsAnunciosShopee,
   lerLojaShopee,
+  renovarTokensShopee,
   trocarCodigoShopee,
 } from "../../supabase/functions/_shared/shopeeCliente.ts";
 
@@ -147,6 +152,119 @@ describe("cliente", () => {
     expect(await lerLojaShopee(cred, { accessToken: "a", shopId: "9" })).toEqual({
       loja: { nome: "Loja Teste", regiao: "BR" },
       error: null,
+    });
+  });
+});
+
+describe("anúncios", () => {
+  it("sem variação: uma linha com o próprio item", () => {
+    expect(
+      anunciosDoItemShopee(
+        {
+          item_id: 10,
+          item_name: " Bolsa ",
+          item_sku: "BOL-1",
+          item_status: "NORMAL",
+          price_info: [{ current_price: 39.9, original_price: 50 }],
+          stock_info_v2: { summary_info: { total_available_stock: 7 } },
+        },
+        null,
+      ),
+    ).toEqual([
+      {
+        produtoExternoId: "10",
+        skuExternoId: "10",
+        titulo: "Bolsa",
+        status: "NORMAL",
+        codigo: "BOL-1",
+        variacao: null,
+        preco: 39.9,
+        quantidade: 7,
+      },
+    ]);
+  });
+
+  it("com variação: uma linha por modelo, nome montado pelos níveis", () => {
+    const linhas = anunciosDoItemShopee(
+      { item_id: 10, item_name: "Bolsa", item_sku: "BOL", has_model: true },
+      {
+        tier_variation: [
+          { name: "Cor", option_list: [{ option: "Azul" }, { option: "Rosa" }] },
+          { name: "Tamanho", option_list: [{ option: "P" }, { option: "G" }] },
+        ],
+        model: [
+          { model_id: 1, tier_index: [0, 1], model_sku: "BOL-AZ-G" },
+          { model_id: 2, tier_index: [1, 0], price_info: [{ current_price: 20 }] },
+        ],
+      },
+    );
+    expect(linhas.map((l) => [l.skuExternoId, l.variacao, l.codigo, l.preco])).toEqual([
+      ["10:1", "Azul / G", "BOL-AZ-G", null],
+      ["10:2", "Rosa / P", null, 20],
+    ]);
+  });
+
+  it("a chave trata o model_id 0 do pedido como item sem variação", () => {
+    expect(skuExternoShopee(10, 0)).toBe("10");
+    expect(skuExternoShopee(10, "5")).toBe("10:5");
+  });
+});
+
+describe("renovação recusada", () => {
+  it("só a autorização da loja derruba a conexão, nunca problema do app", () => {
+    expect(renovacaoRecusadaShopee({ error: "error_auth" })).toBe(true);
+    expect(renovacaoRecusadaShopee({ error: "x", message: "Invalid refresh_token." })).toBe(true);
+    for (const error of ["error_sign", "invalid_partner_id", "error_server", ""])
+      expect(renovacaoRecusadaShopee({ error })).toBe(false);
+    expect(renovacaoRecusadaShopee(null)).toBe(false);
+  });
+});
+
+describe("cliente de anúncios", () => {
+  const loja = { accessToken: "at", shopId: "99" };
+  const responder = (corpo: unknown, status = 200) => {
+    const f = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(corpo, { status }));
+    vi.stubGlobal("fetch", f);
+    return f;
+  };
+
+  it("lê ids e a próxima página, sem repetir a mesma", async () => {
+    const f = responder({
+      error: "",
+      response: { item: [{ item_id: 1 }], has_next_page: true, next_offset: 100 },
+    });
+    const p = { ...loja, status: "NORMAL" as const, limite: 100 };
+    expect(await buscarIdsAnunciosShopee(cred, { ...p, offset: 0 })).toEqual({
+      ids: ["1"],
+      proximo: 100,
+      error: null,
+    });
+    const q = new URL(f.mock.calls[0][0]).searchParams;
+    expect([q.get("offset"), q.get("page_size"), q.get("item_status")]).toEqual([
+      "0",
+      "100",
+      "NORMAL",
+    ]);
+    expect((await buscarIdsAnunciosShopee(cred, { ...p, offset: 100 })).proximo).toBeNull();
+  });
+
+  it("loja sem anúncio volta vazia; erro da Shopee volta como erro", async () => {
+    responder({ error: "", response: {} });
+    const p = { ...loja, status: "NORMAL" as const, limite: 100, offset: 0 };
+    expect(await buscarIdsAnunciosShopee(cred, p)).toEqual({ ids: [], proximo: null, error: null });
+    vi.spyOn(console, "warn").mockImplementationOnce(() => {});
+    responder({ error: "error_auth" }, 403);
+    expect((await buscarIdsAnunciosShopee(cred, p)).error).toBe("error_auth");
+  });
+
+  it("renova mandando a loja e devolve o par novo", async () => {
+    const f = responder({ access_token: "a2", refresh_token: "r2", expire_in: 14400, error: "" });
+    const r = await renovarTokensShopee(cred, { refreshToken: "r1", shopId: "99" });
+    expect(r).toMatchObject({ recusado: false, tokens: { accessToken: "a2", refreshToken: "r2" } });
+    expect(JSON.parse(f.mock.calls[0][1]!.body as string)).toEqual({
+      refresh_token: "r1",
+      shop_id: 99,
+      partner_id: 1252176,
     });
   });
 });

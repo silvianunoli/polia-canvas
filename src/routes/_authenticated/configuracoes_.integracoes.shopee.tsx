@@ -11,8 +11,8 @@ import {
   type RetornoShopee,
 } from "../../../supabase/functions/_shared/shopee.ts";
 
-// Volta da autorização da Shopee (VND-17): troca o code por token e devolve a
-// usuária para Marketplaces. Sem state, ou com state que não é dela, recusa.
+// Volta da autorização da Shopee (VND-17): troca o code por token e leva
+// para Ligar anúncios, o próximo passo; falhou, volta para Marketplaces. Sem state, ou com state que não é dela, recusa.
 
 export const Route = createFileRoute("/_authenticated/configuracoes_/integracoes/shopee")({
   // Os nomes da URL ficam como a Shopee manda: a tela lê com lerRetornoShopee.
@@ -31,9 +31,12 @@ function RetornoDaShopee() {
   useEffect(() => {
     if (jaRodou.current) return;
     jaRodou.current = true;
-    const voltar = () => {
+    const voltar = (conectou = false) => {
       qc.invalidateQueries({ queryKey: [CHAVE_STATUS_SHOPEE] });
-      navigate({ to: "/produtos/anuncios", replace: true });
+      navigate({
+        to: conectou ? "/produtos/anuncios/shopee" : "/produtos/anuncios",
+        replace: true,
+      });
     };
 
     if (retorno.contaPrincipal) {
@@ -52,10 +55,10 @@ function RetornoDaShopee() {
       .then((res) => {
         if (res.ok) {
           track("evento_shopee_conectada");
-          toastSucesso("Shopee conectada.");
+          toastSucesso("Shopee conectada. Agora liga os anúncios aos produtos da Pólia.");
         } else
           toastErro(res.error ?? "A Pólia One não conseguiu confirmar a conexão com a Shopee.");
-        voltar();
+        voltar(res.ok);
       })
       .catch(() => {
         toastErro("A Pólia One não conseguiu confirmar a conexão com a Shopee.");

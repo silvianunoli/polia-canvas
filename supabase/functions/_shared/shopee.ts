@@ -4,6 +4,8 @@
 // A assinatura e o endereço do ambiente de teste foram conferidos no sandbox em
 // 22/12/2026. O que está marcado "conferir" se confirma com a loja de teste.
 
+import type { AnuncioLinha } from "./canais.ts";
+
 export type AmbienteShopee = "teste" | "producao";
 
 const HOSTS: Record<AmbienteShopee, string> = {
@@ -152,4 +154,108 @@ export function tokensDaRespostaShopee(
     accessExpiraEm: new Date(agora.getTime() + segundos * 1000).toISOString(),
     refreshExpiraEm: new Date(agora.getTime() + 30 * DIA_MS).toISOString(),
   };
+}
+
+/**
+ * A autorização da loja caiu de vez, ou é outra coisa? Chave do app vencida
+ * (180 dias), assinatura recusada e instabilidade NÃO podem derrubar a conexão.
+ * O código exato se confirma no primeiro caso real (conferir).
+ */
+export function renovacaoRecusadaShopee(r: { error?: string; message?: string } | null): boolean {
+  if (!r?.error) return false;
+  return r.error === "error_auth" || /refresh_?\s?token/i.test(`${r.error} ${r.message ?? ""}`);
+}
+
+// ── Anúncios ──────────────────────────────────────────────────────────────
+
+type PrecoShopee = Array<{ current_price?: number; original_price?: number }>;
+type EstoqueShopee = { summary_info?: { total_available_stock?: number } };
+
+/** Item do get_item_base_info. Tudo opcional: a API muda. */
+export interface ItemApiShopee {
+  item_id?: number | string;
+  item_name?: string;
+  item_sku?: string;
+  item_status?: string;
+  has_model?: boolean;
+  /** Vazio quando o item tem variações: o preço vem em cada uma. */
+  price_info?: PrecoShopee;
+  stock_info_v2?: EstoqueShopee;
+}
+
+/** Resposta do get_model_list: as variações de um item. */
+export interface VariacoesApiShopee {
+  tier_variation?: Array<{ name?: string; option_list?: Array<{ option?: string }> }>;
+  model?: Array<{
+    model_id?: number | string;
+    /** Posição da opção em cada tier_variation (ex.: cor 0, tamanho 2). */
+    tier_index?: number[];
+    model_sku?: string;
+    price_info?: PrecoShopee;
+    stock_info_v2?: EstoqueShopee;
+  }>;
+}
+
+/** Chave do vínculo, a mesma que o pedido usa. O pedido manda model_id 0 em item sem variação. */
+export function skuExternoShopee(
+  itemId: number | string,
+  modelId: number | string | null | undefined,
+): string {
+  const variacao = modelId == null || modelId === "" ? "0" : String(modelId);
+  return variacao === "0" ? String(itemId) : `${itemId}:${variacao}`;
+}
+
+const preco = (p: PrecoShopee | undefined): number | null => {
+  const v = p?.[0]?.current_price ?? p?.[0]?.original_price;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
+};
+const quantidade = (e: EstoqueShopee | undefined): number => {
+  const v = e?.summary_info?.total_available_stock;
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+};
+const codigo = (...opcoes: Array<string | undefined>): string | null =>
+  opcoes
+    .map((c) => c?.trim())
+    .find((c) => !!c)
+    ?.slice(0, 60) ?? null;
+
+/** Um item vira uma linha por variação; sem variação, uma linha só. */
+export function anunciosDoItemShopee(
+  item: ItemApiShopee,
+  variacoes: VariacoesApiShopee | null,
+): AnuncioLinha[] {
+  if (item.item_id == null) return [];
+  const base = {
+    produtoExternoId: String(item.item_id),
+    titulo: item.item_name?.trim().slice(0, 200) || "Anúncio sem título",
+    status: item.item_status ?? null,
+  };
+  const modelos = (variacoes?.model ?? []).filter((m) => m.model_id != null);
+  if (!modelos.length)
+    return [
+      {
+        ...base,
+        skuExternoId: skuExternoShopee(item.item_id, null),
+        codigo: codigo(item.item_sku),
+        variacao: null,
+        preco: preco(item.price_info),
+        quantidade: quantidade(item.stock_info_v2),
+      },
+    ];
+  return modelos.map((m) => {
+    const nomes = (m.tier_index ?? [])
+      .map((opcao, nivel) =>
+        variacoes?.tier_variation?.[nivel]?.option_list?.[opcao]?.option?.trim(),
+      )
+      .filter((n): n is string => !!n);
+    return {
+      ...base,
+      skuExternoId: skuExternoShopee(item.item_id!, m.model_id),
+      // O código do item inteiro não serve de código da variação: ligaria todas ao mesmo produto.
+      codigo: codigo(m.model_sku),
+      variacao: nomes.length ? nomes.join(" / ").slice(0, 80) : null,
+      preco: preco(m.price_info),
+      quantidade: quantidade(m.stock_info_v2),
+    };
+  });
 }

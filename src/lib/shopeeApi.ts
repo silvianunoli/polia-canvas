@@ -8,8 +8,12 @@ import {
   type CredenciaisShopee,
 } from "../../supabase/functions/_shared/shopee.ts";
 import {
+  buscarIdsAnunciosShopee,
+  detalhesAnunciosShopee,
   lerLojaShopee,
+  renovarTokensShopee,
   trocarCodigoShopee,
+  variacoesAnuncioShopee,
 } from "../../supabase/functions/_shared/shopeeCliente.ts";
 
 const SEM_CONFIG = "A integração com a Shopee ainda não está configurada.";
@@ -61,4 +65,29 @@ export async function trocarCodigoPorTokens(p: { code: string; shopId: string })
 export async function lerLoja(p: { accessToken: string; shopId: string }) {
   const cred = credenciais();
   return cred ? lerLojaShopee(cred, p) : { loja: null, error: SEM_CONFIG };
+}
+
+/** Só por dentro da trava de shopeeAcesso.server.ts: o token de renovação troca a cada uso. */
+export async function renovarTokens(p: { refreshToken: string; shopId: string }) {
+  const cred = credenciais();
+  return cred ? renovarTokensShopee(cred, p) : { tokens: null, recusado: false };
+}
+
+type SemCred<F> = F extends (cred: CredenciaisShopee, p: infer P) => unknown ? P : never;
+
+export async function buscarIdsAnuncios(p: SemCred<typeof buscarIdsAnunciosShopee>) {
+  const cred = credenciais();
+  return cred
+    ? buscarIdsAnunciosShopee(cred, p)
+    : { ids: [] as string[], proximo: null, error: SEM_CONFIG };
+}
+
+export async function detalhesAnuncios(p: SemCred<typeof detalhesAnunciosShopee>) {
+  const cred = credenciais();
+  return cred ? detalhesAnunciosShopee(cred, p) : { itens: [], error: SEM_CONFIG };
+}
+
+export async function variacoesAnuncio(p: SemCred<typeof variacoesAnuncioShopee>) {
+  const cred = credenciais();
+  return cred ? variacoesAnuncioShopee(cred, p) : { variacoes: null, error: SEM_CONFIG };
 }
