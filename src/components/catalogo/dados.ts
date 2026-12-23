@@ -454,10 +454,10 @@ export function problemaDaFoto(arquivo: File): string | null {
   return null;
 }
 
-/** Sobe a foto na primeira posição livre (até 4) e grava a linha. Se a linha falhar, apaga o arquivo. */
+/** Sobe a foto na primeira posição livre (até 5) e grava a linha. Se a linha falhar, apaga o arquivo. */
 export async function subirFotoProduto(userId: string, produtoId: string, arquivo: File, ocupadas: number[]) {
-  const ordem = [0, 1, 2, 3].find((o) => !ocupadas.includes(o));
-  if (ordem === undefined || ocupadas.length >= MAX_FOTOS_PRODUTO) return { error: "Cada produto leva até 4 fotos." };
+  const ordem = Array.from({ length: MAX_FOTOS_PRODUTO }, (_, i) => i).find((o) => !ocupadas.includes(o));
+  if (ordem === undefined || ocupadas.length >= MAX_FOTOS_PRODUTO) return { error: `Cada produto leva até ${MAX_FOTOS_PRODUTO} fotos.` };
   const problema = problemaDaFoto(arquivo);
   if (problema) return { error: problema };
   const ext = arquivo.type === "image/png" ? "png" : arquivo.type === "image/webp" ? "webp" : "jpg";

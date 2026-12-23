@@ -470,11 +470,11 @@ export function FormularioProduto({
     </div>
   );
 
-  // Fotos: até 4, as mesmas da loja (produto_fotos). A primeira é a da vitrine.
+  // Fotos: até 5, as mesmas da loja (produto_fotos). A primeira é a da vitrine.
   const campoFotos = (
     <div>
       <p className="mb-1.5 text-[13px] font-medium text-[var(--ink)]">Fotos</p>
-      <ul className="grid grid-cols-4 gap-2 sm:max-w-[440px]" aria-label="Fotos do produto">
+      <ul className="grid grid-cols-3 gap-2 sm:max-w-[552px] sm:grid-cols-5" aria-label="Fotos do produto">
         {fotos.itens.map((f, i) => (
           <li key={f.chave} className="relative">
             <div className="aspect-square overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg)]">
@@ -524,7 +524,7 @@ export function FormularioProduto({
         )}
       </ul>
       <p id="fotos-produto-dica" className="mt-1.5 text-[12.5px] text-[var(--muted)]">
-        Até 4 fotos, em JPG, PNG ou WEBP de até 3 MB. A primeira é a da vitrine e as fotos entram ao
+        Até {MAX_FOTOS_PRODUTO} fotos, em JPG, PNG ou WEBP de até 3 MB. A primeira é a da vitrine e as fotos entram ao
         salvar.
       </p>
       {fotoAviso && (

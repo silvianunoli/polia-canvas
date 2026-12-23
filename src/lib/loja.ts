@@ -7,7 +7,7 @@ import { normalizarWhatsapp, slugValido } from "@/lib/leads";
 
 export { slugValido };
 
-export const MAX_FOTOS_PRODUTO = 4;
+export const MAX_FOTOS_PRODUTO = 5;
 export const FOTO_TIPOS = ["image/png", "image/jpeg", "image/webp"] as const;
 export const FOTO_MAX_BYTES = 3 * 1024 * 1024;
 export const MAX_BANNERS = 5;

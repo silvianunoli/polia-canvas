@@ -28,7 +28,7 @@ describe("importar da Shopee", () => {
     ).toBe("Um\n\nDois");
   });
 
-  it("fotos só da rede da Shopee, sem repetir, até 4", () => {
+  it("fotos só da rede da Shopee, sem repetir, até 5", () => {
     const f = (n: number) => `https://down-br.img.susercontent.com/file/${n}`;
     const image_url_list = [
       f(1),
@@ -39,8 +39,8 @@ describe("importar da Shopee", () => {
       "https://susercontent.com:8080/a",
       "http://169.254.169.254/",
       "lixo",
-      ...[2, 3, 4, 5].map(f),
+      ...[2, 3, 4, 5, 6].map(f),
     ];
-    expect(fotosDoItem({ image: { image_url_list } })).toEqual([1, 2, 3, 4].map(f));
+    expect(fotosDoItem({ image: { image_url_list } })).toEqual([1, 2, 3, 4, 5].map(f));
   });
 });

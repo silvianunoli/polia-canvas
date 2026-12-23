@@ -18,7 +18,7 @@ describe("medidasDoAnuncio", () => {
 });
 
 describe("fotosDoAnuncio", () => {
-  it("só aceita a rede de imagens do Mercado Livre, sem repetir, até 4", () => {
+  it("só aceita a rede de imagens do Mercado Livre, sem repetir, até 5", () => {
     const ml = (n: number) => `https://http2.mlstatic.com/${n}.jpg`;
     expect(
       fotosDoAnuncio({
@@ -29,10 +29,10 @@ describe("fotosDoAnuncio", () => {
           { secure_url: "https://mlstatic.com.evil.com/a.jpg" },
           { secure_url: "http://169.254.169.254/" },
           { secure_url: "lixo" },
-          ...[2, 3, 4, 5].map((n) => ({ secure_url: ml(n) })),
+          ...[2, 3, 4, 5, 6].map((n) => ({ secure_url: ml(n) })),
         ],
       }),
-    ).toEqual([1, 2, 3, 4].map(ml));
+    ).toEqual([1, 2, 3, 4, 5].map(ml));
   });
 });
 

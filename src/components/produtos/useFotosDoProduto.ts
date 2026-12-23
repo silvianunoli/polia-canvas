@@ -1,4 +1,4 @@
-// Fotos do modal de produto (ONE-163): até 4 por produto, na mesma tabela
+// Fotos do modal de produto (ONE-163): até 5 por produto, na mesma tabela
 // produto_fotos e no mesmo bucket produtos-fotos que a tela Catálogo usa, então
 // a loja e o cadastro mostram as mesmas fotos. Nada sobe antes do "Salvar":
 // arquivo novo fica só em memória (com prévia) e foto tirada só some no Salvar.
@@ -103,13 +103,13 @@ export function useFotosDoProduto(
     };
   }, []);
 
-  /** Põe arquivos na fila até completar 4. Devolve o motivo quando algum fica de fora. */
+  /** Põe arquivos na fila até completar o limite. Devolve o motivo quando algum fica de fora. */
   const adicionar = (arquivos: File[]): string | null => {
     let aviso: string | null = null;
     const novas: FotoNoModal[] = [];
     for (const arquivo of arquivos) {
       if (itens.length + novas.length >= MAX_FOTOS_PRODUTO) {
-        aviso = "Cada produto leva até 4 fotos.";
+        aviso = `Cada produto leva até ${MAX_FOTOS_PRODUTO} fotos.`;
         break;
       }
       const problema = problemaDaFoto(arquivo);
@@ -162,7 +162,7 @@ export function useFotosDoProduto(
       if (x.tipo !== "nova") continue;
       const r = await subirFotoProduto(userId, id, x.arquivo, ocupadas);
       if (r.error) return { erro: r.error, fotoUrl: null };
-      ocupadas.push([0, 1, 2, 3].find((o) => !ocupadas.includes(o)) ?? 3);
+      ocupadas.push(Array.from({ length: MAX_FOTOS_PRODUTO }, (_, i) => i).find((o) => !ocupadas.includes(o)) ?? MAX_FOTOS_PRODUTO - 1);
     }
     const { data: primeira } = await supabase
       .from("produto_fotos" as never)

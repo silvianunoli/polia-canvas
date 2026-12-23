@@ -94,7 +94,7 @@ export async function responderVitrineCatalogo(request: Request): Promise<Respon
       fotosPor.set(f.produto_id, [...(fotosPor.get(f.produto_id) ?? []), url]);
     }
 
-    // Produto antigo, de antes das 4 fotos, só tem foto_url (fotosParaLoja).
+    // Produto antigo, de antes das várias fotos, só tem foto_url (fotosParaLoja).
     // Sem foto nenhuma, fica fora do site (Sil, 24/11/2026: foto obrigatória).
     const produtos: ProdutoVitrine[] = lista
       .map((p) => ({

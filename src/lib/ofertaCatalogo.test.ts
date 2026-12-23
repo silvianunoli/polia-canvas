@@ -12,9 +12,9 @@ describe("oferta do catálogo virtual", () => {
     });
   });
 
-  it("os limites anunciados são 300 produtos, 4 fotos e 7 dias", () => {
+  it("os limites anunciados são 300 produtos, 5 fotos e 7 dias", () => {
     expect(OFERTA_CATALOGO.maxProdutos).toBe(300);
-    expect(OFERTA_CATALOGO.fotosPorProduto).toBe(4);
+    expect(OFERTA_CATALOGO.fotosPorProduto).toBe(5);
     expect(OFERTA_CATALOGO.diasGarantia).toBe(7);
   });
 });

@@ -3,8 +3,8 @@
 
 import type { ItemApiShopee } from "../../supabase/functions/_shared/shopee.ts";
 
-/** O cadastro da Pólia guarda até 4 fotos por produto. */
-const FOTOS_POR_PRODUTO = 4;
+/** O cadastro da Pólia guarda até 5 fotos por produto (MAX_FOTOS_PRODUTO, em loja.ts). */
+const FOTOS_POR_PRODUTO = 5;
 /** Tamanho e formatos que o bucket produtos-fotos aceita. */
 export const FOTO_BYTES_MAX = 3 * 1024 * 1024;
 export const FORMATOS_FOTO: Record<string, string> = {
