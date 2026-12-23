@@ -16,18 +16,25 @@ import {
 } from "./shopee.ts";
 
 export const PRAZO_CHAMADA_MS = 10_000;
+const PRAZO_ESCRITA_MS = 30_000;
 
 type Envelope = { error?: string; message?: string };
 
-async function chamar<T extends Envelope>(url: string, corpo?: unknown) {
+async function chamar<T extends Envelope>(
+  url: string,
+  corpo?: unknown,
+  prazoMs = PRAZO_CHAMADA_MS,
+) {
+  // FormData leva o próprio content-type, com o separador.
+  const json = corpo !== undefined && !(corpo instanceof FormData);
   const res = await fetch(url, {
     method: corpo === undefined ? "GET" : "POST",
     headers: {
       accept: "application/json",
-      ...(corpo === undefined ? {} : { "content-type": "application/json" }),
+      ...(json ? { "content-type": "application/json" } : {}),
     },
-    body: corpo === undefined ? undefined : JSON.stringify(corpo),
-    signal: AbortSignal.timeout(PRAZO_CHAMADA_MS),
+    body: json ? JSON.stringify(corpo) : (corpo as FormData | undefined),
+    signal: AbortSignal.timeout(prazoMs),
   });
   const resposta = (await res.json().catch(() => null)) as T | null;
   return { ok: res.ok, status: res.status, resposta };
@@ -106,7 +113,7 @@ export async function renovarTokensShopee(
 type AcessoLoja = { accessToken: string; shopId: string };
 
 /** GET de dado da loja. O resultado vem dentro de `response`. */
-async function lerDaLoja<T>(
+export async function lerDaLoja<T>(
   cred: CredenciaisShopee,
   loja: AcessoLoja,
   path: string,
@@ -127,6 +134,70 @@ async function lerDaLoja<T>(
     return { data: r.resposta.response ?? null, error: null };
   } catch {
     return { data: null, error: "sem resposta da Shopee" };
+  }
+}
+
+/** Erros internos da Shopee, em HTTP 200: a mudança pode ter entrado. */
+const SEM_CERTEZA = /error_(network|inner|server|system_busy|unknown)$/;
+
+/**
+ * POST que muda a loja. `semResposta` separa "não sei se aconteceu" de recusa: quem
+ * cria anúncio não pode tentar de novo às cegas. O motivo volta no texto da Shopee.
+ */
+export async function escreverNaLoja<T>(
+  cred: CredenciaisShopee,
+  loja: AcessoLoja,
+  path: string,
+  corpo: unknown,
+): Promise<{ data: T | null; error: string | null; semResposta: boolean }> {
+  try {
+    const url = await urlAssinadaShopee({
+      cred,
+      path,
+      loja: { accessToken: loja.accessToken, shopId: loja.shopId },
+    });
+    const r = await chamar<Envelope & { response?: T }>(url, corpo, PRAZO_ESCRITA_MS);
+    if (r.ok && r.resposta && !r.resposta.error)
+      return { data: r.resposta.response ?? null, error: null, semResposta: false };
+    console.warn("Shopee API:", path, r.status, r.resposta?.error);
+    return {
+      data: null,
+      error: r.resposta?.message || r.resposta?.error || `HTTP ${r.status}`,
+      semResposta: !r.resposta || r.status >= 500 || SEM_CERTEZA.test(r.resposta.error ?? ""),
+    };
+  } catch {
+    return { data: null, error: "sem resposta da Shopee", semResposta: true };
+  }
+}
+
+/** Sobe uma foto (JPG ou PNG, até 10 MB) e devolve o id. É chamada do app: sem token da loja. */
+export async function enviarFotoShopee(
+  cred: CredenciaisShopee,
+  p: { arquivo: Blob; nome: string },
+): Promise<{ imagemId: string | null; error: string | null }> {
+  type Imagem = { image_id?: string };
+  type Resposta = Envelope & {
+    response?: {
+      image_info?: Imagem;
+      image_info_list?: Array<{ error?: string; message?: string; image_info?: Imagem }>;
+    };
+  };
+  try {
+    const url = await urlAssinadaShopee({ cred, path: "/api/v2/media_space/upload_image" });
+    const corpo = new FormData();
+    corpo.append("image", p.arquivo, p.nome);
+    const r = await chamar<Resposta>(url, corpo, PRAZO_ESCRITA_MS);
+    const uma = r.resposta?.response?.image_info_list?.[0];
+    const imagemId =
+      r.resposta?.response?.image_info?.image_id || uma?.image_info?.image_id || null;
+    if (r.ok && imagemId) return { imagemId, error: null };
+    console.warn("Shopee foto:", r.status, r.resposta?.error || uma?.error);
+    return {
+      imagemId: null,
+      error: r.resposta?.message || uma?.message || r.resposta?.error || `HTTP ${r.status}`,
+    };
+  } catch {
+    return { imagemId: null, error: "sem resposta da Shopee" };
   }
 }
 

@@ -60,6 +60,13 @@ export function precoNoCanal(preco: number, acrescimoPct: number): number {
   return Math.round(preco * (1 + pct / 100) * 100) / 100;
 }
 
+/** O caminho de volta: do preço do anúncio para o do cadastro, sem o acréscimo do canal. */
+export function precoSemAcrescimo(preco: number, acrescimoPct: number): number {
+  if (!(preco > 0)) return 0;
+  const pct = acrescimoPct > 0 ? acrescimoPct : 0;
+  return Math.round((preco / (1 + pct / 100)) * 100) / 100;
+}
+
 /** Média de peças por mês, pra sugerir no Financeiro: total vendido ÷ meses. */
 export function mediaDePecas(totalVendido: number, meses: number): number | null {
   if (!(meses > 0) || !(totalVendido > 0)) return null;

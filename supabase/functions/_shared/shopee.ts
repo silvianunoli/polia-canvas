@@ -178,6 +178,16 @@ export interface ItemApiShopee {
   item_sku?: string;
   item_status?: string;
   has_model?: boolean;
+  /** Texto puro. Vazio quando a descrição é do tipo com fotos (description_info). */
+  description?: string;
+  description_info?: {
+    extended_description?: { field_list?: Array<{ field_type?: string; text?: string }> };
+  };
+  /** Quilos, em texto ("0.2"). */
+  weight?: string | number;
+  /** Centímetros. */
+  dimension?: { package_height?: number; package_length?: number; package_width?: number };
+  image?: { image_url_list?: string[] };
   /** Vazio quando o item tem variações: o preço vem em cada uma. */
   price_info?: PrecoShopee;
   stock_info_v2?: EstoqueShopee;
@@ -206,7 +216,8 @@ export function skuExternoShopee(
 }
 
 const preco = (p: PrecoShopee | undefined): number | null => {
-  const v = p?.[0]?.current_price ?? p?.[0]?.original_price;
+  // O preço cheio: o de promoção é passageiro, e é o cheio que a Pólia atualiza.
+  const v = p?.[0]?.original_price ?? p?.[0]?.current_price;
   return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
 };
 const quantidade = (e: EstoqueShopee | undefined): number => {

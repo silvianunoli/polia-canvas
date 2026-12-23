@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
@@ -20,7 +20,27 @@ vi.mock("@tanstack/react-start", () => ({
   },
 }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {} }));
+const banco = vi.hoisted(() => ({
+  tabelas: {} as Record<string, unknown>,
+  atualizou: [] as unknown[],
+}));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: {
+    from: (tabela: string) => {
+      const r = { data: null, error: null, ...(banco.tabelas[tabela] as object) };
+      const q: Record<string, unknown> = {
+        maybeSingle: async () => r,
+        then: (ok: (v: unknown) => unknown) => Promise.resolve(r).then(ok),
+        update: (v: unknown) => {
+          banco.atualizou.push([tabela, v]);
+          return q;
+        },
+      };
+      for (const m of ["select", "eq", "in"]) q[m] = () => q;
+      return q;
+    },
+  },
+}));
 
 const api = vi.hoisted(() => ({
   buscarIdsAnuncios: vi.fn(),
@@ -40,7 +60,11 @@ vi.mock("./canalVinculos.server", async (original) => ({
   ...vinculos,
 }));
 
-import { listarAnunciosShopee, salvarVinculosShopee } from "./shopeeAnuncios.functions";
+import {
+  listarAnunciosShopee,
+  salvarVinculosShopee,
+  trazerDetalhesShopee,
+} from "./shopeeAnuncios.functions";
 
 type Chamavel = (opts?: { data?: unknown; context?: unknown }) => Promise<unknown>;
 const listar = listarAnunciosShopee as unknown as Chamavel;
@@ -135,5 +159,144 @@ describe("salvarVinculosShopee", () => {
       artigo: "a",
       itens: [item],
     });
+  });
+});
+
+describe("preço do produto novo", () => {
+  const item = { produtoExternoId: "2", skuExternoId: "2", destino: "novo", preco: 140 };
+  it("sai sem o acréscimo; sem conseguir ler o acréscimo, não grava", async () => {
+    vinculos.salvarVinculos.mockResolvedValue({ ok: true });
+    banco.tabelas = { custos_marca: { data: { acrescimo_canais: { shopee: 40 } } } };
+    await salvar({ data: { itens: [item] }, context });
+    expect(vinculos.salvarVinculos.mock.calls[0][0].itens[0].preco).toBe(100);
+    banco.tabelas = { custos_marca: { error: { message: "fora" } } };
+    expect(await salvar({ data: { itens: [item] }, context })).toMatchObject({ ok: false });
+    expect(vinculos.salvarVinculos).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("trazerDetalhesShopee", () => {
+  const produtoId = "22222222-2222-2222-2222-222222222222";
+  const upload = vi.fn();
+  const update = vi.fn();
+  const sessao = {
+    userId: "u-1",
+    supabase: {
+      storage: {
+        from: () => ({
+          upload,
+          remove: vi.fn(),
+          getPublicUrl: (c: string) => ({ data: { publicUrl: `https://s/${c}` } }),
+        }),
+      },
+      from: () => ({
+        insert: async () => ({ error: null }),
+        update: (v: unknown) => {
+          update(v);
+          return { eq: () => ({ eq: async () => ({ error: null }) }) };
+        },
+      }),
+    },
+  };
+  const trazer = () =>
+    (trazerDetalhesShopee as unknown as Chamavel)({ data: { produtoId }, context: sessao });
+  const vazio = { descricao: null, foto_url: null, preco_venda: 20, peso_kg: null };
+
+  beforeEach(() => {
+    upload.mockReset().mockResolvedValue({ error: null });
+    update.mockReset();
+    banco.atualizou = [];
+    banco.tabelas = {
+      produtos: { data: vazio },
+      produto_skus: {
+        data: [
+          { id: "a", preco_venda: null },
+          { id: "b", preco_venda: null },
+        ],
+      },
+      anuncio_vinculos: {
+        data: [
+          { produto_externo_id: "2", sku_externo_id: "2:7", sku_id: "a" },
+          { produto_externo_id: "2", sku_externo_id: "2:8", sku_id: "b" },
+        ],
+      },
+      produto_fotos: { count: 0 },
+    };
+    api.detalhesAnuncios.mockResolvedValue({
+      itens: [
+        {
+          item_id: 2,
+          has_model: true,
+          description: "Do anúncio",
+          weight: "0.2",
+          image: { image_url_list: ["https://cf.shopee.com.br/file/1"] },
+        },
+      ],
+      error: null,
+    });
+    api.variacoesAnuncio.mockResolvedValue({
+      variacoes: {
+        model: [
+          { model_id: 7, price_info: [{ original_price: 20 }] },
+          { model_id: 8, price_info: [{ original_price: 35 }] },
+        ],
+      },
+      error: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("img", { headers: { "content-type": "image/jpeg" } })),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("preenche o vazio, guarda a foto na pasta da dona e o preço que difere", async () => {
+    expect(await trazer()).toEqual({ ok: true, error: null });
+    const caminho = upload.mock.calls[0][0] as string;
+    expect(caminho.startsWith(`u-1/${produtoId}-shopee-`)).toBe(true);
+    expect(update).toHaveBeenCalledWith({
+      descricao: "Do anúncio",
+      peso_kg: 0.2,
+      foto_url: `https://s/${caminho}`,
+    });
+    expect(banco.atualizou).toEqual([["produto_skus", { preco_venda: 35 }]]);
+  });
+
+  it("preço da variação entra sem o acréscimo do canal, e redirecionamento não é seguido", async () => {
+    banco.tabelas.custos_marca = { data: { acrescimo_canais: { shopee: 40 } } };
+    await trazer();
+    expect(banco.atualizou).toEqual([
+      ["produto_skus", { preco_venda: 14.29 }],
+      ["produto_skus", { preco_venda: 25 }],
+    ]);
+    // O Worker só conhece "follow" e "manual".
+    expect(vi.mocked(fetch).mock.calls[0][1]).toMatchObject({ redirect: "manual" });
+  });
+
+  it("não troca o que ela já escreveu", async () => {
+    banco.tabelas.produtos = {
+      data: { ...vazio, descricao: "Minha", foto_url: "x", peso_kg: 1 },
+    };
+    banco.tabelas.produto_skus = { data: [{ id: "b", preco_venda: 50 }] };
+    await trazer();
+    expect(update).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+    expect(banco.atualizou).toEqual([]);
+  });
+
+  it("produto sem anúncio ligado não chama a Shopee", async () => {
+    banco.tabelas.anuncio_vinculos = { data: [] };
+    expect(await trazer()).toMatchObject({ ok: false });
+    expect(api.detalhesAnuncios).not.toHaveBeenCalled();
+  });
+
+  it("resposta que não é imagem não sobe, e o restante entra", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("<html>", { headers: { "content-type": "text/html" } })),
+    );
+    expect(await trazer()).toMatchObject({ ok: false });
+    expect(upload).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith({ descricao: "Do anúncio", peso_kg: 0.2 });
   });
 });

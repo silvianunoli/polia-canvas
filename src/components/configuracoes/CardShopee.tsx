@@ -13,8 +13,8 @@ import { toastErro, toastSucesso } from "@/lib/toast";
 import { CHAVE_STATUS_SHOPEE } from "@/hooks/useCanaisConectados";
 
 // Card da Shopee (VND-17), na tela Marketplaces. Só no Pro, e por enquanto só
-// para as contas de teste (shopeeApi.ts). Nesta etapa conecta e
-// liga anúncios: pedidos e estoque entram nas próximas, e o texto diz isso.
+// para as contas de teste (shopeeApi.ts). Conecta, liga e
+// cria anúncios: pedidos e estoque entram nas próximas entregas, e o texto diz isso.
 
 export function CardShopee({ userId }: { userId: string | undefined }) {
   const queryClient = useQueryClient();
@@ -66,7 +66,7 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
             <p className="font-sans text-[var(--ink-soft)] text-[12px]">
               {shopee.conectada
                 ? "conectada · em teste: pedidos e estoque ainda não passam para a Pólia"
-                : "em teste: por enquanto a Pólia conecta a loja e liga os anúncios"}
+                : "em teste: por enquanto a Pólia conecta a loja, liga e cria anúncios"}
             </p>
           </div>
           {shopee.conectada ? (
@@ -107,9 +107,14 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
                 ? "Nenhum anúncio ligado a produto da Pólia ainda."
                 : `${shopee.anunciosLigados} ${shopee.anunciosLigados === 1 ? "anúncio ligado" : "anúncios ligados"} a produtos da Pólia.`}
             </p>
-            <LinkInterno href="/produtos/anuncios/shopee" className={BTN_MIUDO}>
-              Ligar anúncios
-            </LinkInterno>
+            <div className="flex flex-wrap gap-2">
+              <LinkInterno href="/produtos/anuncios/shopee-publicar" className={BTN_MIUDO}>
+                Anunciar produto
+              </LinkInterno>
+              <LinkInterno href="/produtos/anuncios/shopee" className={BTN_MIUDO}>
+                Ligar anúncios
+              </LinkInterno>
+            </div>
           </div>
         )}
       </div>

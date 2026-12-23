@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { numeroDigitado as numero } from "@/lib/numeroDigitado";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { LinkInterno } from "@/components/ui/LinkInterno";
@@ -33,7 +34,6 @@ const NOTA = "font-sans text-[12px] text-[var(--muted)]";
 const ERRO = "font-sans text-[13px] text-[var(--danger)]";
 
 const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const numero = (t: string) => (t.trim() ? Number(t.trim().replace(",", ".")) : NaN);
 const texto = (v: number | undefined) => (v == null ? "" : String(v).replace(".", ","));
 
 export function AnunciarNoMercadoLivre() {

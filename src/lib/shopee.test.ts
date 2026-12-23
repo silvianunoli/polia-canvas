@@ -12,6 +12,8 @@ import {
 } from "../../supabase/functions/_shared/shopee.ts";
 import {
   buscarIdsAnunciosShopee,
+  enviarFotoShopee,
+  escreverNaLoja,
   lerLojaShopee,
   renovarTokensShopee,
   trocarCodigoShopee,
@@ -165,7 +167,7 @@ describe("anúncios", () => {
           item_name: " Bolsa ",
           item_sku: "BOL-1",
           item_status: "NORMAL",
-          price_info: [{ current_price: 39.9, original_price: 50 }],
+          price_info: [{ current_price: 30, original_price: 39.9 }],
           stock_info_v2: { summary_info: { total_available_stock: 7 } },
         },
         null,
@@ -266,5 +268,45 @@ describe("cliente de anúncios", () => {
       shop_id: 99,
       partner_id: 1252176,
     });
+  });
+});
+
+describe("escrever na loja", () => {
+  const loja = { accessToken: "at", shopId: "99" };
+  const responder = (status: number, corpo: unknown) => {
+    const f = vi.fn(async (..._a: unknown[]) => new Response(JSON.stringify(corpo), { status }));
+    vi.stubGlobal("fetch", f);
+    return f;
+  };
+
+  it("separa recusa, que tem motivo, de falta de resposta", async () => {
+    responder(200, { error: "product.error", message: "Título repetido" });
+    expect(await escreverNaLoja(cred, loja, "/api/v2/product/add_item", {})).toEqual({
+      data: null,
+      error: "Título repetido",
+      semResposta: false,
+    });
+    // Erro interno em HTTP 200: a Shopee pode ter criado mesmo assim.
+    responder(200, { error: "error_system_busy", message: "try later" });
+    expect((await escreverNaLoja(cred, loja, "/x", {})).semResposta).toBe(true);
+    responder(502, {});
+    expect((await escreverNaLoja(cred, loja, "/x", {})).semResposta).toBe(true);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("tempo");
+      }),
+    );
+    expect((await escreverNaLoja(cred, loja, "/x", {})).semResposta).toBe(true);
+  });
+
+  it("foto vai em formulário, sem o token da loja no endereço", async () => {
+    const f = responder(200, { response: { image_info: { image_id: "img" } } });
+    const r = await enviarFotoShopee(cred, { arquivo: new Blob(["x"]), nome: "a.jpg" });
+    expect(r).toEqual({ imagemId: "img", error: null });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(String(url)).not.toContain("access_token");
+    expect(init.body).toBeInstanceOf(FormData);
+    expect(new Headers(init.headers).has("content-type")).toBe(false);
   });
 });

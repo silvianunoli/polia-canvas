@@ -591,7 +591,8 @@ const LISTA = [
       "A Pólia não coloca anúncio no ar, não responde compradora e não guarda dados de quem comprou.",
       'O TikTok Shop ainda está em teste e não abre pra todas as contas. Onde já está liberado, "Anunciar produto" envia um produto da Pólia como rascunho, e a publicação é feita na Central do Vendedor do TikTok. Se a categoria sugerida não vier ou vier errada, use "Procurar categoria". Os "Dados fiscais" do cadastro não vão pela integração: a tela mostra eles pra colar na Central do Vendedor.',
       'Na lista de "Anunciar produto", cada produto já enviado mostra a situação no TikTok (rascunho, em análise, no ar ou reprovado, com o motivo quando o TikTok informa). Mudança no cadastro ou no TikTok não passa sozinha de um lado pro outro. Pra levar da Pólia pro TikTok, abra "Anunciar produto", clique em "Atualizar anúncio" e marque o que vai: "Preço", "Título e descrição", "Fotos do cadastro" ou "Peso e medidas do pacote". Rascunho continua rascunho; em anúncio no ar, o preço vale na hora e o restante passa pela análise do TikTok.',
-      "A Shopee ainda não conecta. Por enquanto, ela aparece só nas taxas da Calculadora e de Vendas.",
+      'A Shopee ainda está em teste e não abre pra todas as contas. Onde já está liberada, "Ligar anúncios" traz o produto novo com fotos (até 4), descrição, peso, medidas e preço de cada variação, já sem o acréscimo da Shopee, se houver um configurado. "Anunciar produto" cria o anúncio pausado, já ligado ao produto, e quem coloca no ar é você, na Central do Vendedor da Shopee.',
+      'Na Shopee, "Atualizar anúncio" leva da Pólia só o que for marcado: "Preço", "Título e descrição", "Fotos do cadastro" ou "Peso e medidas do pacote". Pedidos e estoque da Shopee ainda não passam pra Pólia.',
     ],
     duvidas: [
       {

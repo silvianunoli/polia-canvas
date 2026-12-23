@@ -221,16 +221,21 @@ export async function salvarVinculos(p: {
     // de quem já movimentou é zero de verdade: não mexe.
     const herdar = [...validos].filter((id) => quantidadeDe(`sku:${id}`) > 0);
     if (herdar.length) {
-      const { data: movimentos, error } = await supabaseAdmin
-        .from("estoque_movimentos")
-        .select("sku_id")
-        .eq("user_id", p.userId)
-        .in("sku_id", herdar);
-      const comMovimento = new Set(
-        ((movimentos as { sku_id: string }[] | null) ?? []).map((m) => m.sku_id),
+      // Uma consulta curta por variação: a lista inteira de movimentos para em 1.000
+      // linhas, e a que ficasse de fora pareceria nova e perderia o saldo.
+      const historicos = await Promise.all(
+        herdar.map((id) =>
+          supabaseAdmin
+            .from("estoque_movimentos")
+            .select("sku_id")
+            .eq("user_id", p.userId)
+            .eq("sku_id", id)
+            .limit(1),
+        ),
       );
-      for (const id of herdar) {
-        if (!error && comMovimento.has(id)) continue;
+      for (const [n, id] of herdar.entries()) {
+        const { data: movimentos, error } = historicos[n];
+        if (!error && movimentos?.length) continue;
         const r = error
           ? { error }
           : await p.supabase.rpc("movimentar_estoque", {

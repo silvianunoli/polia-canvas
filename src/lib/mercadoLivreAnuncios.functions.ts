@@ -123,7 +123,7 @@ export const salvarVinculosMercadoLivre = createServerFn({ method: "POST" })
 /** Baixa uma foto do anúncio, só se for imagem que o cadastro aceita. */
 async function baixarFoto(url: string): Promise<{ bytes: ArrayBuffer; tipo: string } | null> {
   try {
-    const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(10_000) });
+    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
     const tipo = (res.headers.get("content-type") ?? "").split(";")[0].trim();
     if (!res.ok || !FORMATOS_FOTO[tipo]) return null;
     if (Number(res.headers.get("content-length") ?? 0) > FOTO_BYTES_MAX) return null;

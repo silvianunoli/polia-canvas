@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
+import { numeroDigitado as numero } from "@/lib/numeroDigitado";
 import {
   atualizarAnuncioTiktok,
   desligarAnuncioTiktok,
@@ -13,7 +14,6 @@ import { CAMPO, NOTA, ROTULO } from "./AnunciarNoTiktok";
 // Atualiza um anúncio já enviado (VND-09). Só o que ela marca é substituído.
 
 const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const numero = (t: string) => (t.trim() ? Number(t.trim().replace(",", ".")) : NaN);
 const TEXTO = "font-sans text-[14px] text-[var(--ink-soft)]";
 
 export function AtualizarNoTiktok({

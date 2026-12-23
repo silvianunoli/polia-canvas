@@ -10,6 +10,9 @@ import {
 import {
   buscarIdsAnunciosShopee,
   detalhesAnunciosShopee,
+  enviarFotoShopee,
+  escreverNaLoja,
+  lerDaLoja,
   lerLojaShopee,
   renovarTokensShopee,
   trocarCodigoShopee,
@@ -90,4 +93,31 @@ export async function detalhesAnuncios(p: SemCred<typeof detalhesAnunciosShopee>
 export async function variacoesAnuncio(p: SemCred<typeof variacoesAnuncioShopee>) {
   const cred = credenciais();
   return cred ? variacoesAnuncioShopee(cred, p) : { variacoes: null, error: SEM_CONFIG };
+}
+
+type Loja = { accessToken: string; shopId: string };
+
+/** GET e POST de dado da loja, com a credencial do ambiente. */
+export async function lerShopee<T>(loja: Loja, path: string, query: Record<string, string> = {}) {
+  const cred = credenciais();
+  return cred ? lerDaLoja<T>(cred, loja, path, query) : { data: null, error: SEM_CONFIG };
+}
+
+export async function escreverShopee<T>(loja: Loja, path: string, corpo: unknown) {
+  const cred = credenciais();
+  return cred
+    ? escreverNaLoja<T>(cred, loja, path, corpo)
+    : { data: null, error: SEM_CONFIG, semResposta: false };
+}
+
+export async function enviarFoto(p: SemCred<typeof enviarFotoShopee>) {
+  const cred = credenciais();
+  return cred ? enviarFotoShopee(cred, p) : { imagemId: null, error: SEM_CONFIG };
+}
+
+/** Lista de produtos na Central do Vendedor, da loja de teste ou da de verdade. */
+export function centralDoVendedor(): string {
+  return credenciais()?.ambiente === "producao"
+    ? "https://seller.shopee.com.br/portal/product/list/all"
+    : "https://seller.sandbox.test-stable.shopee.com.br/portal/product/list/all";
 }

@@ -46,6 +46,8 @@ export interface LigarAnunciosCanalProps {
   salvar: (opts: { data: { itens: ItemSalvar[] } }) => Promise<ResultadoSalvar>;
   /** Busca foto, descrição e medidas de um produto recém-criado, se o canal tiver. */
   completar?: (opts: { data: { produtoId: string } }) => Promise<{ ok: boolean }>;
+  /** O preço do produto novo é guardado sem o acréscimo que ela configurou para o canal. */
+  descontaAcrescimo?: boolean;
 }
 
 const ESCOLHER = "";
@@ -79,6 +81,7 @@ export function LigarAnunciosCanal({
   listar,
   salvar: salvarFn,
   completar,
+  descontaAcrescimo,
 }: LigarAnunciosCanalProps) {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -348,8 +351,8 @@ export function LigarAnunciosCanal({
             {completar
               ? ", e traz fotos, descrição e medidas da embalagem quando o anúncio tem"
               : ""}
-            . Produto sem estoque ligado passa a controlar estoque e começa com a quantidade do
-            anúncio.
+            .{descontaAcrescimo && " O preço entra sem o acréscimo do canal."} Produto sem estoque
+            ligado passa a controlar estoque e começa com a quantidade do anúncio.
           </p>
           {temEstoqueDoCanal && (
             <p className="font-sans text-[12px] text-[var(--muted)] mt-2">

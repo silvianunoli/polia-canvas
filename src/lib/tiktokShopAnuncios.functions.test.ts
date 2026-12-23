@@ -210,7 +210,11 @@ describe("salvarVinculosTiktok", () => {
       { count: 0 },
       { data: { id: "sk-p" } },
     );
-    responder("estoque_movimentos", { data: [{ sku_id: B }], error: null });
+    responder(
+      "estoque_movimentos",
+      { data: [], error: null },
+      { data: [{ sku_id: B }], error: null },
+    );
     const item = (n: string, destino: string, quantidade: number) => ({
       produtoExternoId: n,
       skuExternoId: n,

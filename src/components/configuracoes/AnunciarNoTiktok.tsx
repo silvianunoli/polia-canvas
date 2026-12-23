@@ -4,6 +4,7 @@ import { AtualizarNoTiktok } from "./AtualizarNoTiktok";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { LinkInterno } from "@/components/ui/LinkInterno";
 import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
+import { numeroDigitado as numero } from "@/lib/numeroDigitado";
 import {
   buscarCategoriasTiktok,
   enviarRascunhoTiktok,
@@ -34,7 +35,6 @@ export const ROTULO = "mb-1 block font-sans text-[13px] font-medium text-[var(--
 export const NOTA = "font-sans text-[12px] text-[var(--muted)]";
 
 const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const numero = (t: string) => (t.trim() ? Number(t.trim().replace(",", ".")) : NaN);
 const texto = (v: number | undefined) => (v == null ? "" : String(v).replace(".", ","));
 
 export function AnunciarNoTiktok() {
@@ -657,7 +657,18 @@ function BuscaCategoria({
 }
 
 /** A integração não leva os dados fiscais: ela cola na Central do Vendedor. */
-function FiscalParaColar({ produtoId, fiscal }: { produtoId: string; fiscal: DadosFiscais }) {
+export function FiscalParaColar({
+  produtoId,
+  fiscal,
+  canal = "O TikTok",
+  onde = 'Antes de publicar, cole na Central do Vendedor, em "Informações fiscais".',
+}: {
+  produtoId: string;
+  fiscal: DadosFiscais;
+  /** Com artigo, começando a frase: "A Shopee". */
+  canal?: string;
+  onde?: string;
+}) {
   const [copiado, setCopiado] = useState<boolean | null>(null);
   const linhas = linhasDoFiscal(fiscal);
   const faltam = faltamNoFiscal(fiscal);
@@ -671,8 +682,7 @@ function FiscalParaColar({ produtoId, fiscal }: { produtoId: string; fiscal: Dad
     <div className="space-y-2 rounded-xl border border-[var(--line)] bg-white p-4">
       <p className={ROTULO}>Dados fiscais</p>
       <p className={NOTA}>
-        O TikTok não recebe estes dados pela integração. Antes de publicar, cole na Central do
-        Vendedor, em "Informações fiscais".
+        {canal} não recebe estes dados pela integração da Pólia. {onde}
       </p>
       {linhas.length > 0 && (
         <dl className="space-y-1 font-sans text-[13px] text-[var(--ink)]">
@@ -686,7 +696,8 @@ function FiscalParaColar({ produtoId, fiscal }: { produtoId: string; fiscal: Dad
       )}
       {faltam.length > 0 && (
         <p className="font-sans text-[13px] text-[var(--ink)]">
-          Falta no cadastro, e o TikTok exige: {faltam.join(", ")}.
+          Falta no cadastro, e {canal.replace(/^./, (l) => l.toLowerCase())} pede:{" "}
+          {faltam.join(", ")}.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
