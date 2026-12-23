@@ -6,7 +6,20 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { precoNoCanal } from "@/lib/custosMarca";
 import { temPro } from "./canalVinculos.server";
 import {
+  casarSkus,
+  corpoDaAtualizacao,
+  corpoDoPreco,
+  podeReenviar,
+  modoDeSalvar,
+  precoAtual,
+  problemasDaAtualizacao,
+  type ModoDeSalvar,
+  type ProdutoNoTiktok,
+} from "./tiktokShopAtualizar";
+import {
   atributosDaCategoria,
+  atualizarAnuncio,
+  atualizarPreco,
   criarRascunho,
   detalheProduto,
   enviarImagem,
@@ -55,19 +68,28 @@ export type ProdutoParaAnunciar = {
 };
 
 async function produtosLigados(userId: string): Promise<Set<string>> {
+  const { data: enviados } = await supabaseAdmin
+    .from("produtos")
+    .select("id")
+    .eq("user_id", userId)
+    .not("tiktok_produto_id" as never, "is", null);
+  const comAnuncio = ((enviados as { id: string }[] | null) ?? []).map((p) => p.id);
   const { data } = await supabaseAdmin
     .from("anuncio_vinculos" as never)
     .select("sku_id")
     .eq("user_id", userId)
     .eq("canal", "tiktok_shop");
   const ids = ((data as unknown as { sku_id: string }[]) ?? []).map((v) => v.sku_id);
-  if (!ids.length) return new Set();
+  if (!ids.length) return new Set(comAnuncio);
   const { data: skus } = await supabaseAdmin
     .from("produto_skus")
     .select("produto_id")
     .eq("user_id", userId)
     .in("id", ids);
-  return new Set(((skus as { produto_id: string }[]) ?? []).map((s) => s.produto_id));
+  return new Set([
+    ...comAnuncio,
+    ...((skus as { produto_id: string }[]) ?? []).map((s) => s.produto_id),
+  ]);
 }
 
 export const listarProdutosParaAnunciar = createServerFn({ method: "GET" })
@@ -442,20 +464,8 @@ export const enviarRascunhoTiktok = createServerFn({ method: "POST" })
         "A loja no TikTok não tem um depósito de envio ativo. Cadastre o endereço de envio na Central do Vendedor.",
       );
 
-    // Fotos: uma por vez, na ordem do cadastro (a primeira é a capa).
-    const imagens: string[] = [];
-    for (const [n, caminho] of produto.fotos.entries()) {
-      const { data: arquivo } = await supabaseAdmin.storage.from(BUCKET).download(caminho);
-      if (!arquivo || arquivo.size > LIMITES_TIKTOK.fotoBytesMax)
-        return falha(`A foto ${n + 1} não abriu ou passa de 10 MB.`);
-      const r = await enviarImagem({
-        accessToken: acesso.accessToken,
-        arquivo,
-        nome: caminho.split("/").pop() ?? `foto-${n + 1}.jpg`,
-      });
-      if (!r.uri) return falha(`O TikTok recusou a foto ${n + 1}: ${r.error ?? "sem motivo"}`);
-      imagens.push(r.uri);
-    }
+    const { imagens, error: erroFoto } = await subirFotos(acesso, produto.fotos);
+    if (erroFoto) return falha(erroFoto);
 
     const criado = await criarRascunho({
       ...acesso,
@@ -494,6 +504,12 @@ export const enviarRascunhoTiktok = createServerFn({ method: "POST" })
         .update({ descricao: data.descricao } as never)
         .eq("user_id", context.userId)
         .eq("id", data.produtoId);
+
+    await context.supabase
+      .from("produtos")
+      .update({ tiktok_produto_id: criado.produtoId } as never)
+      .eq("user_id", context.userId)
+      .eq("id", data.produtoId);
 
     const ligado = await ligarRascunho(context.userId, acesso, criado.produtoId, itens);
     return { ok: true, produtoExternoId: criado.produtoId, ligado };
@@ -537,3 +553,277 @@ async function ligarRascunho(
     .upsert(linhas as never, { onConflict: "user_id,canal,sku_externo_id" });
   return !error;
 }
+
+/** Fotos: uma por vez, na ordem do cadastro (a primeira é a capa). */
+async function subirFotos(
+  acesso: AcessoTiktok,
+  caminhos: string[],
+): Promise<{ imagens: string[]; error: string | null }> {
+  const imagens: string[] = [];
+  for (const [n, caminho] of caminhos.entries()) {
+    const { data: arquivo } = await supabaseAdmin.storage.from(BUCKET).download(caminho);
+    if (!arquivo || arquivo.size > LIMITES_TIKTOK.fotoBytesMax)
+      return { imagens, error: `A foto ${n + 1} não abriu ou passa de 10 MB.` };
+    const r = await enviarImagem({
+      accessToken: acesso.accessToken,
+      arquivo,
+      nome: caminho.split("/").pop() ?? `foto-${n + 1}.jpg`,
+    });
+    if (!r.uri)
+      return { imagens, error: `O TikTok recusou a foto ${n + 1}: ${r.error ?? "sem motivo"}` };
+    imagens.push(r.uri);
+  }
+  return { imagens, error: null };
+}
+
+// ── Atualizar um anúncio já enviado ──────────────────────────────────────
+
+const RECUSA_STATUS: Record<string, string> = {
+  PENDING: "O anúncio está em análise no TikTok. Dá para atualizar depois que a análise terminar.",
+  FAILED: "O TikTok reprovou o anúncio. Corrija na Central do Vendedor e envie de novo por lá.",
+  SELLER_DEACTIVATED: "O anúncio está desativado na loja. Ative no TikTok para atualizar.",
+  PLATFORM_DEACTIVATED: "O TikTok desativou este anúncio. Confira o motivo na Central do Vendedor.",
+  FREEZE: "O TikTok congelou este anúncio. Confira o motivo na Central do Vendedor.",
+  DELETED: "Este anúncio foi apagado no TikTok. Use Desligar anúncio para enviar de novo.",
+};
+
+/** O anúncio do produto, lido no TikTok, com o par de cada variação. */
+async function carregarAnuncio(userId: string, acesso: AcessoTiktok, produtoId: string) {
+  const falha = (error: string, sumiu = false) => ({ anuncio: null, error, sumiu });
+  const { produto, error } = await carregarProduto(userId, produtoId);
+  if (!produto) return falha(error ?? "Esse produto não pode ser anunciado.");
+  const [{ data: linha }, { data: skus }, { data: vinculos }] = await Promise.all([
+    supabaseAdmin
+      .from("produtos")
+      .select("tiktok_produto_id")
+      .eq("user_id", userId)
+      .eq("id", produtoId)
+      .maybeSingle(),
+    supabaseAdmin
+      .from("produto_skus")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("produto_id", produtoId),
+    supabaseAdmin
+      .from("anuncio_vinculos" as never)
+      .select("produto_externo_id, sku_externo_id, sku_id")
+      .eq("user_id", userId)
+      .eq("canal", "tiktok_shop"),
+  ]);
+  const meus = new Set(((skus as { id: string }[] | null) ?? []).map((s) => s.id));
+  const ligados = (
+    (vinculos as unknown as
+      | { produto_externo_id: string; sku_externo_id: string; sku_id: string }[]
+      | null) ?? []
+  ).filter((v) => meus.has(v.sku_id));
+  const gravado = (linha as unknown as { tiktok_produto_id: string | null } | null)
+    ?.tiktok_produto_id;
+  const anuncios = new Set(ligados.map((v) => v.produto_externo_id));
+  if (!gravado && anuncios.size > 1)
+    return falha(
+      "Este produto está ligado a mais de um anúncio. Atualize pela Central do Vendedor.",
+    );
+  const externoId = gravado ?? ligados[0]?.produto_externo_id;
+  if (!externoId) return falha("Este produto ainda não tem anúncio enviado pela Pólia.");
+  const detalhe = await detalheProduto({ ...acesso, produtoId: externoId });
+  const noTiktok = detalhe.produto as ProdutoNoTiktok | null | undefined;
+  if (!noTiktok)
+    return falha(
+      `O TikTok não devolveu o anúncio: ${(detalhe.error ?? "sem motivo").slice(0, 200)}`,
+      true,
+    );
+  if (noTiktok.status === "DELETED") return falha(RECUSA_STATUS.DELETED, true);
+  // Todos os vínculos da loja: variação ligada a outro produto trava o preço.
+  const casados = casarSkus(
+    noTiktok.skus ?? [],
+    produto.itens,
+    new Map(
+      ((vinculos as unknown as { sku_externo_id: string; sku_id: string }[] | null) ?? []).map(
+        (v) => [v.sku_externo_id, v.sku_id],
+      ),
+    ),
+  );
+  const pares = noTiktok.status === "DRAFT" && !podeReenviar(noTiktok.skus ?? []) ? null : casados;
+  return { anuncio: { produto, externoId, noTiktok, pares }, error: null, sumiu: false };
+}
+
+export type AtualizacaoPreparada = {
+  modo: ModoDeSalvar;
+  tituloNoTiktok: string;
+  titulo: string;
+  descricao: string;
+  fotos: string[];
+  pacote: Partial<Pacote>;
+  /** null: as variações não batem, e a Pólia não mexe no preço. */
+  precos:
+    | { skuExternoId: string; variacao: string | null; atual: number | null; novo: number }[]
+    | null;
+};
+
+const produtoInput = z.object({ produtoId: z.string().uuid() });
+
+export const prepararAtualizacaoTiktok = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => produtoInput.parse(input))
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<
+      | { ok: false; error: string; sumiu?: boolean }
+      | { ok: true; atualizacao: AtualizacaoPreparada }
+    > => {
+      const { acesso, error } = await liberar(context.userId);
+      if (!acesso) return { ok: false, error: error ?? "O TikTok Shop não está conectado." };
+      const r = await carregarAnuncio(context.userId, acesso, data.produtoId);
+      if (!r.anuncio) return { ok: false, error: r.error, sumiu: r.sumiu };
+      const { produto, noTiktok, pares } = r.anuncio;
+      const modo = modoDeSalvar(noTiktok.status);
+      if (!modo)
+        return {
+          ok: false,
+          error: RECUSA_STATUS[noTiktok.status ?? ""] ?? "O anúncio não pode ser atualizado agora.",
+        };
+      return {
+        ok: true,
+        atualizacao: {
+          modo,
+          tituloNoTiktok: noTiktok.title ?? "",
+          titulo: produto.nome.slice(0, LIMITES_TIKTOK.tituloMax),
+          descricao: produto.descricao,
+          fotos: produto.fotos.map(
+            (f) => supabaseAdmin.storage.from(BUCKET).getPublicUrl(f).data.publicUrl,
+          ),
+          pacote: produto.pacote,
+          precos: pares
+            ? (noTiktok.skus ?? []).map((s) => ({
+                skuExternoId: s.id!,
+                variacao: pares.get(s.id!)!.variacao,
+                atual: precoAtual(s),
+                novo: pares.get(s.id!)!.preco,
+              }))
+            : null,
+        },
+      };
+    },
+  );
+
+const atualizarInput = z.object({
+  produtoId: z.string().uuid(),
+  titulo: z.string().trim().max(LIMITES_TIKTOK.tituloMax),
+  descricao: z.string().trim().max(LIMITES_TIKTOK.descricaoMax),
+  partes: z.object({
+    preco: z.boolean(),
+    texto: z.boolean(),
+    fotos: z.boolean(),
+    pacote: z.boolean(),
+  }),
+  precos: z
+    .array(
+      z.object({
+        skuExternoId: z.string().regex(/^\d{1,30}$/),
+        preco: z.number().positive().max(LIMITES_TIKTOK.precoMax),
+      }),
+    )
+    .max(100),
+});
+
+export const atualizarAnuncioTiktok = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => atualizarInput.parse(input))
+  .handler(async ({ data, context }): Promise<{ ok: false; error: string } | { ok: true }> => {
+    const falha = (error: string) => ({ ok: false as const, error });
+    const { acesso, error } = await liberar(context.userId);
+    if (!acesso) return falha(error ?? "O TikTok Shop não está conectado.");
+    const r = await carregarAnuncio(context.userId, acesso, data.produtoId);
+    if (!r.anuncio) return falha(r.error);
+    const { produto, externoId, noTiktok, pares } = r.anuncio;
+    const modo = modoDeSalvar(noTiktok.status);
+    if (!modo)
+      return falha(
+        RECUSA_STATUS[noTiktok.status ?? ""] ?? "O anúncio não pode ser atualizado agora.",
+      );
+    const skus = noTiktok.skus ?? [];
+    const precos = new Map(data.precos.map((p) => [p.skuExternoId, p.preco]));
+    if (data.partes.preco && (!pares || skus.some((s) => !precos.has(s.id ?? ""))))
+      return falha("As variações mudaram. Recarregue a tela e confira de novo.");
+    const faltas = problemasDaAtualizacao({
+      partes: data.partes,
+      titulo: data.titulo,
+      descricao: data.descricao,
+      fotos: produto.fotos.length,
+      pacote: produto.pacote,
+      precos: [...precos.values()],
+    });
+    if (faltas.length) return falha(faltas[0]);
+
+    let imagens: string[] = [];
+    if (data.partes.fotos) {
+      const fotos = await subirFotos(acesso, produto.fotos);
+      if (fotos.error) return falha(fotos.error);
+      imagens = fotos.imagens;
+    }
+    const precoAParte = data.partes.preco && modo === "LISTING";
+    const temResto =
+      data.partes.texto ||
+      data.partes.fotos ||
+      data.partes.pacote ||
+      (data.partes.preco && !precoAParte);
+    if (temResto) {
+      const enviado = await atualizarAnuncio({
+        ...acesso,
+        produtoId: externoId,
+        corpo: corpoDaAtualizacao({
+          modo,
+          partes: data.partes,
+          titulo: data.titulo,
+          descricao: data.descricao,
+          imagens,
+          pacote: produto.pacote,
+          skus,
+          precos,
+        }),
+      });
+      if (enviado.error)
+        return falha(`O TikTok recusou a atualização: ${enviado.error.slice(0, 300)}`);
+    }
+    if (precoAParte) {
+      const preco = await atualizarPreco({
+        ...acesso,
+        produtoId: externoId,
+        corpo: corpoDoPreco(precos),
+      });
+      if (preco.error)
+        return falha(
+          `${temResto ? "O restante foi enviado, mas o" : "O"} TikTok recusou o preço: ${preco.error.slice(0, 300)}`,
+        );
+    }
+    return { ok: true };
+  });
+
+/** Para anúncio apagado no TikTok: a Pólia esquece e o produto pode ser enviado de novo. */
+export const desligarAnuncioTiktok = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => produtoInput.parse(input))
+  .handler(async ({ data, context }): Promise<{ ok: boolean }> => {
+    const { data: skus } = await supabaseAdmin
+      .from("produto_skus")
+      .select("id")
+      .eq("user_id", context.userId)
+      .eq("produto_id", data.produtoId);
+    const ids = ((skus as { id: string }[] | null) ?? []).map((s) => s.id);
+    const { error: erroVinculo } = ids.length
+      ? await supabaseAdmin
+          .from("anuncio_vinculos" as never)
+          .delete()
+          .eq("user_id", context.userId)
+          .eq("canal", "tiktok_shop")
+          .in("sku_id", ids)
+      : { error: null };
+    const { error } = await context.supabase
+      .from("produtos")
+      .update({ tiktok_produto_id: null } as never)
+      .eq("user_id", context.userId)
+      .eq("id", data.produtoId);
+    return { ok: !error && !erroVinculo };
+  });

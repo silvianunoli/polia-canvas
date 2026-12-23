@@ -583,6 +583,7 @@ const LISTA = [
       "No Mercado Livre, quantidade zero pausa o anúncio. Anúncio no Full continua com o estoque do Mercado Livre.",
       "A Pólia não publica anúncio, não responde compradora e não guarda dados de quem comprou.",
       'O TikTok Shop ainda está em teste e não abre pra todas as contas. Onde já está liberado, "Anunciar produto" envia um produto da Pólia como rascunho, e a publicação é feita na Central do Vendedor do TikTok. Se a categoria sugerida não vier ou vier errada, use "Procurar categoria". Os "Dados fiscais" do cadastro não vão pela integração: a tela mostra eles pra colar na Central do Vendedor.',
+      'Mudança no cadastro ou no TikTok não passa sozinha de um lado pro outro. Pra levar da Pólia pro TikTok, abra "Anunciar produto", clique em "Atualizar anúncio" e marque o que vai: "Preço", "Título e descrição", "Fotos do cadastro" ou "Peso e medidas do pacote". Rascunho continua rascunho; em anúncio no ar, o preço vale na hora e o restante passa pela análise do TikTok.',
       "A Shopee ainda não conecta. Por enquanto, ela aparece só nas taxas da Calculadora e de Vendas.",
     ],
     duvidas: [

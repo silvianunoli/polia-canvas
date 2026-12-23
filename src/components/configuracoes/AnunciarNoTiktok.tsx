@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { AtualizarNoTiktok } from "./AtualizarNoTiktok";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { LinkInterno } from "@/components/ui/LinkInterno";
 import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
@@ -26,10 +27,10 @@ import { taxaTiktokDoItem } from "../../../supabase/functions/_shared/taxaTiktok
 // Tela "Anunciar no TikTok" (Fase 7, VND-09): escolhe o produto, revisa e envia
 // como rascunho. Publicar continua sendo dela, na Central do Vendedor.
 
-const CAMPO =
+export const CAMPO =
   "min-h-11 w-full rounded-lg border border-[var(--line)] bg-white px-3 text-[14px] text-[var(--ink)] focus:border-[var(--secondary-text)] focus:outline-none disabled:opacity-60";
-const ROTULO = "mb-1 block font-sans text-[13px] font-medium text-[var(--ink)]";
-const NOTA = "font-sans text-[12px] text-[var(--muted)]";
+export const ROTULO = "mb-1 block font-sans text-[13px] font-medium text-[var(--ink)]";
+export const NOTA = "font-sans text-[12px] text-[var(--muted)]";
 
 const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const numero = (t: string) => (t.trim() ? Number(t.trim().replace(",", ".")) : NaN);
@@ -37,6 +38,7 @@ const texto = (v: number | undefined) => (v == null ? "" : String(v).replace("."
 
 export function AnunciarNoTiktok() {
   const [produtoId, setProdutoId] = useState<string | null>(null);
+  const [atualizando, setAtualizando] = useState<string | null>(null);
   const lista = useQuery({
     queryKey: ["tiktok-anunciar-produtos"],
     queryFn: () => listarProdutosParaAnunciar(),
@@ -74,10 +76,23 @@ export function AnunciarNoTiktok() {
         </div>
       )}
       {lista.data?.ok &&
-        (produtoId ? (
+        (atualizando ? (
+          <AtualizarNoTiktok
+            key={atualizando}
+            produtoId={atualizando}
+            voltar={() => {
+              setAtualizando(null);
+              lista.refetch();
+            }}
+          />
+        ) : produtoId ? (
           <Revisao key={produtoId} produtoId={produtoId} voltar={() => setProdutoId(null)} />
         ) : (
-          <Escolha produtos={lista.data.produtos} escolher={setProdutoId} />
+          <Escolha
+            produtos={lista.data.produtos}
+            escolher={setProdutoId}
+            atualizar={setAtualizando}
+          />
         ))}
     </PaginaLogada>
   );
@@ -86,9 +101,11 @@ export function AnunciarNoTiktok() {
 function Escolha({
   produtos,
   escolher,
+  atualizar,
 }: {
   produtos: ProdutoParaAnunciar[];
   escolher: (id: string) => void;
+  atualizar: (id: string) => void;
 }) {
   const [busca, setBusca] = useState("");
   const termo = busca.trim().toLocaleLowerCase("pt-BR");
@@ -122,7 +139,7 @@ function Escolha({
       <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-white">
         {visiveis.map((p) => {
           const motivo = p.ligado
-            ? "já tem anúncio ligado"
+            ? "já tem anúncio no TikTok"
             : p.fotos === 0
               ? "sem foto"
               : `${p.fotos} ${p.fotos === 1 ? "foto" : "fotos"}`;
@@ -135,11 +152,11 @@ function Escolha({
               <button
                 type="button"
                 className={BTN_ACAO_CONTORNO}
-                disabled={p.ligado || p.fotos === 0}
-                onClick={() => escolher(p.id)}
-                aria-label={`Revisar o anúncio de ${p.nome}`}
+                disabled={!p.ligado && p.fotos === 0}
+                onClick={() => (p.ligado ? atualizar(p.id) : escolher(p.id))}
+                aria-label={`${p.ligado ? "Atualizar" : "Revisar"} o anúncio de ${p.nome}`}
               >
-                Revisar
+                {p.ligado ? "Atualizar anúncio" : "Revisar"}
               </button>
             </li>
           );

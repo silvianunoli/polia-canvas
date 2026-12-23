@@ -209,6 +209,30 @@ export async function criarRascunho(
   return { produtoId: r.data?.product_id ?? null, skus: r.data?.skus ?? [], error: r.error };
 }
 
+/** Partial Edit: só os campos enviados mudam. */
+export async function atualizarAnuncio(p: AcessoDaLoja & { produtoId: string; corpo: unknown }) {
+  const r = await chamarApi<unknown>({
+    metodo: "POST",
+    path: `/product/202309/products/${encodeURIComponent(p.produtoId)}/partial_edit`,
+    accessToken: p.accessToken,
+    shopCipher: p.shopCipher,
+    corpo: p.corpo,
+  });
+  return { error: r.error };
+}
+
+/** Preço de anúncio no ar (o TikTok não aceita este caminho para rascunho). */
+export async function atualizarPreco(p: AcessoDaLoja & { produtoId: string; corpo: unknown }) {
+  const r = await chamarApi<unknown>({
+    metodo: "POST",
+    path: `/product/202309/products/${encodeURIComponent(p.produtoId)}/prices/update`,
+    accessToken: p.accessToken,
+    shopCipher: p.shopCipher,
+    corpo: p.corpo,
+  });
+  return { error: r.error };
+}
+
 /** A árvore inteira de categorias da loja, em português. */
 export async function listarCategorias(p: AcessoDaLoja) {
   const r = await chamarApi<{ categories?: CategoriaApi[] }>({
