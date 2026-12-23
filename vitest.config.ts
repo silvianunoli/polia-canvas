@@ -9,6 +9,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      // As edge functions importam no formato do Deno.
+      "npm:@supabase/supabase-js@2": "@supabase/supabase-js",
     },
   },
   test: {

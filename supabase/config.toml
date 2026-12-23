@@ -65,6 +65,12 @@ verify_jwt = false
 [functions.ml-sync]
 verify_jwt = false
 
+[functions.shopee-webhook]
+verify_jwt = false
+
+[functions.shopee-sync]
+verify_jwt = false
+
 [functions.redes-token-renovar]
 verify_jwt = false
 

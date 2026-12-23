@@ -14,7 +14,7 @@ import { CHAVE_STATUS_SHOPEE } from "@/hooks/useCanaisConectados";
 
 // Card da Shopee (VND-17), na tela Marketplaces. Só no Pro, e por enquanto só
 // para as contas de teste (shopeeApi.ts). Conecta, liga e
-// cria anúncios: pedidos e estoque entram nas próximas entregas, e o texto diz isso.
+// cria anúncios e recebe pedidos (3b.4); o estoque entra na 3b.5, e o texto diz isso.
 
 export function CardShopee({ userId }: { userId: string | undefined }) {
   const queryClient = useQueryClient();
@@ -65,8 +65,10 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
             </p>
             <p className="font-sans text-[var(--ink-soft)] text-[12px]">
               {shopee.conectada
-                ? "conectada · em teste: pedidos e estoque ainda não passam para a Pólia"
-                : "em teste: por enquanto a Pólia conecta a loja, liga e cria anúncios"}
+                ? shopee.ultimoSync
+                  ? `conectada · última sincronização ${new Date(shopee.ultimoSync).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`
+                  : "conectada · os pedidos pagos começam a chegar em alguns minutos"
+                : "em teste: pedidos pagos viram venda na Pólia, com a taxa que a Shopee informa"}
             </p>
           </div>
           {shopee.conectada ? (
@@ -100,6 +102,11 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
             {shopee.erro}
           </p>
         )}
+        {shopee.conectada && (
+          <p className="font-sans text-[var(--ink-soft)] text-[12px] mt-2">
+            Em teste: a quantidade em estoque ainda não vai da Pólia para a Shopee.
+          </p>
+        )}
         {shopee.conectada && shopee.liberado && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="font-sans text-[var(--ink-soft)] text-[12px]">
@@ -124,7 +131,7 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
           if (!desconectar.isPending) setConfirmandoDesconectar(aberto);
         }}
         titulo="Desconectar a Shopee?"
-        descricao="A Pólia apaga o acesso à loja e as ligações entre anúncios e produtos. As vendas que já entraram continuam na Pólia."
+        descricao="Os pedidos param de chegar e as ligações entre anúncios e produtos são apagadas. As vendas que já entraram continuam na Pólia."
         textoConfirmar="Desconectar"
         textoCarregando="Desconectando..."
         destrutivo

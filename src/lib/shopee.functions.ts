@@ -27,13 +27,14 @@ interface ConexaoRow {
   state_pendente: string | null;
   shop_id: string | null;
   loja_nome: string | null;
+  ultimo_sync: string | null;
   ultimo_erro: string | null;
 }
 
 async function lerConexao(userId: string): Promise<ConexaoRow | null> {
   const { data } = await supabaseAdmin
     .from("canal_conexoes" as never)
-    .select("id, status, state_pendente, shop_id, loja_nome, ultimo_erro")
+    .select("id, status, state_pendente, shop_id, loja_nome, ultimo_sync, ultimo_erro")
     .eq("user_id", userId)
     .eq("canal", CANAL)
     .maybeSingle();
@@ -71,6 +72,7 @@ export const statusConexaoShopee = createServerFn({ method: "GET" })
       liberado: pro,
       conectada,
       lojaNome: conectada ? conexao.loja_nome : null,
+      ultimoSync: conectada ? conexao.ultimo_sync : null,
       erro: conexao?.status === "erro" ? conexao.ultimo_erro : null,
       anunciosLigados: vinculos.count ?? 0,
     };
@@ -193,6 +195,8 @@ export const finalizarConexaoShopee = createServerFn({ method: "POST" })
           status: "conectada",
           shop_id: data.shopId,
           loja_nome: lojaNome,
+          // Outra loja começa do zero: a varredura não herda a data da antiga.
+          ...(conexao.shop_id !== data.shopId ? { ultimo_sync: null } : {}),
           regiao: loja?.regiao ?? null,
           ultimo_erro: null,
           updated_at: new Date().toISOString(),

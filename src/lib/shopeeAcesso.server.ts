@@ -2,21 +2,14 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { registrarEventoSistema } from "@/lib/founder-eventos.server";
 import {
   tokenComTrava,
-  type CanalComTrava,
   type RpcBanco,
 } from "../../supabase/functions/_shared/mercadoLivreAcesso.ts";
+import { CANAL_SHOPEE } from "../../supabase/functions/_shared/shopee.ts";
 import { renovarTokens } from "./shopeeApi";
 
 // Acesso à loja conectada da Shopee no Worker (Fase 3b, VND-17). O token vale 4
 // horas e a renovação troca o par inteiro: usa a mesma trava do Mercado Livre
-// (ADR-003), com chave própria.
-
-export const CANAL_SHOPEE: CanalComTrava = {
-  chave: (conexaoId) => `shopee_token:${conexaoId}`,
-  reconectar: "A autorização da Shopee venceu. Conecta de novo.",
-  ocupado: "A Shopee está renovando o acesso. Tenta de novo em instantes.",
-  semResposta: "A Pólia One não conseguiu falar com a Shopee agora.",
-};
+// (ADR-003), com chave própria, a mesma do shopee-sync.
 
 export type AcessoShopee = { conexaoId: string; accessToken: string; shopId: string };
 

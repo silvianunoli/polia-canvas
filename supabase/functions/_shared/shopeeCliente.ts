@@ -10,6 +10,7 @@ import {
   urlAssinadaShopee,
   type CredenciaisShopee,
   type ItemApiShopee,
+  type PedidoApiShopee,
   type RespostaTokenShopee,
   type TokensShopee,
   type VariacoesApiShopee,
@@ -250,4 +251,58 @@ export async function variacoesAnuncioShopee(
     item_id: p.itemId,
   });
   return { variacoes: r.data, error: r.error };
+}
+
+/** Uma página dos pedidos alterados no intervalo (segundos, no máximo 15 dias). */
+export async function pedidosAlteradosShopee(
+  cred: CredenciaisShopee,
+  p: AcessoLoja & { de: number; ate: number; cursor: string },
+): Promise<{ ids: string[]; proximo: string | null; error: string | null }> {
+  const r = await lerDaLoja<{
+    more?: boolean;
+    next_cursor?: string;
+    order_list?: Array<{ order_sn?: string }>;
+  }>(cred, p, "/api/v2/order/get_order_list", {
+    time_range_field: "update_time",
+    time_from: String(p.de),
+    time_to: String(p.ate),
+    page_size: "100",
+    cursor: p.cursor,
+  });
+  const proximo = r.data?.next_cursor;
+  return {
+    ids: (r.data?.order_list ?? []).map((o) => o.order_sn).filter((id): id is string => !!id),
+    proximo: r.data?.more && proximo && proximo !== p.cursor ? proximo : null,
+    error: r.error,
+  };
+}
+
+/** Detalhe de até 50 pedidos. Só itens e pagamento: nada da compradora é pedido. */
+export async function detalhesPedidosShopee(
+  cred: CredenciaisShopee,
+  p: AcessoLoja & { ids: string[] },
+): Promise<{ pedidos: PedidoApiShopee[]; error: string | null }> {
+  if (!p.ids.length) return { pedidos: [], error: null };
+  const r = await lerDaLoja<{ order_list?: PedidoApiShopee[] }>(
+    cred,
+    p,
+    "/api/v2/order/get_order_detail",
+    { order_sn_list: p.ids.slice(0, 50).join(","), response_optional_fields: "item_list,pay_time" },
+  );
+  return { pedidos: r.data?.order_list ?? [], error: r.error };
+}
+
+/** Quanto a vendedora recebe do pedido. A Shopee informa antes de concluir, e o valor pode mudar. */
+export async function repasseDoPedidoShopee(
+  cred: CredenciaisShopee,
+  p: AcessoLoja & { pedidoId: string },
+): Promise<{ repasse: number | null; error: string | null }> {
+  const r = await lerDaLoja<{ order_income?: { escrow_amount?: number } }>(
+    cred,
+    p,
+    "/api/v2/payment/get_escrow_detail",
+    { order_sn: p.pedidoId },
+  );
+  const v = r.data?.order_income?.escrow_amount;
+  return { repasse: typeof v === "number" && Number.isFinite(v) ? v : null, error: r.error };
 }

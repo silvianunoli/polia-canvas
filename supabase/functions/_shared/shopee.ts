@@ -4,7 +4,13 @@
 // A assinatura e o endereço do ambiente de teste foram conferidos no sandbox em
 // 22/12/2026. O que está marcado "conferir" se confirma com a loja de teste.
 
-import type { AnuncioLinha } from "./canais.ts";
+import {
+  diaEmBrasilia,
+  type AnuncioLinha,
+  type ItemVendaCanal,
+  type StatusVendaCanal,
+} from "./canais.ts";
+import type { CanalComTrava } from "./mercadoLivreAcesso.ts";
 
 export type AmbienteShopee = "teste" | "producao";
 
@@ -22,11 +28,24 @@ export type CredenciaisShopee = {
   ambiente: AmbienteShopee;
 };
 
+async function hmacHex(chaveTexto: string, texto: string): Promise<string> {
+  const enc = new TextEncoder();
+  const chave = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(chaveTexto),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const bytes = new Uint8Array(await crypto.subtle.sign("HMAC", chave, enc.encode(texto)));
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /**
  * HMAC-SHA256 (hex) com a Partner Key sobre partner_id + caminho + timestamp.
  * Chamada de dado da loja soma o access_token e o shop_id, nessa ordem.
  */
-export async function assinarShopee(p: {
+export function assinarShopee(p: {
   partnerId: string;
   partnerKey: string;
   path: string;
@@ -34,17 +53,8 @@ export async function assinarShopee(p: {
   accessToken?: string;
   shopId?: string;
 }): Promise<string> {
-  const enc = new TextEncoder();
-  const chave = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(p.partnerKey),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
   const base = `${p.partnerId}${p.path}${p.timestamp}${p.accessToken ?? ""}${p.shopId ?? ""}`;
-  const bytes = new Uint8Array(await crypto.subtle.sign("HMAC", chave, enc.encode(base)));
-  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hmacHex(p.partnerKey, base);
 }
 
 /** Endereço completo e assinado de uma chamada. */
@@ -66,6 +76,14 @@ export async function urlAssinadaShopee(p: {
   });
   return `${hostShopee(p.cred.ambiente)}${p.path}?${q.toString()}`;
 }
+
+/** A trava da renovação, igual no Worker e no shopee-sync (ADR-003). */
+export const CANAL_SHOPEE: CanalComTrava = {
+  chave: (conexaoId) => `shopee_token:${conexaoId}`,
+  reconectar: "A autorização da Shopee venceu. Conecta de novo.",
+  ocupado: "A Shopee está renovando o acesso. Tenta de novo em instantes.",
+  semResposta: "A Pólia One não conseguiu falar com a Shopee agora.",
+};
 
 // ── Autorização ───────────────────────────────────────────────────────────
 
@@ -269,4 +287,151 @@ export function anunciosDoItemShopee(
       quantidade: quantidade(m.stock_info_v2),
     };
   });
+}
+
+// ── Aviso de pedido (Push) ────────────────────────────────────────────────
+
+/**
+ * O aviso vem assinado no cabeçalho Authorization: HMAC-SHA256 de
+ * `{endereço cadastrado}|{corpo cru}`, em hex. O endereço é o que está no Console,
+ * não o que o servidor enxerga: por dentro do Supabase ele chega diferente.
+ */
+export async function avisoAutenticoShopee(p: {
+  chave: string;
+  url: string;
+  corpoCru: string;
+  assinatura: string | null;
+}): Promise<boolean> {
+  const recebida = p.assinatura?.trim().toLowerCase();
+  if (!recebida || !p.chave) return false;
+  const esperada = await hmacHex(p.chave, `${p.url}|${p.corpoCru}`);
+  if (recebida.length !== esperada.length) return false;
+  let dif = 0;
+  for (let i = 0; i < esperada.length; i++) dif |= esperada.charCodeAt(i) ^ recebida.charCodeAt(i);
+  return dif === 0;
+}
+
+/** Mudança de status de pedido (code 3). Qualquer outro aviso é ignorado. */
+export function pedidoDoAvisoShopee(corpo: unknown): { shopId: string; pedidoId: string } | null {
+  if (!corpo || typeof corpo !== "object") return null;
+  const c = corpo as { code?: unknown; shop_id?: unknown; data?: { ordersn?: unknown } | null };
+  if (c.code !== 3) return null;
+  const shopId = c.shop_id == null ? "" : String(c.shop_id);
+  const pedidoId = typeof c.data?.ordersn === "string" ? c.data.ordersn : "";
+  return /^\d{1,20}$/.test(shopId) && PEDIDO_VALIDO.test(pedidoId) ? { shopId, pedidoId } : null;
+}
+
+/** O número vai dentro de uma lista separada por vírgula: só letra e número passam. */
+const PEDIDO_VALIDO = /^[A-Za-z0-9]{1,64}$/;
+
+// ── Pedido → venda ────────────────────────────────────────────────────────
+
+/** Item do get_order_detail. Só o que a venda usa: nada da compradora. */
+export interface ItemPedidoShopee {
+  item_id?: number | string;
+  item_name?: string;
+  model_id?: number | string;
+  model_name?: string;
+  model_quantity_purchased?: number;
+  cancelled_qty?: number | null;
+  model_original_price?: number;
+  model_discounted_price?: number;
+}
+
+export interface PedidoApiShopee {
+  order_sn?: string;
+  order_status?: string;
+  /** Segundos. */
+  create_time?: number;
+  pay_time?: number | null;
+  item_list?: ItemPedidoShopee[];
+}
+
+const PAGO = new Set([
+  // Pago, esperando a vendedora mandar a nota fiscal (só no Brasil).
+  "INVOICE_PENDING",
+  "READY_TO_SHIP",
+  "PROCESSED",
+  "RETRY_SHIP",
+  "SHIPPED",
+  "TO_CONFIRM_RECEIVE",
+  "COMPLETED",
+]);
+
+/**
+ * Pago vira venda "a receber": a Shopee só repassa depois da entrega. UNPAID não
+ * entra. IN_CANCEL (pediu para cancelar) e TO_RETURN não mexem em nada: quando a
+ * Shopee decidir, o pedido muda de status e avisa de novo.
+ */
+export function statusVendaShopee(status: string | null | undefined): StatusVendaCanal {
+  if (status === "CANCELLED") return "cancelada";
+  return status && PAGO.has(status) ? "a_receber" : null;
+}
+
+const centavos = (v: number) => Math.round(v * 100) / 100;
+const valor = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
+
+/** Itens da venda. Unidade já cancelada fica de fora; pedido em promoção usa o preço com desconto. */
+export function itensDoPedidoShopee(
+  pedido: PedidoApiShopee,
+  vinculos: Map<string, string>,
+): ItemVendaCanal[] {
+  const itens: ItemVendaCanal[] = [];
+  for (const i of pedido.item_list ?? []) {
+    const quantidade =
+      Math.floor(valor(i.model_quantity_purchased) ?? 0) - Math.floor(valor(i.cancelled_qty) ?? 0);
+    if (quantidade <= 0) continue;
+    // Item de combo vem com desconto zerado (a Shopee não divide o desconto por item):
+    // vale o preço cheio, e o desconto do combo aparece na diferença do repasse.
+    const preco = valor(i.model_discounted_price) || valor(i.model_original_price) || 0;
+    const externo = i.item_id == null ? "" : skuExternoShopee(i.item_id, i.model_id);
+    itens.push({
+      sku_id: vinculos.get(externo) ?? null,
+      nome: i.item_name?.trim() || "Anúncio da Shopee",
+      variacao: i.model_name?.trim() || null,
+      quantidade,
+      preco_unitario: centavos(preco),
+    });
+  }
+  return itens;
+}
+
+export function dataDoPedidoShopee(pedido: PedidoApiShopee, agora: Date = new Date()): string {
+  const segundos = pedido.pay_time || pedido.create_time;
+  return diaEmBrasilia(segundos ? new Date(segundos * 1000) : agora);
+}
+
+const totalDosItens = (itens: ItemVendaCanal[]) =>
+  centavos(itens.reduce((t, i) => t + i.quantidade * i.preco_unitario, 0));
+
+/**
+ * O que a Shopee segura do pedido: o total dos itens menos o repasse previsto
+ * (escrow_amount), que já desconta comissão, serviço, cupom da loja e a parte dela
+ * no frete. A Shopee pode mexer nesse valor até o pedido concluir (etapa 3b.5).
+ * null = repasse ainda não informado.
+ */
+export function taxaPeloRepasseShopee(
+  itens: ItemVendaCanal[],
+  repasse: number | null,
+): number | null {
+  if (repasse === null || !(repasse > 0)) return null;
+  return Math.max(0, centavos(totalDosItens(itens) - repasse));
+}
+
+/** Observação da venda: o pedido, de onde veio a taxa e os anúncios sem produto ligado. */
+export function observacaoDoPedidoShopee(
+  pedidoId: string,
+  itens: ItemVendaCanal[],
+  taxa: "repasse" | "regra" | "sem",
+): string {
+  const semVinculo = [...new Set(itens.filter((i) => !i.sku_id).map((i) => i.nome))];
+  return [
+    `Pedido ${pedidoId} da Shopee`,
+    taxa === "regra" ? "taxa estimada pela regra cadastrada" : null,
+    taxa === "sem" ? "taxa ainda não informada pela Shopee" : null,
+    semVinculo.length ? `sem produto ligado: ${semVinculo.join(", ")}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
