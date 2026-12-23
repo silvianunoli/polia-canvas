@@ -78,14 +78,22 @@ export async function pedirTokenMl(
   }
 }
 
-/** GET autenticado na API. O token vai no cabeçalho, nunca na URL. */
+export type CausaMl = { code?: string | number; type?: string; message?: string };
+
+/** Chamada autenticada na API. O token vai no cabeçalho, nunca na URL. */
 export async function chamarApiMl<T>(p: {
-  metodo?: "GET" | "PUT" | "DELETE";
+  metodo?: "GET" | "POST" | "PUT" | "DELETE";
   path: string;
   accessToken: string;
   query?: Record<string, string>;
   corpo?: unknown;
-}): Promise<{ data: T | null; status: number; error: string | null }> {
+}): Promise<{
+  data: T | null;
+  status: number;
+  error: string | null;
+  /** Motivos que o Mercado Livre lista ao recusar um anúncio (cause). */
+  causas?: CausaMl[];
+}> {
   const q = p.query ? `?${new URLSearchParams(p.query).toString()}` : "";
   try {
     const res = await fetch(`${ML_API}${p.path}${q}`, {
@@ -99,11 +107,16 @@ export async function chamarApiMl<T>(p: {
       signal: AbortSignal.timeout(PRAZO_CHAMADA_MS),
     });
     const resposta = (await res.json().catch(() => null)) as
-      | (T & { error?: string; message?: string })
+      | (T & { error?: string; message?: string; cause?: unknown })
       | null;
     if (!res.ok) {
       console.warn("Mercado Livre API:", p.path, res.status, resposta?.error, resposta?.message);
-      return { data: null, status: res.status, error: resposta?.message ?? `HTTP ${res.status}` };
+      return {
+        data: null,
+        status: res.status,
+        error: resposta?.message ?? `HTTP ${res.status}`,
+        causas: Array.isArray(resposta?.cause) ? (resposta.cause as CausaMl[]) : [],
+      };
     }
     return { data: resposta, status: res.status, error: null };
   } catch {

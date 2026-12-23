@@ -1,10 +1,23 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   anunciosDoItem,
   type AnuncioApiMl,
 } from "../../supabase/functions/_shared/mercadoLivre.ts";
-import { buscarIdsAnuncios, detalhesAnuncios } from "./mercadoLivreApi";
+import {
+  FORMATOS_FOTO,
+  FOTO_BYTES_MAX,
+  fotosDoAnuncio,
+  medidasDoAnuncio,
+} from "./mercadoLivreImportar";
+import {
+  anuncioCompleto,
+  buscarIdsAnuncios,
+  descricaoDoAnuncio,
+  detalhesAnuncios,
+} from "./mercadoLivreApi";
 import { obterAcessoMercadoLivre } from "./mercadoLivreAcesso.server";
 import {
   montarPrevia,
@@ -106,3 +119,118 @@ export const salvarVinculosMercadoLivre = createServerFn({ method: "POST" })
       itens: data.itens,
     }),
   );
+
+/** Baixa uma foto do anúncio, só se for imagem que o cadastro aceita. */
+async function baixarFoto(url: string): Promise<{ bytes: ArrayBuffer; tipo: string } | null> {
+  try {
+    const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(10_000) });
+    const tipo = (res.headers.get("content-type") ?? "").split(";")[0].trim();
+    if (!res.ok || !FORMATOS_FOTO[tipo]) return null;
+    if (Number(res.headers.get("content-length") ?? 0) > FOTO_BYTES_MAX) return null;
+    const bytes = await res.arrayBuffer();
+    return bytes.byteLength > 0 && bytes.byteLength <= FOTO_BYTES_MAX ? { bytes, tipo } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Descrição, medidas e fotos do anúncio ligado a um produto da Pólia (VND-46).
+ * Só preenche o que está vazio no cadastro: o que ela escreveu não é trocado. O
+ * anúncio sai da ligação gravada no banco, nunca da tela. Um produto por chamada.
+ */
+export const trazerDetalhesMercadoLivre = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ produtoId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }): Promise<{ ok: boolean; error: string | null }> => {
+    const falha = (error: string) => ({ ok: false, error });
+    const { userId, supabase } = context;
+    if (!(await temPro(userId))) return falha("A integração com o Mercado Livre é do plano Pro.");
+
+    const { data: linha } = await supabaseAdmin
+      .from("produtos")
+      .select("descricao, foto_url, peso_kg, altura_cm, largura_cm, comprimento_cm")
+      .eq("user_id", userId)
+      .eq("id", data.produtoId)
+      .maybeSingle();
+    const produto = linha as unknown as Record<string, string | number | null> | null;
+    if (!produto) return falha("Esse produto não foi encontrado.");
+    const { data: skus } = await supabaseAdmin
+      .from("produto_skus")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("produto_id", data.produtoId);
+    const idsSku = ((skus as { id: string }[] | null) ?? []).map((s) => s.id);
+    if (!idsSku.length) return falha("Esse produto não tem anúncio ligado.");
+    const { data: vinculo } = await supabaseAdmin
+      .from("anuncio_vinculos" as never)
+      .select("produto_externo_id")
+      .eq("user_id", userId)
+      .eq("canal", CANAL)
+      .in("sku_id", idsSku)
+      .limit(1)
+      .maybeSingle();
+    const itemId = (vinculo as unknown as { produto_externo_id: string } | null)
+      ?.produto_externo_id;
+    if (!itemId) return falha("Esse produto não tem anúncio ligado.");
+
+    const { acesso, error } = await obterAcessoMercadoLivre(userId);
+    if (!acesso) return falha(error ?? "O Mercado Livre não está conectado.");
+    const [{ anuncio }, { texto }, { count: fotosAtuais, error: erroFotos }] = await Promise.all([
+      anuncioCompleto({ accessToken: acesso.accessToken, itemId }),
+      descricaoDoAnuncio({ accessToken: acesso.accessToken, itemId }),
+      supabaseAdmin
+        .from("produto_fotos" as never)
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("produto_id", data.produtoId),
+    ]);
+    if (!anuncio) return falha("O Mercado Livre não devolveu o anúncio agora.");
+
+    const novo: Record<string, string | number> = {};
+    if (!String(produto.descricao ?? "").trim() && texto) novo.descricao = texto;
+    for (const [campo, valor] of Object.entries(medidasDoAnuncio(anuncio)))
+      if (valor != null && produto[campo] == null) novo[campo] = valor;
+
+    let faltouFoto = !!erroFotos;
+    if (!erroFotos && !fotosAtuais && !produto.foto_url) {
+      let ordem = 0;
+      for (const url of fotosDoAnuncio(anuncio)) {
+        const foto = await baixarFoto(url);
+        if (!foto) {
+          faltouFoto = true;
+          continue;
+        }
+        const path = `${userId}/${data.produtoId}-ml-${crypto.randomUUID()}.${FORMATOS_FOTO[foto.tipo]}`;
+        const bucket = supabase.storage.from("produtos-fotos");
+        const { error: erroSubir } = await bucket.upload(path, foto.bytes, {
+          contentType: foto.tipo,
+          upsert: false,
+        });
+        if (erroSubir) {
+          faltouFoto = true;
+          continue;
+        }
+        const { error: erroLinha } = await supabase
+          .from("produto_fotos" as never)
+          .insert({ user_id: userId, produto_id: data.produtoId, path, ordem } as never);
+        if (erroLinha) {
+          await bucket.remove([path]);
+          faltouFoto = true;
+          continue;
+        }
+        if (ordem === 0) novo.foto_url = bucket.getPublicUrl(path).data.publicUrl;
+        ordem++;
+      }
+    }
+
+    if (Object.keys(novo).length) {
+      const { error: erroSalvar } = await supabase
+        .from("produtos")
+        .update(novo as never)
+        .eq("user_id", userId)
+        .eq("id", data.produtoId);
+      if (erroSalvar) return falha("A Pólia One não conseguiu guardar os dados do anúncio.");
+    }
+    return faltouFoto ? falha("Alguma foto do anúncio não veio.") : { ok: true, error: null };
+  });

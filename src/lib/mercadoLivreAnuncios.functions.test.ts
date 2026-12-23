@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
@@ -20,9 +20,27 @@ vi.mock("@tanstack/react-start", () => ({
   },
 }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {} }));
+const banco = vi.hoisted(() => ({ tabelas: {} as Record<string, unknown> }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: {
+    from: (tabela: string) => {
+      const r = { data: null, error: null, ...(banco.tabelas[tabela] as object) };
+      const q: Record<string, unknown> = {
+        maybeSingle: async () => r,
+        then: (ok: (v: unknown) => unknown) => Promise.resolve(r).then(ok),
+      };
+      for (const m of ["select", "eq", "in", "limit"]) q[m] = () => q;
+      return q;
+    },
+  },
+}));
 
-const api = vi.hoisted(() => ({ buscarIdsAnuncios: vi.fn(), detalhesAnuncios: vi.fn() }));
+const api = vi.hoisted(() => ({
+  buscarIdsAnuncios: vi.fn(),
+  detalhesAnuncios: vi.fn(),
+  anuncioCompleto: vi.fn(),
+  descricaoDoAnuncio: vi.fn(),
+}));
 vi.mock("./mercadoLivreApi", () => api);
 const acesso = vi.hoisted(() => ({ obterAcessoMercadoLivre: vi.fn() }));
 vi.mock("./mercadoLivreAcesso.server", () => acesso);
@@ -39,6 +57,7 @@ vi.mock("./canalVinculos.server", async (original) => ({
 import {
   listarAnunciosMercadoLivre,
   salvarVinculosMercadoLivre,
+  trazerDetalhesMercadoLivre,
 } from "./mercadoLivreAnuncios.functions";
 
 type Chamavel = (opts?: { data?: unknown; context?: unknown }) => Promise<unknown>;
@@ -157,5 +176,94 @@ describe("salvarVinculosMercadoLivre", () => {
       }),
     ).rejects.toThrow();
     expect(vinculos.salvarVinculos).not.toHaveBeenCalled();
+  });
+});
+
+describe("trazerDetalhesMercadoLivre", () => {
+  const trazer = trazerDetalhesMercadoLivre as unknown as Chamavel;
+  const produtoId = "22222222-2222-2222-2222-222222222222";
+  const upload = vi.fn();
+  const update = vi.fn();
+  const sessao = {
+    userId: "u-1",
+    supabase: {
+      storage: {
+        from: () => ({
+          upload,
+          remove: vi.fn(),
+          getPublicUrl: (c: string) => ({ data: { publicUrl: `https://s/${c}` } }),
+        }),
+      },
+      from: () => ({
+        insert: async () => ({ error: null }),
+        update: (v: unknown) => {
+          update(v);
+          return { eq: () => ({ eq: async () => ({ error: null }) }) };
+        },
+      }),
+    },
+  };
+  const vazio = {
+    descricao: null,
+    foto_url: null,
+    peso_kg: null,
+    altura_cm: null,
+    largura_cm: null,
+    comprimento_cm: null,
+  };
+
+  beforeEach(() => {
+    upload.mockReset().mockResolvedValue({ error: null });
+    update.mockReset();
+    banco.tabelas = {
+      produtos: { data: vazio },
+      produto_skus: { data: [{ id: "sk" }] },
+      anuncio_vinculos: { data: { produto_externo_id: "MLB1" } },
+      produto_fotos: { count: 0 },
+    };
+    api.anuncioCompleto.mockResolvedValue({
+      anuncio: {
+        id: "MLB1",
+        attributes: [{ id: "SELLER_PACKAGE_WEIGHT", value_name: "200 g" }],
+        pictures: [{ secure_url: "https://http2.mlstatic.com/1.jpg" }],
+      },
+    });
+    api.descricaoDoAnuncio.mockResolvedValue({ texto: "Do anúncio" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("img", { headers: { "content-type": "image/jpeg" } })),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("preenche o que está vazio e guarda a foto na pasta da dona", async () => {
+    expect(await trazer({ data: { produtoId }, context: sessao })).toEqual({
+      ok: true,
+      error: null,
+    });
+    const caminho = upload.mock.calls[0][0] as string;
+    expect(caminho.startsWith(`u-1/${produtoId}-ml-`)).toBe(true);
+    expect(update).toHaveBeenCalledWith({
+      descricao: "Do anúncio",
+      peso_kg: 0.2,
+      foto_url: `https://s/${caminho}`,
+    });
+  });
+
+  it("não troca o que ela já escreveu", async () => {
+    banco.tabelas.produtos = { data: { ...vazio, descricao: "Minha", foto_url: "x", peso_kg: 1 } };
+    await trazer({ data: { produtoId }, context: sessao });
+    expect(update).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("resposta que não é imagem não sobe, e o restante entra", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("<html>", { headers: { "content-type": "text/html" } })),
+    );
+    expect(await trazer({ data: { produtoId }, context: sessao })).toMatchObject({ ok: false });
+    expect(upload).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith({ descricao: "Do anúncio", peso_kg: 0.2 });
   });
 });

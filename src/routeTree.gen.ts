@@ -90,6 +90,7 @@ import { Route as AuthenticatedAgendaRedesNovoRouteImport } from './routes/_auth
 import { Route as AuthenticatedProdutosAnunciosTiktokPublicarRouteImport } from './routes/_authenticated/produtos_.anuncios_.tiktok-publicar'
 import { Route as AuthenticatedProdutosAnunciosTiktokRouteImport } from './routes/_authenticated/produtos_.anuncios_.tiktok'
 import { Route as AuthenticatedProdutosAnunciosShopeeRouteImport } from './routes/_authenticated/produtos_.anuncios_.shopee'
+import { Route as AuthenticatedProdutosAnunciosMercadoLivrePublicarRouteImport } from './routes/_authenticated/produtos_.anuncios_.mercado-livre-publicar'
 import { Route as AuthenticatedProdutosAnunciosMercadoLivreRouteImport } from './routes/_authenticated/produtos_.anuncios_.mercado-livre'
 import { Route as AuthenticatedPlanejamentoModuloNRouteImport } from './routes/_authenticated/planejamento.modulo.$n'
 import { Route as AuthenticatedConfiguracoesIntegracoesTiktokRouteImport } from './routes/_authenticated/configuracoes_.integracoes.tiktok'
@@ -525,6 +526,12 @@ const AuthenticatedProdutosAnunciosShopeeRoute =
     path: '/produtos/anuncios/shopee',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute =
+  AuthenticatedProdutosAnunciosMercadoLivrePublicarRouteImport.update({
+    id: '/produtos_/anuncios_/mercado-livre-publicar',
+    path: '/produtos/anuncios/mercado-livre-publicar',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedProdutosAnunciosMercadoLivreRoute =
   AuthenticatedProdutosAnunciosMercadoLivreRouteImport.update({
     id: '/produtos_/anuncios_/mercado-livre',
@@ -664,6 +671,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/integracoes/tiktok': typeof AuthenticatedConfiguracoesIntegracoesTiktokRoute
   '/planejamento/modulo/$n': typeof AuthenticatedPlanejamentoModuloNRoute
   '/produtos/anuncios/mercado-livre': typeof AuthenticatedProdutosAnunciosMercadoLivreRoute
+  '/produtos/anuncios/mercado-livre-publicar': typeof AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute
   '/produtos/anuncios/shopee': typeof AuthenticatedProdutosAnunciosShopeeRoute
   '/produtos/anuncios/tiktok': typeof AuthenticatedProdutosAnunciosTiktokRoute
   '/produtos/anuncios/tiktok-publicar': typeof AuthenticatedProdutosAnunciosTiktokPublicarRoute
@@ -754,6 +762,7 @@ export interface FileRoutesByTo {
   '/configuracoes/integracoes/tiktok': typeof AuthenticatedConfiguracoesIntegracoesTiktokRoute
   '/planejamento/modulo/$n': typeof AuthenticatedPlanejamentoModuloNRoute
   '/produtos/anuncios/mercado-livre': typeof AuthenticatedProdutosAnunciosMercadoLivreRoute
+  '/produtos/anuncios/mercado-livre-publicar': typeof AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute
   '/produtos/anuncios/shopee': typeof AuthenticatedProdutosAnunciosShopeeRoute
   '/produtos/anuncios/tiktok': typeof AuthenticatedProdutosAnunciosTiktokRoute
   '/produtos/anuncios/tiktok-publicar': typeof AuthenticatedProdutosAnunciosTiktokPublicarRoute
@@ -847,6 +856,7 @@ export interface FileRoutesById {
   '/_authenticated/configuracoes_/integracoes/tiktok': typeof AuthenticatedConfiguracoesIntegracoesTiktokRoute
   '/_authenticated/planejamento/modulo/$n': typeof AuthenticatedPlanejamentoModuloNRoute
   '/_authenticated/produtos_/anuncios_/mercado-livre': typeof AuthenticatedProdutosAnunciosMercadoLivreRoute
+  '/_authenticated/produtos_/anuncios_/mercado-livre-publicar': typeof AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute
   '/_authenticated/produtos_/anuncios_/shopee': typeof AuthenticatedProdutosAnunciosShopeeRoute
   '/_authenticated/produtos_/anuncios_/tiktok': typeof AuthenticatedProdutosAnunciosTiktokRoute
   '/_authenticated/produtos_/anuncios_/tiktok-publicar': typeof AuthenticatedProdutosAnunciosTiktokPublicarRoute
@@ -940,6 +950,7 @@ export interface FileRouteTypes {
     | '/configuracoes/integracoes/tiktok'
     | '/planejamento/modulo/$n'
     | '/produtos/anuncios/mercado-livre'
+    | '/produtos/anuncios/mercado-livre-publicar'
     | '/produtos/anuncios/shopee'
     | '/produtos/anuncios/tiktok'
     | '/produtos/anuncios/tiktok-publicar'
@@ -1030,6 +1041,7 @@ export interface FileRouteTypes {
     | '/configuracoes/integracoes/tiktok'
     | '/planejamento/modulo/$n'
     | '/produtos/anuncios/mercado-livre'
+    | '/produtos/anuncios/mercado-livre-publicar'
     | '/produtos/anuncios/shopee'
     | '/produtos/anuncios/tiktok'
     | '/produtos/anuncios/tiktok-publicar'
@@ -1122,6 +1134,7 @@ export interface FileRouteTypes {
     | '/_authenticated/configuracoes_/integracoes/tiktok'
     | '/_authenticated/planejamento/modulo/$n'
     | '/_authenticated/produtos_/anuncios_/mercado-livre'
+    | '/_authenticated/produtos_/anuncios_/mercado-livre-publicar'
     | '/_authenticated/produtos_/anuncios_/shopee'
     | '/_authenticated/produtos_/anuncios_/tiktok'
     | '/_authenticated/produtos_/anuncios_/tiktok-publicar'
@@ -1739,6 +1752,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProdutosAnunciosShopeeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/produtos_/anuncios_/mercado-livre-publicar': {
+      id: '/_authenticated/produtos_/anuncios_/mercado-livre-publicar'
+      path: '/produtos/anuncios/mercado-livre-publicar'
+      fullPath: '/produtos/anuncios/mercado-livre-publicar'
+      preLoaderRoute: typeof AuthenticatedProdutosAnunciosMercadoLivrePublicarRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/produtos_/anuncios_/mercado-livre': {
       id: '/_authenticated/produtos_/anuncios_/mercado-livre'
       path: '/produtos/anuncios/mercado-livre'
@@ -1851,6 +1871,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedConfiguracoesIntegracoesTiktokRoute: typeof AuthenticatedConfiguracoesIntegracoesTiktokRoute
   AuthenticatedPlanejamentoModuloNRoute: typeof AuthenticatedPlanejamentoModuloNRoute
   AuthenticatedProdutosAnunciosMercadoLivreRoute: typeof AuthenticatedProdutosAnunciosMercadoLivreRoute
+  AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute: typeof AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute
   AuthenticatedProdutosAnunciosShopeeRoute: typeof AuthenticatedProdutosAnunciosShopeeRoute
   AuthenticatedProdutosAnunciosTiktokRoute: typeof AuthenticatedProdutosAnunciosTiktokRoute
   AuthenticatedProdutosAnunciosTiktokPublicarRoute: typeof AuthenticatedProdutosAnunciosTiktokPublicarRoute
@@ -1911,6 +1932,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedPlanejamentoModuloNRoute: AuthenticatedPlanejamentoModuloNRoute,
   AuthenticatedProdutosAnunciosMercadoLivreRoute:
     AuthenticatedProdutosAnunciosMercadoLivreRoute,
+  AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute:
+    AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute,
   AuthenticatedProdutosAnunciosShopeeRoute:
     AuthenticatedProdutosAnunciosShopeeRoute,
   AuthenticatedProdutosAnunciosTiktokRoute:

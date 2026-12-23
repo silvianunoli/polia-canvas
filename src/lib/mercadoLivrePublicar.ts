@@ -1,0 +1,233 @@
+// Anunciar um produto da Pólia no Mercado Livre (VND-46). Puro: sem rede nem
+// banco. A tela e as server functions usam as mesmas regras.
+// O anúncio é conferido antes em POST /items/validate e, criado, é pausado na
+// hora: quem coloca no ar é ela.
+
+export const LIMITES_ML = {
+  tituloMax: 60,
+  descricaoMax: 50_000,
+  fotoLadoMin: 500,
+  // Tetos do cadastro da Pólia: as medidas ficam guardadas no produto.
+  pesoKgMax: 100,
+  medidaCmMax: 200,
+  precoMax: 1_000_000,
+  quantidadeMax: 99_999,
+  prazoMax: 45,
+} as const;
+
+export const TIPOS_ANUNCIO = [
+  { id: "gold_special", nome: "Clássico" },
+  { id: "gold_pro", nome: "Premium (parcelamento sem juros, tarifa maior)" },
+] as const;
+export type TipoAnuncio = (typeof TIPOS_ANUNCIO)[number]["id"];
+
+export interface CampoFicha {
+  id: string;
+  nome: string;
+  opcoes: { id: string; nome: string }[];
+  /** Aceita texto escrito, além das opções. */
+  texto: boolean;
+  /** Medida: o número vai com esta unidade. */
+  unidade: string | null;
+}
+
+export interface RespostaFicha {
+  id: string;
+  valorId?: string | null;
+  texto?: string | null;
+}
+
+export interface Pacote {
+  pesoKg: number;
+  alturaCm: number;
+  larguraCm: number;
+  comprimentoCm: number;
+}
+
+export interface AtributoApiMl {
+  id?: string;
+  name?: string;
+  tags?: Record<string, unknown> | string[];
+  value_type?: string;
+  values?: Array<{ id?: string; name?: string }>;
+  default_unit?: string;
+}
+
+/** A Pólia preenche sozinha, ou o Mercado Livre não deixa a vendedora escrever. */
+const FORA_DA_FICHA = /^(SELLER_SKU|SELLER_PACKAGE_.*|ITEM_CONDITION|GTIN|EMPTY_GTIN_REASON)$/;
+
+function temTag(a: AtributoApiMl, tag: string): boolean {
+  return Array.isArray(a.tags) ? a.tags.includes(tag) : !!a.tags?.[tag];
+}
+
+const campo = (a: AtributoApiMl): CampoFicha => {
+  const opcoes = (a.values ?? [])
+    .filter((v) => v.id && v.name)
+    .map((v) => ({ id: v.id!, nome: v.name! }));
+  return {
+    id: a.id!,
+    nome: a.name?.trim() || "Informação da categoria",
+    opcoes,
+    texto: !opcoes.length || a.value_type === "string",
+    unidade: a.value_type === "number_unit" ? (a.default_unit ?? null) : null,
+  };
+};
+
+/**
+ * Obrigatórios da categoria. Onde ela pede código de barras, entra o motivo de não
+ * ter (EMPTY_GTIN_REASON): peça feita à mão não tem GTIN.
+ */
+export function camposDaFicha(atributos: AtributoApiMl[]): CampoFicha[] {
+  const obrigatorio = (a: AtributoApiMl) =>
+    ["required", "catalog_required", "new_required"].some((t) => temTag(a, t));
+  const pedeGtin = atributos.some(
+    (a) => a.id === "GTIN" && (obrigatorio(a) || temTag(a, "conditional_required")),
+  );
+  return atributos
+    .filter((a) => {
+      if (!a.id) return false;
+      if (a.id === "EMPTY_GTIN_REASON") return pedeGtin && !!a.values?.length;
+      return (
+        obrigatorio(a) &&
+        !FORA_DA_FICHA.test(a.id) &&
+        !["read_only", "fixed", "inferred"].some((t) => temTag(a, t))
+      );
+    })
+    .map(campo);
+}
+
+export function fichaSemResposta(campos: CampoFicha[], respostas: RespostaFicha[]): string[] {
+  return campos
+    .filter((c) => {
+      const r = respostas.find((x) => x.id === c.id);
+      if (r?.valorId) return !c.opcoes.some((o) => o.id === r.valorId);
+      if (!c.texto || !r?.texto?.trim()) return true;
+      return !!c.unidade && !(Number(r.texto.trim().replace(",", ".")) > 0);
+    })
+    .map((c) => c.nome);
+}
+
+export interface AnuncioParaEnviar {
+  titulo: string;
+  descricao: string;
+  categoriaId: string | null;
+  fotos: number;
+  pacote: Partial<Pacote>;
+  preco: number;
+  quantidade: number;
+  /** Dias para produzir antes de postar; 0 = pronta entrega. */
+  prazoDias: number;
+}
+
+/** O que falta antes de enviar, em frase que vai para a tela. Vazia libera. */
+export function problemasDoAnuncio(p: AnuncioParaEnviar): string[] {
+  const faltas: string[] = [];
+  const titulo = p.titulo.trim();
+  if (!titulo) faltas.push("Escreva o título do anúncio.");
+  else if (titulo.length > LIMITES_ML.tituloMax)
+    faltas.push(`O título vai até ${LIMITES_ML.tituloMax} letras.`);
+  if (!p.descricao.trim()) faltas.push("Escreva a descrição do anúncio.");
+  else if (p.descricao.length > LIMITES_ML.descricaoMax)
+    faltas.push("A descrição está grande demais.");
+  if (!p.categoriaId) faltas.push("Escolha a categoria do Mercado Livre.");
+  if (p.fotos < 1) faltas.push("Coloque pelo menos uma foto no produto.");
+  const positivo = (v: number | undefined) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  const { pesoKg, alturaCm, larguraCm, comprimentoCm } = p.pacote;
+  if (!positivo(pesoKg)) faltas.push("Preencha o peso do pacote pronto para envio.");
+  else if (pesoKg! > LIMITES_ML.pesoKgMax)
+    faltas.push("O peso é em quilos: 200 gramas se escreve 0,2.");
+  const medidas = [alturaCm, larguraCm, comprimentoCm];
+  if (!medidas.every(positivo)) faltas.push("Preencha altura, largura e comprimento do pacote.");
+  else if (medidas.some((v) => v! > LIMITES_ML.medidaCmMax))
+    faltas.push(`As medidas são em centímetros e vão até ${LIMITES_ML.medidaCmMax}.`);
+  if (!positivo(p.preco)) faltas.push("Preencha o preço.");
+  else if (p.preco > LIMITES_ML.precoMax) faltas.push("Confira o preço: o valor está alto demais.");
+  if (!(Number.isInteger(p.quantidade) && p.quantidade >= 1))
+    faltas.push("Preencha a quantidade com um número inteiro, a partir de 1.");
+  else if (p.quantidade > LIMITES_ML.quantidadeMax)
+    faltas.push(`A quantidade vai até ${LIMITES_ML.quantidadeMax}.`);
+  if (!(Number.isInteger(p.prazoDias) && p.prazoDias >= 0 && p.prazoDias <= LIMITES_ML.prazoMax))
+    faltas.push(`O prazo de produção vai de 0 a ${LIMITES_ML.prazoMax} dias.`);
+  return faltas;
+}
+
+/** Código do anúncio. Sem código no cadastro, um fixo por produto: acha o repetido. */
+export const codigoDoAnuncio = (codigo: string | null, produtoId: string) =>
+  codigo?.trim() || `POLIA-${produtoId.slice(0, 13).toUpperCase()}`;
+
+/** "familia": modelo novo (User Products), em que o Mercado Livre monta o título. */
+export type ModoTitulo = "familia" | "titulo";
+
+export function corpoDoAnuncio(p: {
+  modo: ModoTitulo;
+  titulo: string;
+  categoriaId: string;
+  tipo: TipoAnuncio;
+  preco: number;
+  quantidade: number;
+  prazoDias: number;
+  fotos: string[];
+  codigo: string;
+  pacote: Pacote;
+  campos: CampoFicha[];
+  respostas: RespostaFicha[];
+}) {
+  const ficha = p.campos.flatMap((c) => {
+    const r = p.respostas.find((x) => x.id === c.id);
+    const opcao = c.opcoes.find((o) => o.id === r?.valorId);
+    if (opcao) return [{ id: c.id, value_id: opcao.id, value_name: opcao.nome }];
+    const texto = r?.texto?.trim();
+    if (!texto) return [];
+    return [
+      { id: c.id, value_name: c.unidade ? `${texto.replace(",", ".")} ${c.unidade}` : texto },
+    ];
+  });
+  const cm = (v: number) => `${Math.max(1, Math.ceil(v))} cm`;
+  return {
+    ...(p.modo === "familia" ? { family_name: p.titulo.trim() } : { title: p.titulo.trim() }),
+    category_id: p.categoriaId,
+    price: Math.round(p.preco * 100) / 100,
+    currency_id: "BRL",
+    available_quantity: p.quantidade,
+    buying_mode: "buy_it_now",
+    condition: "new",
+    listing_type_id: p.tipo,
+    pictures: p.fotos.map((source) => ({ source })),
+    attributes: [
+      ...ficha,
+      { id: "SELLER_SKU", value_name: p.codigo },
+      // Arredonda antes do teto: 0,2 kg * 1000 pode dar 200,00000000000003.
+      {
+        id: "SELLER_PACKAGE_WEIGHT",
+        value_name: `${Math.max(1, Math.ceil(Math.round(p.pacote.pesoKg * 1e6) / 1e3))} g`,
+      },
+      { id: "SELLER_PACKAGE_HEIGHT", value_name: cm(p.pacote.alturaCm) },
+      { id: "SELLER_PACKAGE_WIDTH", value_name: cm(p.pacote.larguraCm) },
+      { id: "SELLER_PACKAGE_LENGTH", value_name: cm(p.pacote.comprimentoCm) },
+    ],
+    ...(p.prazoDias > 0
+      ? { sale_terms: [{ id: "MANUFACTURING_TIME", value_name: `${p.prazoDias} dias` }] }
+      : {}),
+    shipping: { mode: "me2", local_pick_up: false, free_shipping: false },
+  };
+}
+
+type Causa = { code?: string | number; type?: string; message?: string };
+
+/** Só o que impede o anúncio (aviso não conta), em até três frases do Mercado Livre. */
+export function motivoDaRecusa(causas: Causa[] | undefined, error: string | null): string {
+  const erros = (causas ?? []).filter((c) => c.type !== "warning" && c.message);
+  return (
+    [...new Set(erros.map((c) => c.message!.trim()))].slice(0, 3).join(" ").slice(0, 500) ||
+    error ||
+    "sem motivo"
+  );
+}
+
+/** A recusa foi pelo jeito de mandar o nome? Então vale tentar no outro modelo. */
+export function recusouOModelo(causas: Causa[] | undefined, error: string | null): boolean {
+  const tudo = [error ?? "", ...(causas ?? []).map((c) => `${c.code ?? ""} ${c.message ?? ""}`)];
+  return /family_name|user.?product|\btitle\b.*(invalid|not allowed)|(invalid|not allowed).*\btitle\b/i.test(
+    tudo.join(" "),
+  );
+}

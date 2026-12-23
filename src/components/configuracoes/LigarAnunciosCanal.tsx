@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PaginaLogada } from "@/components/layout/PaginaLogada";
 import { LinkInterno } from "@/components/ui/LinkInterno";
+import { emLotes } from "@/lib/canalLotes";
 import type { LinhaPrevia, OpcaoSku, ResultadoSalvar } from "@/lib/canalVinculos.server";
 import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
 import { toastErro, toastSucesso } from "@/lib/toast";
@@ -43,6 +44,8 @@ export interface LigarAnunciosCanalProps {
   chaveStatus: string;
   listar: () => Promise<ResultadoListar>;
   salvar: (opts: { data: { itens: ItemSalvar[] } }) => Promise<ResultadoSalvar>;
+  /** Busca foto, descrição e medidas de um produto recém-criado, se o canal tiver. */
+  completar?: (opts: { data: { produtoId: string } }) => Promise<{ ok: boolean }>;
 }
 
 const ESCOLHER = "";
@@ -51,13 +54,13 @@ const SELECT =
 
 function destinoInicial(l: LinhaPrevia): string {
   if (l.skuIdAtual) return `sku:${l.skuIdAtual}`;
-  if (l.sugestao) return `sku:${l.sugestao.skuId}`;
+  if (l.sugestao) return l.sugestao.destino;
   return ESCOLHER;
 }
 
 function etiqueta(l: LinhaPrevia, destino: string): string {
   if (l.skuIdAtual && destino === `sku:${l.skuIdAtual}`) return "já ligado";
-  if (l.sugestao && destino === `sku:${l.sugestao.skuId}`)
+  if (l.sugestao && destino === l.sugestao.destino)
     return l.sugestao.motivo === "codigo" ? "pelo código" : "pelo nome";
   if (destino === "novo") return "produto novo";
   if (destino === "nenhum") return "não liga";
@@ -75,6 +78,7 @@ export function LigarAnunciosCanal({
   chaveStatus,
   listar,
   salvar: salvarFn,
+  completar,
 }: LigarAnunciosCanalProps) {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -104,30 +108,65 @@ export function LigarAnunciosCanal({
     [dados, destinos],
   );
   const ligacoes = aSalvar.filter((l) => destinos[l.skuExternoId] !== "nenhum").length;
+  const semPar = (dados?.linhas ?? []).filter(
+    (l) => (destinos[l.skuExternoId] ?? ESCOLHER) === ESCOLHER,
+  );
+  const [andamento, setAndamento] = useState("");
   const temEstoqueDoCanal = (dados?.linhas ?? []).some((l) => l.estoqueDoCanal);
 
   const salvar = useMutation({
-    mutationFn: () =>
-      salvarFn({
-        data: {
-          itens: aSalvar.map((l) => ({
-            produtoExternoId: l.produtoExternoId,
-            skuExternoId: l.skuExternoId,
-            destino: destinos[l.skuExternoId],
-            titulo: l.titulo,
-            variacao: l.variacao,
-            codigo: l.codigo,
-            preco: l.preco,
-            quantidade: l.quantidade,
-          })),
-        },
-      }),
+    mutationFn: async () => {
+      const itens = aSalvar.map((l) => ({
+        produtoExternoId: l.produtoExternoId,
+        skuExternoId: l.skuExternoId,
+        destino: destinos[l.skuExternoId],
+        titulo: l.titulo,
+        variacao: l.variacao,
+        codigo: l.codigo,
+        preco: l.preco,
+        quantidade: l.quantidade,
+      }));
+      const total = { ligados: 0, criados: 0, avisos: [] as string[], incompletos: 0 };
+      const criados: string[] = [];
+      let erro: string | null = null;
+      let feitos = 0;
+      for (const lote of emLotes(itens)) {
+        setAndamento(`Salvando ${feitos} de ${itens.length}...`);
+        // Erro no meio não apaga o que já entrou: para, conta o que foi e avisa.
+        const r = await salvarFn({ data: { itens: lote } }).catch(() => null);
+        if (r) {
+          total.ligados += r.ligados;
+          total.criados += r.criados;
+          total.avisos.push(...r.avisos);
+          criados.push(...r.produtosCriados);
+        }
+        if (!r?.ok) {
+          erro = r?.error ?? "A Pólia One não conseguiu salvar as ligações. Tenta de novo.";
+          break;
+        }
+        feitos += lote.length;
+      }
+      if (completar)
+        for (const [n, produtoId] of criados.entries()) {
+          setAndamento(`Trazendo fotos e descrição: ${n + 1} de ${criados.length}...`);
+          const r = await completar({ data: { produtoId } }).catch(() => null);
+          if (!r?.ok) total.incompletos++;
+        }
+      return { ...total, erro };
+    },
+    onSettled: () => setAndamento(""),
     onSuccess: (res) => {
-      if (!res.ok) {
-        toastErro(res.error ?? "A Pólia One não conseguiu salvar as ligações.");
+      for (const aviso of [...new Set(res.avisos)]) toastErro(aviso);
+      if (res.incompletos)
+        toastErro(
+          `${res.incompletos} ${res.incompletos === 1 ? "produto veio" : "produtos vieram"} sem alguma foto ou descrição. Confere no cadastro.`,
+        );
+      if (res.erro) {
+        toastErro(res.erro);
+        if (res.ligados || res.criados) qc.invalidateQueries({ queryKey: [chaveStatus] });
+        qc.invalidateQueries({ queryKey: [chaveAnuncios] });
         return;
       }
-      for (const aviso of res.avisos) toastErro(aviso);
       const partes = [
         `${res.ligados} ${res.ligados === 1 ? "anúncio ligado" : "anúncios ligados"}`,
       ];
@@ -201,6 +240,30 @@ export function LigarAnunciosCanal({
             <p className="font-sans text-[var(--ink-soft)] text-[13px] mb-4">
               A loja tem mais de 500 anúncios: aparecem os 500 primeiros.
             </p>
+          )}
+          {semPar.length > 0 && (
+            <div className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
+              <p className="font-sans text-[13px] text-[var(--ink-soft)]">
+                {semPar.length === 1
+                  ? "1 anúncio está sem par na Pólia."
+                  : `${semPar.length} anúncios estão sem par na Pólia.`}{" "}
+                Se o produto já está no cadastro com outro nome, escolha ele na lista antes, pra não
+                duplicar.
+              </p>
+              <button
+                type="button"
+                className={`${BTN_ACAO_CONTORNO} mt-3`}
+                disabled={salvar.isPending}
+                onClick={() =>
+                  setDestinos((d) => ({
+                    ...d,
+                    ...Object.fromEntries(semPar.map((l) => [l.skuExternoId, "novo"])),
+                  }))
+                }
+              >
+                Marcar os sem par como produto novo
+              </button>
+            </div>
           )}
           <div className="border border-[var(--line)] rounded-xl divide-y divide-[var(--line)] bg-white">
             <div className="hidden md:grid md:grid-cols-[1fr_1fr_120px] gap-4 px-4 py-3 font-sans text-[12px] font-medium text-[var(--muted)]">
@@ -281,8 +344,12 @@ export function LigarAnunciosCanal({
             })}
           </div>
           <p className="font-sans text-[12px] text-[var(--muted)] mt-3">
-            Criar produto novo usa o nome, o preço e a quantidade que estão n{artigo} {nomeCurto}.
-            Produto sem estoque ligado passa a controlar estoque com uma variação.
+            Criar produto novo usa o nome, o preço e a quantidade que estão n{artigo} {nomeCurto}
+            {completar
+              ? ", e traz fotos, descrição e medidas da embalagem quando o anúncio tem"
+              : ""}
+            . Produto sem estoque ligado passa a controlar estoque e começa com a quantidade do
+            anúncio.
           </p>
           {temEstoqueDoCanal && (
             <p className="font-sans text-[12px] text-[var(--muted)] mt-2">
@@ -298,7 +365,7 @@ export function LigarAnunciosCanal({
               onClick={() => salvar.mutate()}
             >
               {salvar.isPending
-                ? "Salvando..."
+                ? andamento || "Salvando..."
                 : ligacoes > 0
                   ? `Salvar ${ligacoes} ${ligacoes === 1 ? "ligação" : "ligações"}`
                   : "Salvar"}

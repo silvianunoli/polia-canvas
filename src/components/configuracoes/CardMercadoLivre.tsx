@@ -7,6 +7,7 @@ import {
   iniciarConexaoMercadoLivre,
   statusConexaoMercadoLivre,
 } from "@/lib/mercadoLivre.functions";
+import { podeAnunciarMercadoLivre } from "@/lib/mercadoLivrePublicar.functions";
 import { ConfirmarAcao } from "@/components/ui/ConfirmarAcao";
 import { Switch } from "@/components/ui/switch";
 import { LinkInterno } from "@/components/ui/LinkInterno";
@@ -29,6 +30,12 @@ export function CardMercadoLivre({ userId }: { userId: string | undefined }) {
     queryFn: () => statusConexaoMercadoLivre(),
   });
   const ml = statusQuery.data?.configurado ? statusQuery.data : null;
+  const podeAnunciar = useQuery({
+    queryKey: ["ml-pode-anunciar", userId],
+    enabled: !!userId && !!ml?.conectada,
+    queryFn: () => podeAnunciarMercadoLivre(),
+    staleTime: Infinity,
+  });
   const [confirmandoDesconectar, setConfirmandoDesconectar] = useState(false);
 
   const conectar = useMutation({
@@ -133,7 +140,8 @@ export function CardMercadoLivre({ userId }: { userId: string | undefined }) {
               </li>
               <li>A Pólia importa: anúncios, pedidos, tarifas, frete e quantidades.</li>
               <li>
-                A Pólia não faz: criar anúncio, responder compradora, guardar dados de quem comprou.
+                A Pólia não faz: colocar anúncio no ar, responder compradora, guardar dados de quem
+                comprou.
               </li>
             </ul>
             {GUIA_VENDEDORA.mercado_livre && (
@@ -157,9 +165,16 @@ export function CardMercadoLivre({ userId }: { userId: string | undefined }) {
                 ? "Nenhum anúncio ligado a produto da Pólia ainda."
                 : `${ml.anunciosLigados} ${ml.anunciosLigados === 1 ? "anúncio ligado" : "anúncios ligados"} a produtos da Pólia.`}
             </p>
-            <LinkInterno href="/produtos/anuncios/mercado-livre" className={BTN_MIUDO}>
-              Ligar anúncios
-            </LinkInterno>
+            <div className="flex flex-wrap gap-2">
+              {podeAnunciar.data && (
+                <LinkInterno href="/produtos/anuncios/mercado-livre-publicar" className={BTN_MIUDO}>
+                  Anunciar produto
+                </LinkInterno>
+              )}
+              <LinkInterno href="/produtos/anuncios/mercado-livre" className={BTN_MIUDO}>
+                Ligar anúncios
+              </LinkInterno>
+            </div>
           </div>
         )}
         {ml.conectada && (

@@ -4,6 +4,7 @@ import { CHAVE_STATUS_ML } from "@/hooks/useCanaisConectados";
 import {
   listarAnunciosMercadoLivre,
   salvarVinculosMercadoLivre,
+  trazerDetalhesMercadoLivre,
 } from "@/lib/mercadoLivreAnuncios.functions";
 
 // Prévia de ligar anúncios do Mercado Livre aos produtos da Pólia (plano da Fase
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/_authenticated/produtos_/anuncios_/mercad
       chaveStatus={CHAVE_STATUS_ML}
       listar={() => listarAnunciosMercadoLivre()}
       salvar={salvarVinculosMercadoLivre}
+      completar={trazerDetalhesMercadoLivre}
     />
   ),
 });

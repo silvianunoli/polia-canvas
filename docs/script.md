@@ -692,3 +692,9 @@ A Sil cancelou a NFE.io e aprovou o fluxo semiautomático. A Contajá emite NFS-
 - A Sil marca emitida/cancelada no office, em `/notas-fiscais`.
 - O agendamento fica em migração separada (`20261217180100`), aplicada só depois do e-mail de teste aprovado.
 - Sai `_shared/nfeio.ts`. Configurações e Privacidade trocam o texto.
+
+## 2026-12-23 — Mercado Livre nos dois sentidos (VND-46)
+- Mercado Livre → Pólia: "Criar produto novo" traz fotos, descrição e medidas (`mercadoLivreImportar.ts`, `trazerDetalhesMercadoLivre`); botão marca todos os sem par; salva em lotes de 25.
+- Estoque herdado em `canalVinculos.server.ts` (vale também pro TikTok): sem movimento anterior, a quantidade do anúncio entra antes de ligar. Sem isso o saldo zero pausaria o anúncio.
+- Pólia → Mercado Livre: tela `/produtos/anuncios/mercado-livre-publicar`. Confere em `/items/validate`, cria, pausa em seguida, grava a descrição e liga. Trava por produto e busca pelo código evitam anúncio repetido. Só na conta Mundo de Aimer até `MERCADO_LIVRE_ANUNCIAR_ABERTO=1`.
+- A confirmar na loja real: se o anúncio fica visível entre criar e pausar, unidade das medidas e tarifa. Produto com variações ainda não sai da Pólia.

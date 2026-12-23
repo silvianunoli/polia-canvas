@@ -28,7 +28,8 @@ export async function temPro(userId: string): Promise<boolean> {
 export type OpcaoSku = { skuId: string; produtoId: string; rotulo: string };
 export type LinhaPrevia = AnuncioLinha & {
   skuIdAtual: string | null;
-  sugestao: { skuId: string; motivo: "codigo" | "nome" } | null;
+  /** destino: "sku:<uuid>" ou "produto:<uuid>" (produto ainda sem estoque ligado). */
+  sugestao: { destino: string; motivo: "codigo" | "nome" } | null;
 };
 export type Previa = {
   linhas: LinhaPrevia[];
@@ -91,18 +92,31 @@ export async function montarPrevia(
       (v) => [v.sku_externo_id, v.sku_id],
     ),
   );
+  // Produto sem estoque ligado também entra na sugestão (pelo nome): sem isso,
+  // trazer todos de uma vez criaria de novo o que já está cadastrado.
+  const jaLigados = new Set(atuais.values());
   const sugestoes = sugerirVinculos(
     anuncios.filter((a) => !atuais.has(a.skuExternoId)),
-    skuRows
-      .filter((s) => ![...atuais.values()].includes(s.id))
-      .map(
-        (s): SkuPolia => ({
-          skuId: s.id,
-          codigo: s.sku,
-          produtoNome: s.produtos!.nome,
-          variacao: s.variacao,
+    [
+      ...skuRows
+        .filter((s) => !jaLigados.has(s.id))
+        .map(
+          (s): SkuPolia => ({
+            skuId: `sku:${s.id}`,
+            codigo: s.sku,
+            produtoNome: s.produtos!.nome,
+            variacao: s.variacao,
+          }),
+        ),
+      ...produtosSemEstoque.map(
+        (p): SkuPolia => ({
+          skuId: `produto:${p.produtoId}`,
+          codigo: null,
+          produtoNome: p.nome,
+          variacao: null,
         }),
       ),
+    ],
   );
   const porSku = new Map(sugestoes.map((s) => [s.skuExternoId, s]));
 
@@ -111,7 +125,7 @@ export async function montarPrevia(
     return {
       ...a,
       skuIdAtual: atuais.get(a.skuExternoId) ?? null,
-      sugestao: s?.skuId && s.motivo ? { skuId: s.skuId, motivo: s.motivo } : null,
+      sugestao: s?.skuId && s.motivo ? { destino: s.skuId, motivo: s.motivo } : null,
     };
   });
   return { linhas, skus, produtosSemEstoque };
@@ -143,6 +157,8 @@ export type ResultadoSalvar = {
   ligados: number;
   criados: number;
   avisos: string[];
+  /** Produtos que nasceram agora: a tela busca foto, descrição e medidas de cada um. */
+  produtosCriados: string[];
 };
 
 export async function salvarVinculos(p: {
@@ -162,7 +178,9 @@ export async function salvarVinculos(p: {
     ligados: 0,
     criados,
     avisos,
+    produtosCriados,
   });
+  const produtosCriados: string[] = [];
   const artigo = p.artigo ?? "o";
   if (!(await temPro(p.userId)))
     return falha(`A integração com ${artigo} ${p.nomeCanal} é do plano Pro.`);
@@ -177,6 +195,10 @@ export async function salvarVinculos(p: {
 
   const avisos: string[] = [];
   const destinoFinal = new Map<string, string>(); // skuExternoId → sku_id da Pólia
+
+  /** Maior quantidade entre os anúncios que vão para o mesmo destino. */
+  const quantidadeDe = (destino: string) =>
+    Math.max(0, ...p.itens.filter((i) => i.destino === destino).map((i) => i.quantidade ?? 0));
 
   // 1. Variações escolhidas: só as da própria conta.
   const idsSku = [
@@ -193,6 +215,36 @@ export async function salvarVinculos(p: {
     for (const i of p.itens)
       if (i.destino.startsWith("sku:") && validos.has(i.destino.slice(4)))
         destinoFinal.set(i.skuExternoId, i.destino.slice(4));
+
+    // Variação que nunca teve movimento herda a quantidade do anúncio. Sem isso ela
+    // está em zero e "A Pólia cuida do estoque" pausaria o anúncio ao ligar. Zero
+    // de quem já movimentou é zero de verdade: não mexe.
+    const herdar = [...validos].filter((id) => quantidadeDe(`sku:${id}`) > 0);
+    if (herdar.length) {
+      const { data: movimentos, error } = await supabaseAdmin
+        .from("estoque_movimentos")
+        .select("sku_id")
+        .eq("user_id", p.userId)
+        .in("sku_id", herdar);
+      const comMovimento = new Set(
+        ((movimentos as { sku_id: string }[] | null) ?? []).map((m) => m.sku_id),
+      );
+      for (const id of herdar) {
+        if (!error && comMovimento.has(id)) continue;
+        const r = error
+          ? { error }
+          : await p.supabase.rpc("movimentar_estoque", {
+              p_sku_id: id,
+              p_tipo: "ajuste",
+              p_quantidade: quantidadeDe(`sku:${id}`),
+              p_motivo: `quantidade do anúncio n${artigo} ${p.nomeCanal}`,
+            } as never);
+        if (!r.error) continue;
+        // Ligar com o saldo errado pausaria o anúncio: melhor não ligar.
+        for (const i of p.itens) if (i.destino === `sku:${id}`) destinoFinal.delete(i.skuExternoId);
+        avisos.push("Um anúncio não foi ligado: a Pólia não conseguiu guardar o estoque dele.");
+      }
+    }
   }
 
   // 2. Produto sem estoque ligado: liga com uma variação padrão (mesma RPC da tela de Produtos).
@@ -219,7 +271,7 @@ export async function salvarVinculos(p: {
     const { error } = await p.supabase.rpc("salvar_estoque_produto", {
       p_produto_id: produtoId,
       p_controla: true,
-      p_variacoes: [{ variacao: null, sku: null }],
+      p_variacoes: [{ variacao: null, sku: null, inicial: quantidadeDe(`produto:${produtoId}`) }],
     } as never);
     const { data: sku } = await supabaseAdmin
       .from("produto_skus")
@@ -261,6 +313,7 @@ export async function salvarVinculos(p: {
       continue;
     }
     const produtoId = (produto as { id: string }).id;
+    produtosCriados.push(produtoId);
     const variacoes = itens.map((i) => ({
       variacao: itens.length > 1 ? i.variacao || i.codigo || i.skuExternoId : null,
       sku: i.codigo || null,
@@ -319,5 +372,5 @@ export async function salvarVinculos(p: {
       .eq("canal", p.canal)
       .in("sku_externo_id", desligar);
 
-  return { ok: true, error: null, ligados: linhas.length, criados, avisos };
+  return { ok: true, error: null, ligados: linhas.length, criados, avisos, produtosCriados };
 }

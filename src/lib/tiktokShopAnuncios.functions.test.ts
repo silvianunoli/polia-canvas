@@ -195,8 +195,58 @@ describe("salvarVinculosTiktok", () => {
     expect(rpcUsuaria).toHaveBeenCalledWith("salvar_estoque_produto", {
       p_produto_id: produtoId,
       p_controla: true,
-      p_variacoes: [{ variacao: null, sku: null }],
+      p_variacoes: [{ variacao: null, sku: null, inicial: 0 }],
     });
+  });
+
+  it("produto e variação sem histórico herdam a quantidade do anúncio; zero de verdade fica", async () => {
+    pro();
+    conectada();
+    const [A, B] = ["1", "3"].map((n) => `${n.repeat(8)}-1111-1111-1111-111111111111`);
+    const P = "22222222-2222-2222-2222-222222222222";
+    responder(
+      "produto_skus",
+      { data: [{ id: A }, { id: B }] },
+      { count: 0 },
+      { data: { id: "sk-p" } },
+    );
+    responder("estoque_movimentos", { data: [{ sku_id: B }], error: null });
+    const item = (n: string, destino: string, quantidade: number) => ({
+      produtoExternoId: n,
+      skuExternoId: n,
+      destino,
+      quantidade,
+    });
+    const r = (await salvar({
+      context,
+      data: {
+        itens: [item("a", `sku:${A}`, 7), item("b", `sku:${B}`, 4), item("p", `produto:${P}`, 3)],
+      },
+    })) as { ligados: number };
+    expect(r.ligados).toBe(3);
+    const chamadas = rpcUsuaria.mock.calls;
+    expect(chamadas.filter((c) => c[0] === "movimentar_estoque").map((c) => c[1])).toEqual([
+      expect.objectContaining({ p_sku_id: A, p_tipo: "ajuste", p_quantidade: 7 }),
+    ]);
+    expect(chamadas.find((c) => c[0] === "salvar_estoque_produto")![1]).toMatchObject({
+      p_variacoes: [{ variacao: null, sku: null, inicial: 3 }],
+    });
+  });
+
+  it("sem conseguir guardar o estoque, não liga (ligar zerado pausaria o anúncio)", async () => {
+    pro();
+    conectada();
+    const A = "11111111-1111-1111-1111-111111111111";
+    responder("produto_skus", { data: [{ id: A }] });
+    responder("estoque_movimentos", { data: null, error: { message: "fora" } });
+    const r = (await salvar({
+      context,
+      data: {
+        itens: [{ produtoExternoId: "a", skuExternoId: "a", destino: `sku:${A}`, quantidade: 7 }],
+      },
+    })) as { ligados: number; avisos: string[] };
+    expect(r.ligados).toBe(0);
+    expect(r.avisos[0]).toMatch(/não foi ligado/);
   });
 
   it("produto que já tem variações não é refeito com a padrão", async () => {
