@@ -200,8 +200,8 @@ function Formulario({
             precos.map((p, n) => (
               <div key={p.skuExternoId} className="mt-2">
                 <label htmlFor={`novo-preco-${n}`} className={NOTA}>
-                  {p.variacao ? `${p.variacao}: ` : ""}
-                  preço novo (R$){p.atual != null && `. Na Shopee hoje: ${moeda(p.atual)}`}
+                  {p.variacao ? `${p.variacao}: preço` : "Preço"} novo (R$)
+                  {p.atual != null && `. Na Shopee hoje: ${moeda(p.atual)}`}
                 </label>
                 <input
                   id={`novo-preco-${n}`}

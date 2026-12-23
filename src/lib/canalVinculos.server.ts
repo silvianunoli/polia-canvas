@@ -318,7 +318,6 @@ export async function salvarVinculos(p: {
       continue;
     }
     const produtoId = (produto as { id: string }).id;
-    produtosCriados.push(produtoId);
     const variacoes = itens.map((i) => ({
       variacao: itens.length > 1 ? i.variacao || i.codigo || i.skuExternoId : null,
       sku: i.codigo || null,
@@ -330,11 +329,23 @@ export async function salvarVinculos(p: {
       p_variacoes: variacoes,
     } as never);
     if (erroEstoque) {
+      // Sem estoque não há o que ligar: o produto sai, senão cada nova tentativa
+      // deixaria mais um pela metade no cadastro.
+      const { error: erroDesfazer } = await p.supabase
+        .from("produtos")
+        .delete()
+        .eq("id", produtoId)
+        .eq("user_id", p.userId);
       avisos.push(
-        `"${nome}" foi criado, mas o estoque não ligou (código repetido?). Confere em Produtos > Estoque.`,
+        erroDesfazer
+          ? `"${nome}" foi criado, mas o estoque não ligou. Confere em Produtos > Estoque.`
+          : (erroEstoque as { code?: string }).code === "23505"
+            ? `"${nome}" não foi criado: o código (SKU) dele já está em outro produto ou variação. Escolhe esse produto na lista, ou muda o código n${artigo} ${p.nomeCanal}.`
+            : `"${nome}" não foi criado: a Pólia não conseguiu guardar o estoque. Tenta de novo.`,
       );
       continue;
     }
+    produtosCriados.push(produtoId);
     criados++;
     const { data: criadas } = await supabaseAdmin
       .from("produto_skus")

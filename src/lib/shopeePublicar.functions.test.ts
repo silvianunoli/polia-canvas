@@ -321,6 +321,36 @@ describe("atualizar e desligar", () => {
     expect(await atualizar()).toMatchObject({ error: expect.stringMatching(/Em promoção/) });
   });
 
+  it("preços distantes entre variações: a recusa explica o provável motivo", async () => {
+    banco.vinculos = {
+      data: [
+        { produto_externo_id: "9", sku_externo_id: "9:1", sku_id: A },
+        { produto_externo_id: "9", sku_externo_id: "9:2", sku_id: B },
+      ],
+      error: null,
+    };
+    produto.carregarProdutoShopee.mockResolvedValue({ produto: comVariacoes, error: null });
+    api.detalhesAnuncios.mockResolvedValue({
+      itens: [{ item_id: 9, item_status: "UNLIST", item_name: "Na loja", has_model: true }],
+      error: null,
+    });
+    api.variacoesAnuncio.mockResolvedValue({
+      variacoes: { model: [{ model_id: 1 }, { model_id: 2 }] },
+      error: null,
+    });
+    escritas.update_price = ok({ failure_list: [{ failed_reason: "try later" }] });
+    const precos = (segundo: number) => [
+      { skuExternoId: "9:1", preco: 50 },
+      { skuExternoId: "9:2", preco: segundo },
+    ];
+    expect(await atualizar({ precos: precos(1500) })).toMatchObject({
+      error: expect.stringMatching(/muito distantes/),
+    });
+    expect(await atualizar({ precos: precos(60) })).toMatchObject({
+      error: expect.not.stringMatching(/muito distantes/),
+    });
+  });
+
   it("anúncio apagado avisa que sumiu; falha da Shopee não", async () => {
     const preparar = () =>
       (prepararAtualizacaoShopee as unknown as Chamavel)({ data: { produtoId: P }, context });

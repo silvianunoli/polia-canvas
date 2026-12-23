@@ -643,11 +643,18 @@ export const atualizarAnuncioShopee = createServerFn({ method: "POST" })
           "A Shopee não respondeu se mudou o preço. Confira na Central do Vendedor antes de tentar de novo.",
         );
       const recusa = enviado.error ?? enviado.data?.failure_list?.[0]?.failed_reason;
+      // A Shopee recusa variações com preços muito distantes e só diz "try later".
+      const valores = [...precos.values()];
+      const distantes = Math.max(...valores) > 3 * Math.min(...valores);
       if (recusa || enviado.data?.failure_list?.length)
         return falha(
           `${corpo ? "O restante foi atualizado, mas a" : "A"} Shopee recusou ${
             precos.size > 1 ? "o preço de pelo menos uma variação" : "o preço"
-          }: ${motivo(recusa ?? null)}`,
+          }: ${motivo(recusa ?? null)}${
+            distantes
+              ? " Os preços das variações estão muito distantes entre si, e a Shopee pode recusar por isso."
+              : ""
+          }`,
         );
     }
     return { ok: true };

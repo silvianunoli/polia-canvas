@@ -175,10 +175,11 @@ export function LigarAnunciosCanal({
       ];
       if (res.criados)
         partes.push(`${res.criados} ${res.criados === 1 ? "produto criado" : "produtos criados"}`);
-      toastSucesso(`${partes.join(", ")}.`);
+      if (res.ligados || !res.avisos.length) toastSucesso(`${partes.join(", ")}.`);
       qc.invalidateQueries({ queryKey: [chaveStatus] });
       qc.invalidateQueries({ queryKey: [chaveAnuncios] });
-      navigate({ to: "/produtos/anuncios" });
+      // Com aviso, ela ainda tem o que resolver nesta lista.
+      if (!res.avisos.length) navigate({ to: "/produtos/anuncios" });
     },
     onError: () => toastErro("A Pólia One não conseguiu salvar as ligações. Tenta de novo."),
   });

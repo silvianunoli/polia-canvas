@@ -568,7 +568,7 @@ const LISTA = [
           'Em "Marketplaces", clique em "Ligar anúncios" no cartão do canal.',
           "A Pólia One já sugere o par de cada anúncio, primeiro pelo código (SKU) e depois pelo nome. Confira linha por linha.",
           'Em cada anúncio, escolha o produto da Pólia, "Criar produto novo na Pólia" ou "Não ligar".',
-          'Pra trazer vários de uma vez, clique em "Marcar os sem par como produto novo". Antes, veja se algum já está no cadastro com outro nome, pra não duplicar.',
+          'Pra trazer vários de uma vez, clique em "Marcar os sem par como produto novo". Antes, veja se algum já está no cadastro com outro nome, pra não duplicar. Anúncio com código (SKU) que já existe em outro produto não vira produto novo: escolha esse produto na lista.',
           'Clique em "Salvar N ligações". Nada fica ligado antes disso.',
         ],
       },
