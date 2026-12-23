@@ -4,6 +4,7 @@ import {
   corpoDaAtualizacao,
   corpoDoPreco,
   podeReenviar,
+  situacaoDoAnuncio,
   modoDeSalvar,
   problemasDaAtualizacao,
   type SkuNoTiktok,
@@ -62,6 +63,17 @@ describe("atualizar anúncio do TikTok", () => {
     });
     expect(podeReenviar([sku("a")])).toBe(true);
     expect(podeReenviar([{ id: "a", inventory: [{ warehouse_id: "w1" }] }])).toBe(false);
+  });
+
+  it("diz a situação do anúncio e o motivo da reprovação", () => {
+    expect(situacaoDoAnuncio({ status: "DRAFT" })).toEqual({
+      rotulo: "rascunho no TikTok",
+      motivo: null,
+    });
+    expect(
+      situacaoDoAnuncio({ status: "FAILED", audit_failed_reasons: [{ reasons: ["Foto ruim."] }] }),
+    ).toEqual({ rotulo: "reprovado pelo TikTok", motivo: "Foto ruim." });
+    expect(situacaoDoAnuncio({ status: "OUTRO" })).toBeNull();
   });
 
   it("manda só o que foi marcado", () => {

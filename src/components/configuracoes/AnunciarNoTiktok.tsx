@@ -10,6 +10,7 @@ import {
   fichaDaCategoriaTiktok,
   listarProdutosParaAnunciar,
   prepararRascunhoTiktok,
+  situacaoDosAnunciosTiktok,
   type ProdutoParaAnunciar,
   type RascunhoPreparado,
 } from "@/lib/tiktokShopPublicar.functions";
@@ -108,6 +109,13 @@ function Escolha({
   atualizar: (id: string) => void;
 }) {
   const [busca, setBusca] = useState("");
+  const situacoes = useQuery({
+    queryKey: ["tiktok-anunciar-situacoes"],
+    queryFn: () => situacaoDosAnunciosTiktok(),
+    enabled: produtos.some((p) => p.ligado),
+    staleTime: 0,
+    gcTime: 0,
+  });
   const termo = busca.trim().toLocaleLowerCase("pt-BR");
   const visiveis = produtos.filter((p) => p.nome.toLocaleLowerCase("pt-BR").includes(termo));
   if (!produtos.length)
@@ -138,8 +146,9 @@ function Escolha({
       )}
       <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-white">
         {visiveis.map((p) => {
+          const situacao = p.ligado ? situacoes.data?.[p.id] : undefined;
           const motivo = p.ligado
-            ? "já tem anúncio no TikTok"
+            ? (situacao?.rotulo ?? "já tem anúncio no TikTok")
             : p.fotos === 0
               ? "sem foto"
               : `${p.fotos} ${p.fotos === 1 ? "foto" : "fotos"}`;
@@ -148,6 +157,9 @@ function Escolha({
               <div>
                 <p className="font-sans text-[14px] text-[var(--ink)]">{p.nome}</p>
                 <p className={NOTA}>{motivo}</p>
+                {situacao?.motivo && (
+                  <p className="font-sans text-[12px] text-[var(--danger)]">{situacao.motivo}</p>
+                )}
               </div>
               <button
                 type="button"

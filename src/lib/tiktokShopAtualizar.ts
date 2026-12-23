@@ -28,7 +28,35 @@ export type SkuNoTiktok = {
   }>;
 };
 
-export type ProdutoNoTiktok = { status?: string; title?: string; skus?: SkuNoTiktok[] };
+export type ProdutoNoTiktok = {
+  status?: string;
+  title?: string;
+  skus?: SkuNoTiktok[];
+  audit_failed_reasons?: Array<{ reasons?: unknown }>;
+};
+
+const SITUACOES: Record<string, string> = {
+  DRAFT: "rascunho no TikTok",
+  PENDING: "em análise no TikTok",
+  ACTIVATE: "no ar no TikTok",
+  FAILED: "reprovado pelo TikTok",
+  SELLER_DEACTIVATED: "desativado na loja",
+  PLATFORM_DEACTIVATED: "desativado pelo TikTok",
+  FREEZE: "congelado pelo TikTok",
+  DELETED: "apagado no TikTok",
+};
+
+export type Situacao = { rotulo: string; motivo: string | null };
+
+/** O que a lista mostra. null para status desconhecido: a tela fica no texto genérico. */
+export function situacaoDoAnuncio(p: ProdutoNoTiktok): Situacao | null {
+  const rotulo = SITUACOES[p.status ?? ""];
+  if (!rotulo) return null;
+  const motivos = (p.audit_failed_reasons ?? []).flatMap((r) =>
+    Array.isArray(r.reasons) ? r.reasons.filter((m): m is string => typeof m === "string") : [],
+  );
+  return { rotulo, motivo: [...new Set(motivos)].join(" ").slice(0, 300) || null };
+}
 
 export type Partes = { preco: boolean; texto: boolean; fotos: boolean; pacote: boolean };
 

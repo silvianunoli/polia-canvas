@@ -12,6 +12,8 @@ import {
   podeReenviar,
   modoDeSalvar,
   precoAtual,
+  situacaoDoAnuncio,
+  type Situacao,
   problemasDaAtualizacao,
   type ModoDeSalvar,
   type ProdutoNoTiktok,
@@ -575,6 +577,61 @@ async function subirFotos(
   }
   return { imagens, error: null };
 }
+
+// ── Situação de cada anúncio ─────────────────────────────────────────────
+
+const MAX_CONSULTAS = 40;
+
+/** produto da Pólia → anúncio no TikTok (o enviado por aqui ou o ligado à mão). */
+async function anunciosDosProdutos(userId: string): Promise<Map<string, string>> {
+  const [{ data: enviados }, { data: vinculos }, { data: skus }] = await Promise.all([
+    supabaseAdmin
+      .from("produtos")
+      .select("id, tiktok_produto_id")
+      .eq("user_id", userId)
+      .eq("arquivado", false)
+      .not("tiktok_produto_id" as never, "is", null),
+    supabaseAdmin
+      .from("anuncio_vinculos" as never)
+      .select("produto_externo_id, sku_id")
+      .eq("user_id", userId)
+      .eq("canal", "tiktok_shop"),
+    supabaseAdmin.from("produto_skus").select("id, produto_id").eq("user_id", userId),
+  ]);
+  const produtoDoSku = new Map(
+    ((skus as { id: string; produto_id: string }[] | null) ?? []).map((s) => [s.id, s.produto_id]),
+  );
+  const mapa = new Map<string, string>();
+  for (const v of (vinculos as unknown as
+    | { produto_externo_id: string; sku_id: string }[]
+    | null) ?? []) {
+    const produtoId = produtoDoSku.get(v.sku_id);
+    if (produtoId) mapa.set(produtoId, v.produto_externo_id);
+  }
+  // O enviado pela Pólia vale mais que o ligado à mão.
+  for (const p of (enviados as unknown as { id: string; tiktok_produto_id: string }[] | null) ?? [])
+    mapa.set(p.id, p.tiktok_produto_id);
+  return mapa;
+}
+
+/** À parte da lista: a tela abre sem esperar o TikTok. Falha vira lista sem situação. */
+export const situacaoDosAnunciosTiktok = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<Record<string, Situacao>> => {
+    const { acesso } = await liberar(context.userId);
+    if (!acesso) return {};
+    const anuncios = [...(await anunciosDosProdutos(context.userId))].slice(0, MAX_CONSULTAS);
+    const situacoes: Record<string, Situacao> = {};
+    for (let i = 0; i < anuncios.length; i += 5)
+      await Promise.all(
+        anuncios.slice(i, i + 5).map(async ([produtoId, externoId]) => {
+          const r = await detalheProduto({ ...acesso, produtoId: externoId });
+          const situacao = r.produto ? situacaoDoAnuncio(r.produto as ProdutoNoTiktok) : null;
+          if (situacao) situacoes[produtoId] = situacao;
+        }),
+      );
+    return situacoes;
+  });
 
 // ── Atualizar um anúncio já enviado ──────────────────────────────────────
 
