@@ -717,3 +717,9 @@ Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (
 - A conferência (`/items/validate`) recusou com "Validation error" e a tela não dizia o motivo. Agora: se só vierem avisos, segue para a criação (aviso não impede, pela regra do Mercado Livre); se houver erro, aparece a frase ou o código. O log do Worker passa a guardar as causas.
 - Peça por encomenda: ligar o anúncio obrigava o produto a controlar estoque, e saldo zero pausava o anúncio. Produto que não controla estoque agora é ligado sem mexer nisso (`semEstoque` em `salvarVinculos`), e `enfileirar_estoque_canal` ignora produto sem controle (vale para todos os canais).
 - "Ligar anúncios" continua passando a controlar o estoque do produto que ainda não controla.
+
+## 24/12/2026: TikTok sem ligação e pedido de marketplace no quadro (VND-09)
+
+- Produto sem linha de estoque era enviado ao TikTok sem ligação (`ligarRascunho` desistia). Agora liga pelo `salvarVinculos`; peça sem controle de estoque não passa a controlar (regra do VND-46). "Ligar ao produto" resolve os já enviados.
+- `registrar_venda_canal` passa a gravar `andamento = a_fazer` e entrega em 2 dias úteis (migração 20261224200000). Feriado não entra na conta.
+- Sem novidade no sino: os marketplaces ainda estão fechados pra conta de teste.

@@ -9,6 +9,7 @@ import {
   buscarCategoriasTiktok,
   enviarRascunhoTiktok,
   fichaDaCategoriaTiktok,
+  ligarPendentesTiktok,
   listarProdutosParaAnunciar,
   prepararRascunhoTiktok,
   situacaoDosAnunciosTiktok,
@@ -93,9 +94,59 @@ export function AnunciarNoTiktok() {
             produtos={lista.data.produtos}
             escolher={setProdutoId}
             atualizar={setAtualizando}
+            recarregar={() => lista.refetch()}
           />
         ))}
     </PaginaLogada>
+  );
+}
+
+/** Anúncios enviados sem ligação: um clique liga, para o pedido achar o produto. */
+function LigarPendentes({ quantos, recarregar }: { quantos: number; recarregar: () => void }) {
+  const ligar = useMutation({
+    mutationFn: () => ligarPendentesTiktok(),
+    onSuccess: () => recarregar(),
+  });
+  const feito = ligar.data?.ok ? ligar.data : null;
+  const erro = ligar.isError
+    ? "A Pólia One não conseguiu ligar os anúncios agora."
+    : ligar.data && !ligar.data.ok
+      ? ligar.data.error
+      : null;
+  if (!quantos && !feito) return null;
+  return (
+    <div className="space-y-3 rounded-xl border border-[var(--line)] bg-white p-4">
+      {feito && (
+        <p role="status" className="font-sans text-[14px] text-[var(--ink)]">
+          {feito.ligados === 1 ? "1 anúncio ligado." : `${feito.ligados} anúncios ligados.`}
+          {feito.faltam > 0 &&
+            ` ${feito.faltam} sem ligar: confira em Ligar anúncios, na integração do TikTok Shop.`}
+        </p>
+      )}
+      {!!quantos && (
+        <>
+          <p className="font-sans text-[14px] text-[var(--ink)]">
+            {quantos === 1
+              ? "1 anúncio enviado está sem ligação com o produto."
+              : `${quantos} anúncios enviados estão sem ligação com o produto.`}{" "}
+            Sem a ligação, o pedido chega sem produto.
+          </p>
+          <button
+            type="button"
+            className={BTN_ACAO}
+            disabled={ligar.isPending}
+            onClick={() => ligar.mutate()}
+          >
+            {ligar.isPending ? "Ligando..." : "Ligar ao produto"}
+          </button>
+        </>
+      )}
+      {erro && (
+        <p role="alert" className="font-sans text-[14px] text-[var(--danger)]">
+          {erro}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -103,10 +154,12 @@ function Escolha({
   produtos,
   escolher,
   atualizar,
+  recarregar,
 }: {
   produtos: ProdutoParaAnunciar[];
   escolher: (id: string) => void;
   atualizar: (id: string) => void;
+  recarregar: () => void;
 }) {
   const [busca, setBusca] = useState("");
   const situacoes = useQuery({
@@ -139,6 +192,10 @@ function Escolha({
           onChange={(e) => setBusca(e.target.value)}
         />
       </div>
+      <LigarPendentes
+        quantos={produtos.filter((p) => p.semLigacao).length}
+        recarregar={recarregar}
+      />
       {!visiveis.length && (
         <p className="font-sans text-[14px] text-[var(--ink-soft)]">
           Nenhum produto com esse nome.

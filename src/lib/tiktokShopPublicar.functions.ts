@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { lerFiscal, type DadosFiscais } from "./dadosFiscais";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { precoNoCanal } from "@/lib/custosMarca";
-import { temPro } from "./canalVinculos.server";
+import { salvarVinculos, temPro } from "./canalVinculos.server";
 import {
   casarSkus,
   corpoDaAtualizacao,
@@ -32,6 +32,7 @@ import {
   type CategoriaSugerida,
 } from "./tiktokShopApi";
 import { obterAcessoTiktok, type AcessoTiktok } from "./tiktokShopAcesso.server";
+import { anunciosDoProduto } from "../../supabase/functions/_shared/tiktokShop.ts";
 import {
   LIMITES_TIKTOK,
   atributosSemResposta,
@@ -67,31 +68,47 @@ export type ProdutoParaAnunciar = {
   fotos: number;
   /** Já tem anúncio do TikTok ligado: não anuncia de novo por aqui. */
   ligado: boolean;
+  /** Foi enviado, mas o anúncio não está ligado: o pedido não baixaria o estoque. */
+  semLigacao: boolean;
 };
 
-async function produtosLigados(userId: string): Promise<Set<string>> {
-  const { data: enviados } = await supabaseAdmin
+type Enviado = { id: string; tiktok_produto_id: string; controla_estoque: boolean | null };
+
+/** Produtos já enviados ao TikTok (têm o id do anúncio guardado). */
+async function produtosEnviados(userId: string): Promise<Enviado[]> {
+  const { data } = await supabaseAdmin
     .from("produtos")
-    .select("id")
+    .select("id, tiktok_produto_id, controla_estoque")
     .eq("user_id", userId)
+    .eq("arquivado", false)
     .not("tiktok_produto_id" as never, "is", null);
-  const comAnuncio = ((enviados as { id: string }[] | null) ?? []).map((p) => p.id);
+  return (data as unknown as Enviado[] | null) ?? [];
+}
+
+/** Produtos com alguma variação ligada a um anúncio do TikTok. */
+async function produtosVinculados(userId: string): Promise<Set<string>> {
   const { data } = await supabaseAdmin
     .from("anuncio_vinculos" as never)
     .select("sku_id")
     .eq("user_id", userId)
     .eq("canal", "tiktok_shop");
   const ids = ((data as unknown as { sku_id: string }[]) ?? []).map((v) => v.sku_id);
-  if (!ids.length) return new Set(comAnuncio);
+  if (!ids.length) return new Set();
   const { data: skus } = await supabaseAdmin
     .from("produto_skus")
     .select("produto_id")
     .eq("user_id", userId)
     .in("id", ids);
-  return new Set([
-    ...comAnuncio,
-    ...((skus as { produto_id: string }[]) ?? []).map((s) => s.produto_id),
+  return new Set(((skus as { produto_id: string }[]) ?? []).map((s) => s.produto_id));
+}
+
+/** Enviados ou ligados: esses não são anunciados de novo. */
+async function produtosLigados(userId: string): Promise<Set<string>> {
+  const [enviados, vinculados] = await Promise.all([
+    produtosEnviados(userId),
+    produtosVinculados(userId),
   ]);
+  return new Set([...enviados.map((p) => p.id), ...vinculados]);
 }
 
 export const listarProdutosParaAnunciar = createServerFn({ method: "GET" })
@@ -102,19 +119,22 @@ export const listarProdutosParaAnunciar = createServerFn({ method: "GET" })
     }): Promise<{ ok: false; error: string } | { ok: true; produtos: ProdutoParaAnunciar[] }> => {
       const { acesso, error } = await liberar(context.userId);
       if (!acesso) return { ok: false, error: error ?? "O TikTok Shop não está conectado." };
-      const [{ data: produtos, error: erro }, { data: fotos }, ligados] = await Promise.all([
-        supabaseAdmin
-          .from("produtos")
-          .select("id, nome, tipo, foto_url")
-          .eq("user_id", context.userId)
-          .eq("arquivado", false)
-          .order("nome"),
-        supabaseAdmin
-          .from("produto_fotos" as never)
-          .select("produto_id")
-          .eq("user_id", context.userId),
-        produtosLigados(context.userId),
-      ]);
+      const [{ data: produtos, error: erro }, { data: fotos }, enviados, vinculados] =
+        await Promise.all([
+          supabaseAdmin
+            .from("produtos")
+            .select("id, nome, tipo, foto_url")
+            .eq("user_id", context.userId)
+            .eq("arquivado", false)
+            .order("nome"),
+          supabaseAdmin
+            .from("produto_fotos" as never)
+            .select("produto_id")
+            .eq("user_id", context.userId),
+          produtosEnviados(context.userId),
+          produtosVinculados(context.userId),
+        ]);
+      const foiEnviado = new Set(enviados.map((p) => p.id));
       if (erro) return { ok: false, error: "A Pólia One não conseguiu ler os produtos agora." };
       const quantas = new Map<string, number>();
       for (const f of (fotos as unknown as { produto_id: string }[] | null) ?? [])
@@ -131,7 +151,8 @@ export const listarProdutosParaAnunciar = createServerFn({ method: "GET" })
             id: p.id,
             nome: p.nome,
             fotos: quantas.get(p.id) ?? (caminhoDaFoto(p.foto_url, context.userId) ? 1 : 0),
-            ligado: ligados.has(p.id),
+            ligado: foiEnviado.has(p.id) || vinculados.has(p.id),
+            semLigacao: foiEnviado.has(p.id) && !vinculados.has(p.id),
           })),
       };
     },
@@ -514,9 +535,111 @@ export const enviarRascunhoTiktok = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .eq("id", data.produtoId);
 
-    const ligado = await ligarRascunho(context.userId, acesso, criado.produtoId, itens);
+    const ligado = itens.some((i) => !i.skuId)
+      ? (
+          await ligarSemVariacao(context, acesso, [
+            { id: data.produtoId, externoId: criado.produtoId, quantidade: itens[0].quantidade },
+          ])
+        ).ligados === 1
+      : await ligarRascunho(context.userId, acesso, criado.produtoId, itens);
     return { ok: true, produtoExternoId: criado.produtoId, ligado };
   });
+
+type ParaLigar = {
+  id: string;
+  externoId: string;
+  /** Quantidade que foi para o anúncio. Sem ela, vale a que está no TikTok. */
+  quantidade?: number;
+};
+
+/**
+ * Produto sem variação (ou com uma só) ligado ao SKU único do anúncio. Quem não
+ * tem linha de estoque na Pólia ganha uma aqui. Peça sem controle de estoque é
+ * ligada sem passar a controlar (mesma regra do Mercado Livre, VND-46).
+ */
+async function ligarSemVariacao(
+  context: { userId: string; supabase: Parameters<typeof salvarVinculos>[0]["supabase"] },
+  acesso: AcessoTiktok,
+  produtos: ParaLigar[],
+): Promise<{ ligados: number }> {
+  if (!produtos.length) return { ligados: 0 };
+  const ids = produtos.map((p) => p.id);
+  const [{ data: donos }, { data: skus }] = await Promise.all([
+    supabaseAdmin
+      .from("produtos")
+      .select("id, controla_estoque")
+      .eq("user_id", context.userId)
+      .in("id", ids),
+    supabaseAdmin
+      .from("produto_skus")
+      .select("id, produto_id")
+      .eq("user_id", context.userId)
+      .eq("arquivado", false)
+      .in("produto_id", ids),
+  ]);
+  const controla = new Map(
+    ((donos as { id: string; controla_estoque: boolean | null }[] | null) ?? []).map((p) => [
+      p.id,
+      !!p.controla_estoque,
+    ]),
+  );
+  const meus = (skus as { id: string; produto_id: string }[] | null) ?? [];
+  const comEstoque: Parameters<typeof salvarVinculos>[0]["itens"] = [];
+  const semEstoque: Parameters<typeof salvarVinculos>[0]["itens"] = [];
+  for (const p of produtos) {
+    const daPolia = meus.filter((s) => s.produto_id === p.id);
+    if (!controla.has(p.id) || daPolia.length > 1) continue;
+    const { produto } = await detalheProduto({ ...acesso, produtoId: p.externoId });
+    const linhas = produto ? anunciosDoProduto(produto) : [];
+    if (linhas.length !== 1 || linhas[0].status === "DELETED") continue;
+    (controla.get(p.id) ? comEstoque : semEstoque).push({
+      produtoExternoId: p.externoId,
+      skuExternoId: linhas[0].skuExternoId,
+      destino: daPolia.length ? `sku:${daPolia[0].id}` : `produto:${p.id}`,
+      quantidade: p.quantidade ?? linhas[0].quantidade,
+    });
+  }
+  let ligados = 0;
+  for (const [itens, semControle] of [
+    [comEstoque, false],
+    [semEstoque, true],
+  ] as const) {
+    if (!itens.length) continue;
+    const r = await salvarVinculos({
+      userId: context.userId,
+      supabase: context.supabase,
+      canal: "tiktok_shop",
+      nomeCanal: "TikTok Shop",
+      semEstoque: semControle,
+      itens,
+    });
+    ligados += r.ligados;
+  }
+  return { ligados };
+}
+
+/** Liga de uma vez os anúncios já enviados que ficaram sem ligação. */
+export const ligarPendentesTiktok = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(
+    async ({
+      context,
+    }): Promise<{ ok: false; error: string } | { ok: true; ligados: number; faltam: number }> => {
+      const { acesso, error } = await liberar(context.userId);
+      if (!acesso) return { ok: false, error: error ?? "O TikTok Shop não está conectado." };
+      const [enviados, vinculados] = await Promise.all([
+        produtosEnviados(context.userId),
+        produtosVinculados(context.userId),
+      ]);
+      const pendentes = enviados.filter((p) => !vinculados.has(p.id));
+      const { ligados } = await ligarSemVariacao(
+        context,
+        acesso,
+        pendentes.slice(0, 40).map((p) => ({ id: p.id, externoId: p.tiktok_produto_id })),
+      );
+      return { ok: true, ligados, faltam: pendentes.length - ligados };
+    },
+  );
 
 /** Liga cada SKU do rascunho ao da Pólia, para o pedido baixar o estoque certo. */
 async function ligarRascunho(
