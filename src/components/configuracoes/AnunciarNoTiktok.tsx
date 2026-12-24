@@ -104,8 +104,19 @@ export function AnunciarNoTiktok() {
 /** Anúncios enviados sem ligação: um clique liga, para o pedido achar o produto. */
 function LigarPendentes({ quantos, recarregar }: { quantos: number; recarregar: () => void }) {
   const ligar = useMutation({
-    mutationFn: () => ligarPendentesTiktok(),
-    onSuccess: () => recarregar(),
+    // Em lotes, porque o servidor limita as chamadas de cada pedido.
+    mutationFn: async () => {
+      let ligados = 0;
+      let semLigar = 0;
+      for (;;) {
+        const r = await ligarPendentesTiktok({ data: { pular: semLigar } });
+        if (!r.ok) return r;
+        ligados += r.ligados;
+        semLigar += r.tentados - r.ligados;
+        if (!r.restam || !r.tentados) return { ok: true as const, ligados, faltam: semLigar };
+      }
+    },
+    onSettled: () => recarregar(),
   });
   const feito = ligar.data?.ok ? ligar.data : null;
   const erro = ligar.isError

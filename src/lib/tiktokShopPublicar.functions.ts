@@ -618,26 +618,49 @@ async function ligarSemVariacao(
   return { ligados };
 }
 
-/** Liga de uma vez os anúncios já enviados que ficaram sem ligação. */
+/**
+ * O Worker tem teto de chamadas externas por pedido (50), e cada anúncio gasta
+ * algumas: a tela chama em lotes até acabar.
+ */
+const LOTE_LIGACAO = 4;
+
+const pendentesInput = z.object({
+  /** Quantos pendentes já foram tentados sem ligar: o próximo lote começa depois. */
+  pular: z.number().int().min(0).max(10_000),
+});
+
+/** Liga um lote dos anúncios já enviados que ficaram sem ligação. */
 export const ligarPendentesTiktok = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => pendentesInput.parse(input))
   .handler(
     async ({
+      data,
       context,
-    }): Promise<{ ok: false; error: string } | { ok: true; ligados: number; faltam: number }> => {
+    }): Promise<
+      { ok: false; error: string } | { ok: true; tentados: number; ligados: number; restam: number }
+    > => {
       const { acesso, error } = await liberar(context.userId);
       if (!acesso) return { ok: false, error: error ?? "O TikTok Shop não está conectado." };
       const [enviados, vinculados] = await Promise.all([
         produtosEnviados(context.userId),
         produtosVinculados(context.userId),
       ]);
-      const pendentes = enviados.filter((p) => !vinculados.has(p.id));
+      const pendentes = enviados
+        .filter((p) => !vinculados.has(p.id))
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const lote = pendentes.slice(data.pular, data.pular + LOTE_LIGACAO);
       const { ligados } = await ligarSemVariacao(
         context,
         acesso,
-        pendentes.slice(0, 40).map((p) => ({ id: p.id, externoId: p.tiktok_produto_id })),
+        lote.map((p) => ({ id: p.id, externoId: p.tiktok_produto_id })),
       );
-      return { ok: true, ligados, faltam: pendentes.length - ligados };
+      return {
+        ok: true,
+        tentados: lote.length,
+        ligados,
+        restam: Math.max(0, pendentes.length - data.pular - lote.length),
+      };
     },
   );
 

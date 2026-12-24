@@ -45,7 +45,7 @@ vi.mock("./tiktokShopAcesso.server", () => ({
 import { ligarPendentesTiktok } from "./tiktokShopPublicar.functions";
 
 const ligar = ligarPendentesTiktok as unknown as (opts: unknown) => Promise<unknown>;
-const rodar = () => ligar({ context: { userId: "u-1", supabase: {} } });
+const rodar = (pular = 0) => ligar({ data: { pular }, context: { userId: "u-1", supabase: {} } });
 const enviado = (id: string, controla: boolean) => ({
   id,
   tiktok_produto_id: `tt-${id}`,
@@ -71,7 +71,7 @@ beforeEach(() => {
 describe("ligarPendentesTiktok", () => {
   it("peça sem controle de estoque é ligada sem passar a controlar", async () => {
     tabelas.produtos = [enviado("a", false)];
-    expect(await rodar()).toEqual({ ok: true, ligados: 1, faltam: 0 });
+    expect(await rodar()).toEqual({ ok: true, tentados: 1, ligados: 1, restam: 0 });
     expect(vinculos.salvar).toHaveBeenCalledTimes(1);
     expect(vinculos.salvar.mock.calls[0][0]).toMatchObject({
       canal: "tiktok_shop",
@@ -97,7 +97,13 @@ describe("ligarPendentesTiktok", () => {
       { id: "2", produto_id: "b" },
     ];
     vinculos.detalhe.mockResolvedValue(anuncio(["x", "y"]));
-    expect(await rodar()).toEqual({ ok: true, ligados: 0, faltam: 2 });
+    expect(await rodar()).toEqual({ ok: true, tentados: 2, ligados: 0, restam: 0 });
     expect(vinculos.salvar).not.toHaveBeenCalled();
+  });
+
+  it("liga no máximo 4 por chamada, para não passar do teto do Worker", async () => {
+    tabelas.produtos = ["a", "b", "c", "d", "e", "f"].map((id) => enviado(id, false));
+    expect(await rodar()).toEqual({ ok: true, tentados: 4, ligados: 4, restam: 2 });
+    expect(await rodar(4)).toEqual({ ok: true, tentados: 2, ligados: 2, restam: 0 });
   });
 });
