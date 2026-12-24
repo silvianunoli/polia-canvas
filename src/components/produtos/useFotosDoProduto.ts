@@ -158,19 +158,36 @@ export function useFotosDoProduto(
       if (e) return { erro: "A Pólia One não conseguiu guardar as fotos agora.", fotoUrl: null };
       ocupadas.push(0);
     }
+    const subidas = new Set<string>();
+    let erroAoSubir: string | null = null;
     for (const x of itens) {
       if (x.tipo !== "nova") continue;
       const r = await subirFotoProduto(userId, id, x.arquivo, ocupadas);
-      if (r.error) return { erro: r.error, fotoUrl: null };
+      if (r.error) {
+        erroAoSubir = r.error;
+        break;
+      }
+      subidas.add(x.chave);
       ocupadas.push(Array.from({ length: MAX_FOTOS_PRODUTO }, (_, i) => i).find((o) => !ocupadas.includes(o)) ?? MAX_FOTOS_PRODUTO - 1);
     }
-    const { data: primeira } = await supabase
+    // O que já foi gravado vira foto salva na tela. Sem isso, se outra parte do cadastro
+    // falhar e ela clicar em Salvar de novo, as mesmas fotos subiam outra vez (ONE-286).
+    const { data: gravadas } = await supabase
       .from("produto_fotos" as never)
-      .select("path")
+      .select("id, path, ordem")
       .eq("produto_id", id)
-      .order("ordem")
-      .limit(1);
-    const path = ((primeira ?? []) as unknown as Array<{ path: string }>)[0]?.path;
+      .order("ordem");
+    const noBanco = (gravadas ?? []) as unknown as Array<{ id: string; path: string; ordem: number }>;
+    if (gravadas) {
+      setRemovidas([]);
+      setAdotar(null);
+      setItens((atual) => [
+        ...noBanco.map((f): FotoNoModal => ({ tipo: "salva", chave: f.id, url: urlDaFoto(f.path), foto: { ...f, url: urlDaFoto(f.path) } })),
+        ...atual.filter((x) => x.tipo === "nova" && !subidas.has(x.chave)),
+      ]);
+    }
+    if (erroAoSubir) return { erro: erroAoSubir, fotoUrl: null };
+    const path = noBanco[0]?.path;
     return { erro: null, fotoUrl: path ? urlDaFoto(path) : link.trim() || null };
   };
 
