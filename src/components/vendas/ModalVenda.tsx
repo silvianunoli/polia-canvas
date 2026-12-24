@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { hojeISO } from "@/lib/data.functions";
 import { toastErro, toastSucesso } from "@/lib/toast";
-import { Modal } from "@/components/ui/Modal";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ConfirmarAcao } from "@/components/ui/ConfirmarAcao";
+import { TOKEN_BRIDGE_V3 } from "@/lib/uiTokenBridge";
 import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
 import { fmt, fmtData } from "@/components/produtos/tipos";
 import { CANAL_LABEL, lucroDaVenda, valorRecebidoDaVenda } from "@/lib/vendas";
@@ -14,7 +15,11 @@ const STATUS_LABEL = {
   cancelada: "Cancelada",
 } as const;
 
-/** Detalhe de uma venda: marcar como recebida ou cancelar. */
+/**
+ * Detalhe de uma venda: marcar como recebida ou cancelar. Painel lateral no
+ * computador, tela cheia no celular. Só o miolo rola: os botões ficam sempre
+ * à vista, mesmo com nome de anúncio comprido vindo de marketplace.
+ */
 export function ModalVenda({
   venda,
   onClose,
@@ -65,87 +70,111 @@ export function ModalVenda({
 
   return (
     <>
-      <Modal
+      <Sheet
         open
         onOpenChange={(next) => {
           if (!next) onClose();
         }}
-        title={`Venda de ${fmtData(venda.data)}`}
-        footer={
-          venda.status === "cancelada" ? (
-            <button type="button" onClick={onClose} className={BTN_ACAO_CONTORNO}>
-              Fechar
-            </button>
-          ) : (
-            <>
+      >
+        <SheetContent
+          side="right"
+          aria-describedby={undefined}
+          className="polia-v3 flex w-full flex-col gap-0 border-[var(--line)] bg-white p-0 text-[var(--ink)] shadow-none sm:max-w-md"
+          style={TOKEN_BRIDGE_V3}
+        >
+          <SheetTitle className="font-cabinet shrink-0 px-6 pb-4 pr-14 pt-6 text-[24px] leading-tight tracking-[-0.02em] text-[var(--ink)]">
+            Venda de {fmtData(venda.data)}
+          </SheetTitle>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
+              {linhas.map(([rotulo, valor]) => (
+                <div key={rotulo} className="contents">
+                  <dt className="text-[var(--muted)]">{rotulo}</dt>
+                  <dd className="text-[var(--ink)]">{valor}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <ul className="mt-4 border-t border-[var(--line)] pt-3 text-[14px]">
+              {venda.itens.map((i, idx) => (
+                <li key={idx} className="flex justify-between gap-3 py-1">
+                  <span className="min-w-0 break-words text-[var(--ink)]">
+                    {i.quantidade}x {i.produtoNome}
+                    {i.variacao ? ` · ${i.variacao}` : ""}
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums text-[var(--ink-soft)]">
+                    {fmt(i.quantidade * i.precoUnitario)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <dl className="mt-3 border-t border-[var(--line)] pt-3 text-[14px]">
+              {venda.desconto > 0 && <Linha rotulo="Desconto" valor={`-${fmt(venda.desconto)}`} />}
+              {venda.frete > 0 && <Linha rotulo="Frete cobrado" valor={fmt(venda.frete)} />}
+              <Linha rotulo="Total" valor={fmt(venda.total)} forte />
+              {venda.taxaCanal > 0 && <Linha rotulo="Taxa" valor={`-${fmt(venda.taxaCanal)}`} />}
+              {(venda.custoEnvio ?? 0) > 0 && (
+                <Linha rotulo="Frete do envio" valor={`-${fmt(venda.custoEnvio ?? 0)}`} />
+              )}
+              {venda.status !== "cancelada" && (
+                <Linha
+                  rotulo={
+                    venda.status === "recebida"
+                      ? "Entrou no Financeiro"
+                      : "Vai entrar no Financeiro"
+                  }
+                  valor={fmt(valorRecebidoDaVenda(venda))}
+                />
+              )}
+              {venda.status !== "cancelada" && (
+                <Linha
+                  rotulo="A marca lucrou"
+                  valor={lucro == null ? "sem custo cadastrado" : fmt(lucro)}
+                />
+              )}
+            </dl>
+
+            {venda.observacao && (
+              <p className="mt-3 break-words text-[13px] text-[var(--ink-soft)]">
+                {venda.observacao}
+              </p>
+            )}
+          </div>
+
+          <div className="shrink-0 border-t border-[var(--line)] px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {venda.status === "a_receber" && (
               <button
                 type="button"
-                onClick={() => setConfirmarCancelar(true)}
-                className="mr-auto inline-flex min-h-11 items-center px-1 text-[14px] font-medium text-[var(--danger)] hover:underline"
+                onClick={receber}
+                disabled={recebendo}
+                className={`${BTN_ACAO} mb-2 min-h-11 w-full`}
               >
-                Cancelar venda
+                {recebendo ? "Salvando…" : "Marcar como recebida"}
               </button>
-              <button type="button" onClick={onClose} className={BTN_ACAO_CONTORNO}>
-                Fechar
-              </button>
-              {venda.status === "a_receber" && (
-                <button type="button" onClick={receber} disabled={recebendo} className={BTN_ACAO}>
-                  {recebendo ? "Salvando…" : "Marcar como recebida"}
+            )}
+            <div className="flex items-center justify-between gap-3">
+              {venda.status !== "cancelada" && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmarCancelar(true)}
+                  className="inline-flex min-h-11 items-center whitespace-nowrap px-1 text-[14px] font-medium text-[var(--danger)] hover:underline"
+                >
+                  Cancelar venda
                 </button>
               )}
-            </>
-          )
-        }
-      >
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
-          {linhas.map(([rotulo, valor]) => (
-            <div key={rotulo} className="contents">
-              <dt className="text-[var(--muted)]">{rotulo}</dt>
-              <dd className="text-[var(--ink)]">{valor}</dd>
+              <button
+                type="button"
+                onClick={onClose}
+                className={`${BTN_ACAO_CONTORNO} ml-auto min-h-11`}
+              >
+                Fechar
+              </button>
             </div>
-          ))}
-        </dl>
-
-        <ul className="mt-4 border-t border-[var(--line)] pt-3 text-[14px]">
-          {venda.itens.map((i, idx) => (
-            <li key={idx} className="flex justify-between gap-3 py-1">
-              <span className="text-[var(--ink)]">
-                {i.quantidade}x {i.produtoNome}
-                {i.variacao ? ` · ${i.variacao}` : ""}
-              </span>
-              <span className="text-[var(--ink-soft)]">{fmt(i.quantidade * i.precoUnitario)}</span>
-            </li>
-          ))}
-        </ul>
-
-        <dl className="mt-3 border-t border-[var(--line)] pt-3 text-[14px]">
-          {venda.desconto > 0 && <Linha rotulo="Desconto" valor={`-${fmt(venda.desconto)}`} />}
-          {venda.frete > 0 && <Linha rotulo="Frete cobrado" valor={fmt(venda.frete)} />}
-          <Linha rotulo="Total" valor={fmt(venda.total)} forte />
-          {venda.taxaCanal > 0 && <Linha rotulo="Taxa" valor={`-${fmt(venda.taxaCanal)}`} />}
-          {(venda.custoEnvio ?? 0) > 0 && (
-            <Linha rotulo="Frete do envio" valor={`-${fmt(venda.custoEnvio ?? 0)}`} />
-          )}
-          {venda.status !== "cancelada" && (
-            <Linha
-              rotulo={
-                venda.status === "recebida" ? "Entrou no Financeiro" : "Vai entrar no Financeiro"
-              }
-              valor={fmt(valorRecebidoDaVenda(venda))}
-            />
-          )}
-          {venda.status !== "cancelada" && (
-            <Linha
-              rotulo="A marca lucrou"
-              valor={lucro == null ? "sem custo cadastrado" : fmt(lucro)}
-            />
-          )}
-        </dl>
-
-        {venda.observacao && (
-          <p className="mt-3 text-[13px] text-[var(--ink-soft)]">{venda.observacao}</p>
-        )}
-      </Modal>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <ConfirmarAcao
         open={confirmarCancelar}

@@ -83,8 +83,9 @@ export function fmt(v: number) {
 }
 
 export function fmtData(iso: string) {
-  // iso pode vir como ISO completo ou "YYYY-MM-DD"
-  const d = new Date(iso);
+  // iso pode vir como ISO completo ou "YYYY-MM-DD". Data sem hora o JavaScript lê
+  // como meia-noite UTC, que no Brasil ainda é o dia anterior: meio-dia local resolve.
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso);
   if (Number.isNaN(d.getTime())) return iso;
   return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(
     2,
