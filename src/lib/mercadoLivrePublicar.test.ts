@@ -142,3 +142,12 @@ it("sem código no cadastro usa um fixo do produto", () => {
   expect(codigoDoAnuncio(" A1 ", id)).toBe("A1");
   expect(codigoDoAnuncio(null, id)).toBe("POLIA-12345678-ABCD");
 });
+
+it("conta sem permissão: diz a pendência em português, ou onde procurar", () => {
+  expect(motivoDaRecusa([{ code: "address_pending" }], "seller.unable_to_list")).toMatch(
+    /falta completar o endereço/,
+  );
+  const semCausa = motivoDaRecusa([], "seller.unable_to_list");
+  expect(semCausa).toMatch(/endereço, telefone/);
+  expect(semCausa).not.toMatch(/unable_to_list/);
+});

@@ -115,7 +115,12 @@ export async function chamarApiMl<T>(p: {
         data: null,
         status: res.status,
         error: resposta?.message ?? `HTTP ${res.status}`,
-        causas: Array.isArray(resposta?.cause) ? (resposta.cause as CausaMl[]) : [],
+        // Conta sem permissão responde a lista só com códigos ("address_pending").
+        causas: Array.isArray(resposta?.cause)
+          ? (resposta.cause as Array<CausaMl | string>).map((c) =>
+              typeof c === "string" ? { code: c } : c,
+            )
+          : [],
       };
     }
     return { data: resposta, status: res.status, error: null };
@@ -149,11 +154,16 @@ export async function buscarIdsAnunciosMl(p: {
 }
 
 const CAMPOS_ANUNCIO =
-  "id,title,status,price,available_quantity,seller_custom_field,shipping,attributes,variations";
+  "id,title,status,price,available_quantity,seller_custom_field,shipping,attributes,variations"
+    .split(",")
+    .map((campo) => `body.${campo}`)
+    .join(",");
 
 /**
- * Detalhe de até 20 anúncios (multiget). Cada um volta com o próprio código:
- * anúncio que falhou (apagado, de outra conta) fica de fora sem derrubar o lote.
+ * Detalhe de até 20 anúncios. Anúncio que falhou (apagado, de outra conta) fica
+ * de fora sem derrubar o lote. O endereço antigo (/items?ids=) foi aposentado e
+ * responde 403 desde 25/10/2026; no novo, os campos levam o prefixo "body." e a
+ * resposta filtrada pode vir só com o body, sem o código de cada um.
  * include_attributes=all traz o SELLER_SKU das variações (conferir na 3c.2).
  */
 export async function detalhesAnunciosMl(p: {
@@ -161,8 +171,8 @@ export async function detalhesAnunciosMl(p: {
   ids: string[];
 }): Promise<{ anuncios: AnuncioApiMl[]; error: string | null }> {
   if (!p.ids.length) return { anuncios: [], error: null };
-  const r = await chamarApiMl<Array<{ code?: number; body?: AnuncioApiMl }>>({
-    path: "/items",
+  const r = await chamarApiMl<Array<{ status_code?: number; body?: AnuncioApiMl }>>({
+    path: "/items/bulk",
     accessToken: p.accessToken,
     query: {
       ids: p.ids.slice(0, 20).join(","),
@@ -172,7 +182,9 @@ export async function detalhesAnunciosMl(p: {
   });
   if (!Array.isArray(r.data)) return { anuncios: [], error: r.error ?? "resposta inesperada" };
   return {
-    anuncios: r.data.filter((x) => x.code === 200 && x.body?.id).map((x) => x.body!),
+    anuncios: r.data
+      .filter((x) => (x.status_code ?? 200) === 200 && x.body?.id)
+      .map((x) => x.body!),
     error: null,
   };
 }

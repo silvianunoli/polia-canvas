@@ -214,8 +214,30 @@ export function corpoDoAnuncio(p: {
 
 type Causa = { code?: string | number; type?: string; message?: string };
 
+const PENDENCIAS_DA_CONTA: Record<string, string> = {
+  address_pending: "falta completar o endereço",
+  phone_pending: "falta completar o telefone",
+  identification_pending: "falta conferir o CPF ou CNPJ",
+  rejected_by_regulations: "falta concluir a verificação de identidade",
+  restrictions_coliving: "a conta está sem permissão para anunciar por outros sistemas",
+};
+
+/** A conta não pode anunciar: diz a pendência, ou onde procurar quando não vier. */
+function contaSemPermissao(causas: Causa[], error: string | null): string | null {
+  const codigos = causas.map((c) => String(c.code ?? ""));
+  const daConta = [error ?? "", ...codigos].some((t) => t.includes("unable_to_list"));
+  const pendencias = codigos.flatMap((c) => PENDENCIAS_DA_CONTA[c] ?? []);
+  if (!daConta && !pendencias.length) return null;
+  const quais = pendencias.length
+    ? [...new Set(pendencias)].join(" e ")
+    : "confira endereço, telefone, CPF ou CNPJ e verificação de identidade";
+  return `a conta de vendedora ainda não pode anunciar. No Mercado Livre, ${quais}. Depois, tente de novo.`;
+}
+
 /** Só o que impede o anúncio (aviso não conta), em até três frases do Mercado Livre. */
 export function motivoDaRecusa(causas: Causa[] | undefined, error: string | null): string {
+  const daConta = contaSemPermissao(causas ?? [], error);
+  if (daConta) return daConta;
   const erros = (causas ?? []).filter((c) => c.type !== "warning" && c.message);
   return (
     [...new Set(erros.map((c) => c.message!.trim()))].slice(0, 3).join(" ").slice(0, 500) ||

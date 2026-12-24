@@ -705,3 +705,9 @@ Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (
 - Produto sem variação: o código mora no produto e um gatilho repete na linha do estoque. Variação grava por `salvar_codigos_variacoes`.
 - EAN gerado usa a faixa 2 (uso interno). Não vai pra marketplace nenhum; o oficial é da GS1 Brasil.
 - Publicar: migration `20261223220000` ANTES do app (o cadastro lê as colunas); novidade `20261223220100` depois.
+
+## 2026-12-24: Mercado Livre, leitura dos anúncios pelo endereço novo (VND-46)
+
+- "Ligar anúncios" falhou na loja real ("não devolveu os anúncios agora"). Causa provável: o Mercado Livre aposentou o `/items?ids=` (prazo 25/10/2026, responde 403). `detalhesAnunciosMl` passou para `/items/bulk`, com os campos no prefixo `body.`. O formato veio da documentação e de outros integradores; falta confirmar na loja real, inclusive se o SELLER_SKU continua vindo.
+- Conta sem permissão para anunciar (`seller.unable_to_list`): a tela diz a pendência em português; as causas que chegam só como código não se perdem mais.
+- `ml-sync` não usa essa leitura, então não precisou de deploy.
