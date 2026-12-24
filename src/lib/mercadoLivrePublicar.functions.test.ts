@@ -191,6 +191,25 @@ describe("criarAnuncioMl", () => {
     expect(api.criarAnuncio).not.toHaveBeenCalled();
   });
 
+  it("conferência só com avisos não barra: quem decide é a criação", async () => {
+    api.validarAnuncio.mockResolvedValue({
+      ok: false,
+      error: "Validation error",
+      causas: [{ type: "warning", message: "Foto pequena" }],
+    });
+    expect((await enviar()).ok).toBe(true);
+    expect(api.criarAnuncio).toHaveBeenCalledTimes(1);
+    expect(api.pausarAnuncio).toHaveBeenCalled();
+  });
+
+  it("produto que não controla estoque liga sem passar a controlar", async () => {
+    await enviar();
+    expect(vinculos.salvarVinculos.mock.calls[0][0].semEstoque).toBe(true);
+    (banco.tabelas.produtos as Record<string, unknown>).controla_estoque = true;
+    await enviar();
+    expect(vinculos.salvarVinculos.mock.calls[1][0].semEstoque).toBe(false);
+  });
+
   it("recusa pelo modelo do nome tenta uma vez no outro", async () => {
     api.validarAnuncio
       .mockResolvedValueOnce({ ok: false, error: "family_name is invalid", causas: [] })

@@ -161,6 +161,20 @@ export type ResultadoSalvar = {
   produtosCriados: string[];
 };
 
+/** Linha padrão do produto (o código dele vem junto, por gatilho), sem estoque. */
+async function criarLinhaPadrao(userId: string, produtoId: string): Promise<{ error: unknown }> {
+  const { data: dono } = await supabaseAdmin
+    .from("produtos")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("id", produtoId)
+    .maybeSingle();
+  if (!dono) return { error: "produto de outra conta" };
+  return supabaseAdmin
+    .from("produto_skus")
+    .insert({ user_id: userId, produto_id: produtoId, variacao: null } as never);
+}
+
 export async function salvarVinculos(p: {
   userId: string;
   /** Cliente com a sessão dela: cria produto e liga estoque pelas regras da tela de Produtos. */
@@ -170,6 +184,8 @@ export async function salvarVinculos(p: {
   nomeCanal: string;
   /** "a" para a Shopee. Sem ele, "o". */
   artigo?: "o" | "a";
+  /** Peça por encomenda: liga sem passar a controlar estoque nem mexer em saldo. */
+  semEstoque?: boolean;
   itens: Item[];
 }): Promise<ResultadoSalvar> {
   const falha = (error: string, criados = 0, avisos: string[] = []): ResultadoSalvar => ({
@@ -219,7 +235,7 @@ export async function salvarVinculos(p: {
     // Variação que nunca teve movimento herda a quantidade do anúncio. Sem isso ela
     // está em zero e "A Pólia cuida do estoque" pausaria o anúncio ao ligar. Zero
     // de quem já movimentou é zero de verdade: não mexe.
-    const herdar = [...validos].filter((id) => quantidadeDe(`sku:${id}`) > 0);
+    const herdar = p.semEstoque ? [] : [...validos].filter((id) => quantidadeDe(`sku:${id}`) > 0);
     if (herdar.length) {
       // Uma consulta curta por variação: a lista inteira de movimentos para em 1.000
       // linhas, e a que ficasse de fora pareceria nova e perderia o saldo.
@@ -273,11 +289,17 @@ export async function salvarVinculos(p: {
       );
       continue;
     }
-    const { error } = await p.supabase.rpc("salvar_estoque_produto", {
-      p_produto_id: produtoId,
-      p_controla: true,
-      p_variacoes: [{ variacao: null, sku: null, inicial: quantidadeDe(`produto:${produtoId}`) }],
-    } as never);
+    // A ligação precisa de uma linha em produto_skus. Sem estoque, ela nasce pelo
+    // servidor (a dona só lê a tabela), depois de conferir que o produto é dela.
+    const { error } = p.semEstoque
+      ? await criarLinhaPadrao(p.userId, produtoId)
+      : await p.supabase.rpc("salvar_estoque_produto", {
+          p_produto_id: produtoId,
+          p_controla: true,
+          p_variacoes: [
+            { variacao: null, sku: null, inicial: quantidadeDe(`produto:${produtoId}`) },
+          ],
+        } as never);
     const { data: sku } = await supabaseAdmin
       .from("produto_skus")
       .select("id")
@@ -287,7 +309,11 @@ export async function salvarVinculos(p: {
       .limit(1)
       .maybeSingle();
     if (error || !sku) {
-      avisos.push("Um produto escolhido não pôde ligar o estoque. Confere em Produtos > Estoque.");
+      avisos.push(
+        p.semEstoque
+          ? "Um produto escolhido não pôde ser ligado. Tenta de novo."
+          : "Um produto escolhido não pôde ligar o estoque. Confere em Produtos > Estoque.",
+      );
       continue;
     }
     for (const i of p.itens)

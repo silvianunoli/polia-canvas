@@ -711,3 +711,9 @@ Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (
 - "Ligar anúncios" falhou na loja real ("não devolveu os anúncios agora"). Causa provável: o Mercado Livre aposentou o `/items?ids=` (prazo 25/10/2026, responde 403). `detalhesAnunciosMl` passou para `/items/bulk`, com os campos no prefixo `body.`. O formato veio da documentação e de outros integradores; falta confirmar na loja real, inclusive se o SELLER_SKU continua vindo.
 - Conta sem permissão para anunciar (`seller.unable_to_list`): a tela diz a pendência em português; as causas que chegam só como código não se perdem mais.
 - `ml-sync` não usa essa leitura, então não precisou de deploy.
+
+## 2026-12-24: Mercado Livre, "Validation error" e peça por encomenda (VND-46)
+
+- A conferência (`/items/validate`) recusou com "Validation error" e a tela não dizia o motivo. Agora: se só vierem avisos, segue para a criação (aviso não impede, pela regra do Mercado Livre); se houver erro, aparece a frase ou o código. O log do Worker passa a guardar as causas.
+- Peça por encomenda: ligar o anúncio obrigava o produto a controlar estoque, e saldo zero pausava o anúncio. Produto que não controla estoque agora é ligado sem mexer nisso (`semEstoque` em `salvarVinculos`), e `enfileirar_estoque_canal` ignora produto sem controle (vale para todos os canais).
+- "Ligar anúncios" continua passando a controlar o estoque do produto que ainda não controla.

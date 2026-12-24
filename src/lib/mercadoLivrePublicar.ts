@@ -234,15 +234,25 @@ function contaSemPermissao(causas: Causa[], error: string | null): string | null
   return `a conta de vendedora ainda não pode anunciar. No Mercado Livre, ${quais}. Depois, tente de novo.`;
 }
 
-/** Só o que impede o anúncio (aviso não conta), em até três frases do Mercado Livre. */
+/** Só avisos, nenhum erro: pela regra do Mercado Livre, aviso não impede o anúncio. */
+export const soAvisos = (causas: Causa[] | undefined) =>
+  !!causas?.length && causas.every((c) => c.type === "warning");
+
+/**
+ * O que impede o anúncio, em até três frases do Mercado Livre. Causa sem frase
+ * aparece pelo código; sem erro nenhum, entram os avisos: melhor que "Validation error".
+ */
 export function motivoDaRecusa(causas: Causa[] | undefined, error: string | null): string {
   const daConta = contaSemPermissao(causas ?? [], error);
   if (daConta) return daConta;
-  const erros = (causas ?? []).filter((c) => c.type !== "warning" && c.message);
+  const frases = (lista: Causa[]) =>
+    [...new Set(lista.map((c) => c.message?.trim() || String(c.code ?? "")).filter(Boolean))]
+      .slice(0, 3)
+      .join(" ")
+      .slice(0, 500);
+  const todas = causas ?? [];
   return (
-    [...new Set(erros.map((c) => c.message!.trim()))].slice(0, 3).join(" ").slice(0, 500) ||
-    error ||
-    "sem motivo"
+    frases(todas.filter((c) => c.type !== "warning")) || frases(todas) || error || "sem motivo"
   );
 }
 

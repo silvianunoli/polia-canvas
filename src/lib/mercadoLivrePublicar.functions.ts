@@ -27,6 +27,7 @@ import {
   motivoDaRecusa,
   problemasDoAnuncio,
   recusouOModelo,
+  soAvisos,
   type CampoFicha,
   type ModoTitulo,
   type Pacote,
@@ -153,6 +154,8 @@ type ProdutoCarregado = {
   saldo: number;
   /** Já teve entrada, venda ou ajuste: aí vale o saldo da Pólia, não o que ela digitar. */
   temMovimento: boolean;
+  /** false: peça por encomenda, a Pólia não conta quantas há. */
+  controlaEstoque: boolean;
   preco: number;
   prazoDias: number;
 };
@@ -167,7 +170,7 @@ async function carregarProduto(
       supabaseAdmin
         .from("produtos")
         .select(
-          "nome, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, prazo_dias_uteis, pronta_entrega",
+          "nome, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, prazo_dias_uteis, pronta_entrega, controla_estoque",
         )
         .eq("user_id", userId)
         .eq("id", produtoId)
@@ -203,6 +206,7 @@ async function carregarProduto(
     comprimento_cm: number | null;
     prazo_dias_uteis: number | null;
     pronta_entrega: boolean | null;
+    controla_estoque: boolean | null;
   } | null;
   if (!p || erroSkus) return falha("Esse produto não pode ser anunciado.");
   const skus =
@@ -259,6 +263,7 @@ async function carregarProduto(
         Math.floor(Number((saldo as unknown as { saldo: number } | null)?.saldo ?? 0)),
       ),
       temMovimento: !!movimento,
+      controlaEstoque: !!p.controla_estoque,
       preco: precoNoCanal(Number(sku?.preco_venda ?? p.preco_venda ?? 0), acrescimo),
       prazoDias: p.pronta_entrega ? 0 : Math.min(p.prazo_dias_uteis ?? 0, LIMITES_ML.prazoMax),
     },
@@ -372,7 +377,7 @@ const enviarInput = z.object({
       }),
     )
     .max(60),
-  /** Ligar ao produto da Pólia (e controlar o estoque dele, se ainda não controla). */
+  /** Ligar ao produto da Pólia. Não passa a controlar estoque de quem não controla. */
   ligar: z.boolean(),
 });
 
@@ -464,7 +469,8 @@ async function criar(
     corpo = montar(primeiro === "familia" ? "titulo" : "familia");
     conferido = await validarAnuncio({ accessToken, corpo });
   }
-  if (!conferido.ok)
+  // Só com avisos, quem decide é a criação de verdade logo abaixo.
+  if (!conferido.ok && !soAvisos(conferido.causas))
     return falha(
       `O Mercado Livre não aceitou o anúncio: ${motivoDaRecusa(conferido.causas, conferido.error)}`,
     );
@@ -513,6 +519,7 @@ async function criar(
       supabase: context.supabase,
       canal: CANAL,
       nomeCanal: "Mercado Livre",
+      semEstoque: !produto.controlaEstoque,
       itens: [
         {
           produtoExternoId: itemId,

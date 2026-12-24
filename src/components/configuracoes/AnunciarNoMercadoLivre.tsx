@@ -238,8 +238,7 @@ function Formulario({
     larguraCm: texto(inicial.pacote.larguraCm),
     comprimentoCm: texto(inicial.pacote.comprimentoCm),
   });
-  // Produto sem estoque ligado: ligar muda o cadastro, então ela é quem marca.
-  const [ligar, setLigar] = useState(!!inicial.skuId);
+  const [ligar, setLigar] = useState(true);
   const [tentou, setTentou] = useState(false);
 
   const ficha = useQuery({
@@ -615,7 +614,8 @@ function Formulario({
               onChange={(e) => setQuantidade(e.target.value)}
             />
             <p className={`${NOTA} mt-1`}>
-              Peça por encomenda: coloque quantas dá pra produzir dentro do prazo.
+              O Mercado Livre exige um número. Peça por encomenda: coloque quantas dá pra produzir
+              dentro do prazo.
             </p>
           </div>
           <div>
@@ -647,11 +647,11 @@ function Formulario({
               Ligar o anúncio a este produto da Pólia
             </span>
             <span className={NOTA}>
-              {inicial.skuId
+              {inicial.controlaEstoque
                 ? inicial.temMovimento && inicial.saldo !== valores.quantidade
                   ? `O estoque deste produto na Pólia está em ${inicial.saldo}. Com "A Pólia cuida do estoque" ligado, é esse número que vai pro anúncio.${inicial.saldo === 0 ? " Zerado, ele fica pausado por falta de peça e pode voltar ao ar sozinho quando o estoque subir." : ""}`
                   : "O pedido do Mercado Livre baixa o estoque certo."
-                : "Este produto ainda não controla estoque. Ligando, ele passa a controlar, com a quantidade acima, e isso vale também pra Vitrine. Sem ligar, o pedido entra em Vendas sem o custo da peça."}
+                : "O pedido entra em Vendas com este produto. Ele não controla estoque na Pólia e continua assim: a quantidade acima fica só no Mercado Livre, e é lá que se muda."}
             </span>
           </span>
         </label>

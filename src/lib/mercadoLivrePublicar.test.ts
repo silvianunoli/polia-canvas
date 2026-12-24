@@ -7,6 +7,7 @@ import {
   motivoDaRecusa,
   problemasDoAnuncio,
   recusouOModelo,
+  soAvisos,
 } from "./mercadoLivrePublicar";
 
 const pacote = { pesoKg: 0.2, alturaCm: 10.2, larguraCm: 12, comprimentoCm: 15 };
@@ -141,6 +142,17 @@ it("sem código no cadastro usa um fixo do produto", () => {
   const id = "12345678-abcd-1111-1111-111111111111";
   expect(codigoDoAnuncio(" A1 ", id)).toBe("A1");
   expect(codigoDoAnuncio(null, id)).toBe("POLIA-12345678-ABCD");
+});
+
+it("recusa sem frase de erro: mostra o código, ou o aviso, nunca só o genérico", () => {
+  expect(motivoDaRecusa([{ code: "item.price.invalid" }], "Validation error")).toBe(
+    "item.price.invalid",
+  );
+  const aviso = [{ type: "warning", message: "Foto pequena" }];
+  expect(motivoDaRecusa(aviso, "Validation error")).toBe("Foto pequena");
+  expect(soAvisos(aviso)).toBe(true);
+  expect(soAvisos([...aviso, { type: "error", message: "x" }])).toBe(false);
+  expect(soAvisos([])).toBe(false);
 });
 
 it("conta sem permissão: diz a pendência em português, ou onde procurar", () => {

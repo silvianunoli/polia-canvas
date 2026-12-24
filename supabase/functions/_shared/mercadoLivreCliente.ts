@@ -110,7 +110,14 @@ export async function chamarApiMl<T>(p: {
       | (T & { error?: string; message?: string; cause?: unknown })
       | null;
     if (!res.ok) {
-      console.warn("Mercado Livre API:", p.path, res.status, resposta?.error, resposta?.message);
+      console.warn(
+        "Mercado Livre API:",
+        p.path,
+        res.status,
+        resposta?.error,
+        resposta?.message,
+        JSON.stringify(resposta?.cause ?? null).slice(0, 1500),
+      );
       return {
         data: null,
         status: res.status,
