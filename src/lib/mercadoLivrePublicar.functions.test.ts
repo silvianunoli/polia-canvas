@@ -67,7 +67,19 @@ vi.mock("./mercadoLivreAcesso.server", () => acesso);
 const vinculos = vi.hoisted(() => ({ temPro: vi.fn(), salvarVinculos: vi.fn() }));
 vi.mock("./canalVinculos.server", () => vinculos);
 
-import { criarAnuncioMl, prepararAnuncioMl } from "./mercadoLivrePublicar.functions";
+const memoria = vi.hoisted(() => ({
+  categoriaGuardada: vi.fn(),
+  dadosParaPreencher: vi.fn(),
+  guardarRespostas: vi.fn(),
+}));
+vi.mock("./fichaAnuncio.server", () => memoria);
+
+import { fichaVazia } from "./fichaAnuncio";
+import {
+  criarAnuncioMl,
+  fichaDaCategoriaMl,
+  prepararAnuncioMl,
+} from "./mercadoLivrePublicar.functions";
 
 type Fn = (o: { data?: unknown; context?: unknown }) => Promise<Record<string, unknown>>;
 const criar = criarAnuncioMl as unknown as Fn;
@@ -104,6 +116,15 @@ beforeEach(() => {
   for (const f of [...Object.values(api), ...Object.values(acesso), ...Object.values(vinculos)])
     f.mockReset();
   atualizar.mockReset();
+  memoria.categoriaGuardada.mockReset().mockResolvedValue(null);
+  memoria.guardarRespostas.mockReset().mockResolvedValue(undefined);
+  memoria.dadosParaPreencher.mockReset().mockResolvedValue({
+    ficha: { ...fichaVazia(), modelo: "A5" },
+    detalhes: [],
+    marcaPadrao: "Aimer",
+    doProduto: [],
+    daCategoria: [],
+  });
   banco.filtros = [];
   banco.tabelas = {
     produtos: { nome: "Caneca", descricao: "", foto_url: null, preco_venda: 50 },
@@ -152,8 +173,43 @@ describe("criarAnuncioMl", () => {
     expect(banco.rpc).toHaveBeenLastCalledWith("soltar_trava_com_dono", expect.anything());
   });
 
-  it("outra conta, ou sem Pro, não chega ao Mercado Livre", async () => {
-    expect((await enviar({}, "outra")).error).toMatch(/liberado/);
+  it("produto sem linha de estoque leva o SKU do cadastro, e o EAN só se for oficial", async () => {
+    banco.tabelas.produto_skus = [];
+    const produto = banco.tabelas.produtos as Record<string, unknown>;
+    Object.assign(produto, { sku: "CAD-1", ean: "7891000315507" });
+    api.atributosDaCategoria.mockResolvedValue({ atributos: [{ id: "GTIN" }], error: null });
+    const atributos = async () => {
+      expect((await enviar()).ok).toBe(true);
+      return api.criarAnuncio.mock.lastCall![0].corpo.attributes;
+    };
+    expect(await atributos()).toEqual(
+      expect.arrayContaining([
+        { id: "SELLER_SKU", value_name: "CAD-1" },
+        { id: "GTIN", value_name: "7891000315507" },
+      ]),
+    );
+    produto.ean = "2000000000008";
+    expect((await atributos()).map((a: { id: string }) => a.id)).not.toContain("GTIN");
+  });
+
+  it("guarda as respostas para o próximo; se não der, o anúncio segue", async () => {
+    memoria.guardarRespostas.mockRejectedValue(new Error("fora"));
+    expect((await enviar({ categoriaNome: "Canecas" })).ok).toBe(true);
+    expect(memoria.guardarRespostas.mock.calls[0][0]).toMatchObject({
+      userId: AIMER,
+      canal: "mercado_livre",
+      categoria: { id: "MLB1", nome: "Canecas" },
+    });
+  });
+
+  it("qualquer conta do Pro anuncia", async () => {
+    expect((await enviar({}, "outra")).ok).toBe(true);
+  });
+
+  it("fechado pela chave, ou sem Pro, não chega ao Mercado Livre", async () => {
+    vi.stubEnv("MERCADO_LIVRE_ANUNCIAR_ABERTO", "0");
+    expect((await enviar()).error).toMatch(/fora do ar/);
+    vi.unstubAllEnvs();
     vinculos.temPro.mockResolvedValue(false);
     expect((await enviar()).error).toMatch(/Pro/);
     expect(acesso.obterAcessoMercadoLivre).not.toHaveBeenCalled();
@@ -256,6 +312,37 @@ describe("criarAnuncioMl", () => {
 });
 
 describe("prepararAnuncioMl", () => {
+  it("a ficha já vem com o cadastro, e a categoria do último envio vem primeiro", async () => {
+    api.atributosDaCategoria.mockResolvedValue({
+      atributos: [
+        { id: "BRAND", name: "Marca", tags: { required: true }, value_type: "string" },
+        { id: "MODEL", name: "Modelo", tags: {}, value_type: "string" },
+      ],
+      error: null,
+    });
+    const ficha = await (fichaDaCategoriaMl as unknown as Fn)({
+      data: { categoriaId: "MLB1", produtoId: P },
+      context: contexto(),
+    });
+    expect(ficha.sugeridas).toEqual([
+      { id: "BRAND", texto: "Aimer" },
+      { id: "MODEL", texto: "A5" },
+    ]);
+    memoria.categoriaGuardada.mockResolvedValue({ id: "MLB2", nome: "B" });
+    api.sugerirCategorias.mockResolvedValue({
+      categorias: [
+        { id: "MLB1", nome: "A" },
+        { id: "MLB2", nome: "B" },
+      ],
+      error: null,
+    });
+    const r = await preparar({ data: { produtoId: P }, context: contexto() });
+    expect((r.anuncio as { categorias: { id: string }[] }).categorias.map((c) => c.id)).toEqual([
+      "MLB2",
+      "MLB1",
+    ]);
+  });
+
   it("produto com variações é recusado", async () => {
     banco.tabelas.produto_skus = [{ id: "a" }, { id: "b" }];
     const r = await preparar({ data: { produtoId: P }, context: contexto() });

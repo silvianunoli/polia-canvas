@@ -12,7 +12,7 @@ import {
   prepararAnuncioShopee,
   type AnuncioPreparado,
   type CategoriaShopee,
-  type FichaShopee,
+  type FichaPreenchida,
   type ProdutoParaShopee,
 } from "@/lib/shopeePublicar.functions";
 import {
@@ -202,8 +202,8 @@ function Formulario({
   const [categoria, setCategoria] = useState<CategoriaShopee | null>(
     inicial.ficha ? (inicial.categorias[0] ?? null) : null,
   );
-  const [ficha, setFicha] = useState<FichaShopee | null>(inicial.ficha);
-  const [respostas, setRespostas] = useState<RespostaShopee[]>([]);
+  const [ficha, setFicha] = useState<FichaPreenchida | null>(inicial.ficha);
+  const [respostas, setRespostas] = useState<RespostaShopee[]>(inicial.ficha?.sugeridas ?? []);
   const [prazo, setPrazo] = useState(String(inicial.prazoDias));
   const [pacote, setPacote] = useState({
     pesoKg: texto(inicial.pacote.pesoKg),
@@ -379,15 +379,22 @@ function Formulario({
         </div>
 
         <Categoria
+          produtoId={produtoId}
           sugestoes={inicial.categorias}
           escolhida={categoria}
           escolher={(c, f) => {
             setCategoria(c);
             setFicha(f);
-            setRespostas([]);
+            setRespostas(f.sugeridas);
           }}
         />
 
+        {!!ficha?.sugeridas.length && (
+          <p className={NOTA}>
+            O que já veio preenchido saiu do cadastro ou do último anúncio desta categoria. Confira
+            antes de criar.
+          </p>
+        )}
         {camposVisiveis(campos, respostas).map((c) => (
           <CampoDaFicha
             key={c.id}
@@ -604,13 +611,15 @@ function CampoDaFicha({
 }
 
 function Categoria({
+  produtoId,
   sugestoes,
   escolhida,
   escolher,
 }: {
+  produtoId: string;
   sugestoes: CategoriaShopee[];
   escolhida: CategoriaShopee | null;
-  escolher: (c: CategoriaShopee, f: FichaShopee) => void;
+  escolher: (c: CategoriaShopee, f: FichaPreenchida) => void;
 }) {
   const [termo, setTermo] = useState("");
   const buscar = useMutation({
@@ -619,7 +628,7 @@ function Categoria({
   const marcar = useMutation({
     mutationFn: async (c: CategoriaShopee) => ({
       c,
-      r: await fichaDaCategoriaShopee({ data: { categoriaId: c.id } }),
+      r: await fichaDaCategoriaShopee({ data: { categoriaId: c.id, produtoId } }),
     }),
     onSuccess: ({ c, r }) => {
       if (!r.ok) return;

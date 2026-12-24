@@ -3,7 +3,10 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { precoNoCanal } from "@/lib/custosMarca";
+import { eanOficial } from "@/lib/codigosProduto";
 import { salvarVinculos, temPro } from "./canalVinculos.server";
+import { preencherFicha, type RespostaComum } from "./fichaAnuncio";
+import { categoriaGuardada, dadosParaPreencher, guardarRespostas } from "./fichaAnuncio.server";
 import { obterAcessoMercadoLivre, type AcessoMercadoLivre } from "./mercadoLivreAcesso.server";
 import {
   anunciosComCodigo,
@@ -20,6 +23,7 @@ import {
 } from "./mercadoLivreApi";
 import {
   LIMITES_ML,
+  aceitaGtin,
   camposDaFicha,
   codigoDoAnuncio,
   corpoDoAnuncio,
@@ -40,20 +44,16 @@ import {
 const CANAL = "mercado_livre";
 const BUCKET = "produtos-fotos";
 
-// Mundo de Aimer: loja de verdade onde o primeiro anúncio vai ser conferido.
-const CONTAS_TESTE = ["6ac87988-fdf7-4c2f-92b0-03a707f23218"];
-
-/** MERCADO_LIVRE_ANUNCIAR_ABERTO=1 abre para todo o Pro. */
-const abertoPara = (userId: string) =>
-  process.env.MERCADO_LIVRE_ANUNCIAR_ABERTO === "1" || CONTAS_TESTE.includes(userId);
+/** Aberto para todo o Pro. MERCADO_LIVRE_ANUNCIAR_ABERTO=0 fecha sem mexer no código. */
+const aberto = () => process.env.MERCADO_LIVRE_ANUNCIAR_ABERTO !== "0";
 
 type Liberado = { acesso: AcessoMercadoLivre; error: null } | { acesso: null; error: string };
 
 async function liberar(userId: string): Promise<Liberado> {
   if (!(await temPro(userId)))
     return { acesso: null, error: "A integração com o Mercado Livre é do plano Pro." };
-  if (!abertoPara(userId))
-    return { acesso: null, error: "Anunciar no Mercado Livre ainda não está liberado." };
+  if (!aberto())
+    return { acesso: null, error: "Anunciar no Mercado Livre está fora do ar por enquanto." };
   const { acesso, error } = await obterAcessoMercadoLivre(userId);
   return acesso
     ? { acesso, error: null }
@@ -62,7 +62,7 @@ async function liberar(userId: string): Promise<Liberado> {
 
 export const podeAnunciarMercadoLivre = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => abertoPara(context.userId));
+  .handler(async () => aberto());
 
 /** Produtos que já têm anúncio do Mercado Livre ligado. */
 async function produtosLigados(userId: string): Promise<Set<string>> {
@@ -151,6 +151,8 @@ type ProdutoCarregado = {
   fotos: string[];
   skuId: string | null;
   codigo: string | null;
+  /** Só o oficial, da GS1. */
+  ean: string | null;
   saldo: number;
   /** Já teve entrada, venda ou ajuste: aí vale o saldo da Pólia, não o que ela digitar. */
   temMovimento: boolean;
@@ -170,7 +172,7 @@ async function carregarProduto(
       supabaseAdmin
         .from("produtos")
         .select(
-          "nome, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, prazo_dias_uteis, pronta_entrega, controla_estoque",
+          "nome, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, prazo_dias_uteis, pronta_entrega, controla_estoque, sku, ean",
         )
         .eq("user_id", userId)
         .eq("id", produtoId)
@@ -179,7 +181,7 @@ async function carregarProduto(
         .maybeSingle(),
       supabaseAdmin
         .from("produto_skus")
-        .select("id, sku, preco_venda")
+        .select("id, sku, ean, preco_venda")
         .eq("user_id", userId)
         .eq("produto_id", produtoId)
         .eq("arquivado", false),
@@ -207,11 +209,13 @@ async function carregarProduto(
     prazo_dias_uteis: number | null;
     pronta_entrega: boolean | null;
     controla_estoque: boolean | null;
+    sku: string | null;
+    ean: string | null;
   } | null;
   if (!p || erroSkus) return falha("Esse produto não pode ser anunciado.");
   const skus =
     (skusBanco as unknown as
-      | { id: string; sku: string | null; preco_venda: number | null }[]
+      | { id: string; sku: string | null; ean: string | null; preco_venda: number | null }[]
       | null) ?? [];
   if (skus.length > 1)
     return falha(
@@ -257,7 +261,9 @@ async function carregarProduto(
       },
       fotos: fotos.map((f) => supabaseAdmin.storage.from(BUCKET).getPublicUrl(f).data.publicUrl),
       skuId: sku?.id ?? null,
-      codigo: sku?.sku ?? null,
+      // Produto sem linha de estoque: o código mora só no cadastro.
+      codigo: sku?.sku?.trim() || p.sku?.trim() || null,
+      ean: eanOficial(sku?.ean || p.ean),
       saldo: Math.max(
         0,
         Math.floor(Number((saldo as unknown as { saldo: number } | null)?.saldo ?? 0)),
@@ -287,11 +293,19 @@ export const prepararAnuncioMl = createServerFn({ method: "POST" })
       const r = await carregarProduto(context.userId, data.produtoId);
       if (!r.produto) return { ok: false, error: r.error };
       // Sem sugestão a tela continua: ela procura a categoria por palavra.
-      const { categorias } = await sugerirCategorias({
-        accessToken: acesso.accessToken,
-        texto: r.produto.nome,
-      });
-      return { ok: true, anuncio: { ...r.produto, categorias } };
+      const [{ categorias }, anterior] = await Promise.all([
+        sugerirCategorias({ accessToken: acesso.accessToken, texto: r.produto.nome }),
+        categoriaGuardada(context.userId, CANAL, data.produtoId),
+      ]);
+      return {
+        ok: true,
+        anuncio: {
+          ...r.produto,
+          categorias: anterior
+            ? [anterior, ...categorias.filter((c) => c.id !== anterior.id)]
+            : categorias,
+        },
+      };
     },
   );
 
@@ -318,21 +332,35 @@ const categoriaId = z.string().regex(/^MLB\d{1,20}$/);
 
 export const fichaDaCategoriaMl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ categoriaId }).parse(input))
+  .inputValidator((input: unknown) =>
+    z.object({ categoriaId, produtoId: z.string().uuid() }).parse(input),
+  )
   .handler(
     async ({
       data,
       context,
-    }): Promise<{ ok: false; error: string } | { ok: true; campos: CampoFicha[] }> => {
+    }): Promise<
+      { ok: false; error: string } | { ok: true; campos: CampoFicha[]; sugeridas: RespostaComum[] }
+    > => {
       const { acesso, error } = await liberar(context.userId);
       if (!acesso) return { ok: false, error };
-      const r = await atributosDaCategoria({
-        accessToken: acesso.accessToken,
-        categoriaId: data.categoriaId,
-      });
+      const [r, lido, dados] = await Promise.all([
+        atributosDaCategoria({
+          accessToken: acesso.accessToken,
+          categoriaId: data.categoriaId,
+        }),
+        carregarProduto(context.userId, data.produtoId),
+        dadosParaPreencher({ userId: context.userId, canal: CANAL, ...data }),
+      ]);
       if (r.error)
         return { ok: false, error: "O Mercado Livre não devolveu a ficha. Tenta de novo." };
-      return { ok: true, campos: camposDaFicha(r.atributos) };
+      if (!lido.produto) return { ok: false, error: lido.error };
+      const campos = camposDaFicha(r.atributos, !!lido.produto.ean);
+      const sugeridas = preencherFicha(
+        campos.map((c) => ({ ...c, unidades: c.unidade ? [c.unidade] : [] })),
+        dados,
+      );
+      return { ok: true, campos, sugeridas };
     },
   );
 
@@ -358,6 +386,7 @@ const enviarInput = z.object({
   titulo: z.string().trim().min(1).max(LIMITES_ML.tituloMax),
   descricao: z.string().trim().min(1).max(LIMITES_ML.descricaoMax),
   categoriaId,
+  categoriaNome: z.string().max(300).optional(),
   tipo,
   preco: z.number().positive().max(LIMITES_ML.precoMax),
   quantidade: z.number().int().min(1).max(LIMITES_ML.quantidadeMax),
@@ -376,7 +405,7 @@ const enviarInput = z.object({
         texto: z.string().trim().max(200).nullable().optional(),
       }),
     )
-    .max(60),
+    .max(150),
   /** Ligar ao produto da Pólia. Não passa a controlar estoque de quem não controla. */
   ligar: z.boolean(),
 });
@@ -455,13 +484,14 @@ async function criar(
 
   const ficha = await atributosDaCategoria({ accessToken, categoriaId: data.categoriaId });
   if (ficha.error) return falha("O Mercado Livre não devolveu a ficha. Tenta de novo.");
-  const campos = camposDaFicha(ficha.atributos);
+  const ean = aceitaGtin(ficha.atributos) ? produto.ean : null;
+  const campos = camposDaFicha(ficha.atributos, !!ean);
   const semResposta = fichaSemResposta(campos, data.respostas);
   if (semResposta.length) return falha(`Preencha na ficha: ${semResposta.join(", ")}.`);
 
   // Confere sem criar. Se a recusa for pelo modelo do nome, tenta uma vez no outro.
   const montar = (modo: ModoTitulo) =>
-    corpoDoAnuncio({ ...data, modo, fotos: produto.fotos, codigo, campos });
+    corpoDoAnuncio({ ...data, modo, fotos: produto.fotos, codigo, ean, campos });
   const primeiro: ModoTitulo = (await contaUsaFamilia(accessToken)) ? "familia" : "titulo";
   let corpo = montar(primeiro);
   let conferido = await validarAnuncio({ accessToken, corpo });
@@ -512,6 +542,13 @@ async function criar(
     .eq("user_id", context.userId)
     .eq("id", data.produtoId);
   if (erroProduto) avisos.push("As medidas não ficaram guardadas no cadastro do produto.");
+  await guardarRespostas({
+    userId: context.userId,
+    canal: CANAL,
+    produtoId: data.produtoId,
+    categoria: { id: data.categoriaId, nome: data.categoriaNome },
+    respostas: data.respostas,
+  }).catch(() => null);
 
   if (data.ligar) {
     const v = await salvarVinculos({

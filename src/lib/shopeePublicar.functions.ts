@@ -25,6 +25,7 @@ import {
   type ProdutoShopee,
 } from "./shopeeProduto.server";
 import {
+  sugerirNaArvore,
   TETOS,
   camposDaFicha,
   canaisDeEnvio,
@@ -42,8 +43,11 @@ import {
   type CanalEnvioApi,
   type LimitesApiShopee,
   type LimitesShopee,
+  type RespostaShopee,
   type Pacote,
 } from "./shopeePublicar";
+import { preencherFicha } from "./fichaAnuncio";
+import { categoriaGuardada, dadosParaPreencher, guardarRespostas } from "./fichaAnuncio.server";
 
 // "Anunciar na Shopee" (VND-47): um produto da Pólia vira anúncio pausado na loja
 // dela, e depois recebe só as mudanças que ela marcar. Tudo é filtrado pelo user_id
@@ -75,6 +79,8 @@ const motivo = (m: string | null) => (m ?? "sem motivo").slice(0, 300);
 
 export type CategoriaShopee = { id: string; nome: string };
 export type FichaShopee = { campos: CampoShopee[]; limites: LimitesShopee };
+/** A ficha da tela: já com o que o cadastro e os envios anteriores respondem. */
+export type FichaPreenchida = FichaShopee & { sugeridas: RespostaShopee[] };
 
 /** Só as categorias que aceitam anúncio, com o caminho inteiro no nome. null: sem resposta. */
 async function categoriasDaLoja(loja: Loja): Promise<CategoriaShopee[] | null> {
@@ -123,6 +129,16 @@ async function lerFicha(loja: Loja, categoriaId: string): Promise<FichaShopee | 
   };
 }
 
+async function comSugestoes(
+  ficha: FichaShopee | null,
+  p: { userId: string; produtoId: string; categoriaId: string },
+): Promise<FichaPreenchida | null> {
+  if (!ficha) return null;
+  const dados = await dadosParaPreencher({ canal: CANAL, ...p });
+  const sugeridas = sugerirNaArvore(ficha.campos, (campos) => preencherFicha(campos, dados));
+  return { ...ficha, sugeridas };
+}
+
 const semAcento = (t: string) =>
   t
     .normalize("NFD")
@@ -152,11 +168,16 @@ const categoriaId = z.string().regex(/^\d{1,15}$/);
 
 export const fichaDaCategoriaShopee = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ categoriaId }).parse(input))
-  .handler(async ({ data, context }): Promise<Falha | { ok: true; ficha: FichaShopee }> => {
+  .inputValidator((input: unknown) =>
+    z.object({ categoriaId, produtoId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }): Promise<Falha | { ok: true; ficha: FichaPreenchida }> => {
     const { loja, error } = await liberar(context.userId);
     if (!loja) return falha(error);
-    const ficha = await lerFicha(loja, data.categoriaId);
+    const ficha = await comSugestoes(await lerFicha(loja, data.categoriaId), {
+      userId: context.userId,
+      ...data,
+    });
     return ficha
       ? { ok: true, ficha }
       : falha("A Shopee não devolveu a ficha da categoria. Tenta de novo.");
@@ -179,7 +200,7 @@ export type AnuncioPreparado = Omit<ProdutoShopee, "fiscal"> & {
   fiscal: DadosFiscais;
   /** Sugestões da Shopee para o nome do produto. A primeira já vem escolhida. */
   categorias: CategoriaShopee[];
-  ficha: FichaShopee | null;
+  ficha: FichaPreenchida | null;
 };
 
 const produtoInput = z.object({ produtoId: z.string().uuid() });
@@ -194,14 +215,17 @@ export const prepararAnuncioShopee = createServerFn({ method: "POST" })
     const r = await carregarProdutoShopee(context.userId, data.produtoId);
     if (!r.produto) return falha(r.error);
     // Sem sugestão a tela continua: ela procura a categoria por palavra.
-    const [sugeridas, todas] = await Promise.all([
+    const [sugeridas, todas, anterior] = await Promise.all([
       lerShopee<{ category_id?: number[] }>(loja, "/api/v2/product/category_recommend", {
         item_name: r.produto.nome,
       }),
       categoriasDaLoja(loja),
+      categoriaGuardada(context.userId, CANAL, data.produtoId),
     ]);
-    const categorias = (sugeridas.data?.category_id ?? [])
-      .flatMap((id) => todas?.find((c) => c.id === String(id)) ?? [])
+    // A do último envio primeiro, se a Shopee ainda tiver.
+    const ids = [...(anterior ? [anterior.id] : []), ...(sugeridas.data?.category_id ?? [])];
+    const categorias = [...new Set(ids.map(String))]
+      .flatMap((id) => todas?.find((c) => c.id === id) ?? [])
       .slice(0, 5);
     return {
       ok: true,
@@ -209,7 +233,13 @@ export const prepararAnuncioShopee = createServerFn({ method: "POST" })
         ...r.produto,
         fotos: r.produto.fotos.map(urlDaFoto),
         categorias,
-        ficha: categorias[0] ? await lerFicha(loja, categorias[0].id) : null,
+        ficha: categorias[0]
+          ? await comSugestoes(await lerFicha(loja, categorias[0].id), {
+              userId: context.userId,
+              produtoId: data.produtoId,
+              categoriaId: categorias[0].id,
+            })
+          : null,
       },
     };
   });
@@ -407,6 +437,13 @@ async function criar(
     .eq("user_id", context.userId)
     .eq("id", data.produtoId);
   if (erroProduto) avisos.push("As medidas não ficaram guardadas no cadastro do produto.");
+  await guardarRespostas({
+    userId: context.userId,
+    canal: CANAL,
+    produtoId: data.produtoId,
+    categoria: { id: data.categoriaId },
+    respostas: data.respostas,
+  }).catch(() => null);
 
   const skus = skusCriados(itemId, produto.eixos, itens, modelos);
   if (!skus)

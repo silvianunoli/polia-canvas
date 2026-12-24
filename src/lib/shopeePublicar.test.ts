@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  sugerirNaArvore,
   camposDaFicha,
   camposVisiveis,
   canaisDeEnvio,
@@ -236,4 +237,22 @@ describe("atualização", () => {
     expect(corpoDoPreco("9", new Map([["9:11", 20]])).price_list[0].model_id).toBe(11);
     expect(corpoDoPreco("9", new Map([["9", 20]])).price_list[0].model_id).toBe(0);
   });
+});
+
+it("preenche também o campo que a opção escolhida abre", () => {
+  const base = { opcoes: [], texto: true, tipo: "texto" as const, unidades: [] };
+  const filho = { ...base, id: "2", nome: "Filho" };
+  const pai = {
+    ...base,
+    id: "1",
+    nome: "Pai",
+    opcoes: [{ id: "9", nome: "Sim", filhos: [filho] }],
+  };
+  const respostas = sugerirNaArvore([pai], (campos) =>
+    campos.map((c) => (c.id === "1" ? { id: "1", valorId: "9" } : { id: c.id, texto: "ok" })),
+  );
+  expect(respostas).toEqual([
+    { id: "1", valorId: "9" },
+    { id: "2", texto: "ok" },
+  ]);
 });

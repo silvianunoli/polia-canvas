@@ -29,6 +29,7 @@ export interface CampoFicha {
   texto: boolean;
   /** Medida: o número vai com esta unidade. */
   unidade: string | null;
+  obrigatorio: boolean;
 }
 
 export interface RespostaFicha {
@@ -60,7 +61,7 @@ function temTag(a: AtributoApiMl, tag: string): boolean {
   return Array.isArray(a.tags) ? a.tags.includes(tag) : !!a.tags?.[tag];
 }
 
-const campo = (a: AtributoApiMl): CampoFicha => {
+const campo = (a: AtributoApiMl, obrigatorio: boolean): CampoFicha => {
   const opcoes = (a.values ?? [])
     .filter((v) => v.id && v.name)
     .map((v) => ({ id: v.id!, nome: v.name! }));
@@ -70,36 +71,46 @@ const campo = (a: AtributoApiMl): CampoFicha => {
     opcoes,
     texto: !opcoes.length || a.value_type === "string",
     unidade: a.value_type === "number_unit" ? (a.default_unit ?? null) : null,
+    obrigatorio,
   };
 };
 
+/** Tipos que a tela sabe perguntar. */
+const TIPOS_DA_TELA = ["string", "number", "number_unit", "list", "boolean"];
+
+/** A categoria tem lugar para o código de barras. */
+export const aceitaGtin = (atributos: AtributoApiMl[]) => atributos.some((a) => a.id === "GTIN");
+
 /**
- * Obrigatórios da categoria. Onde ela pede código de barras, entra o motivo de não
- * ter (EMPTY_GTIN_REASON): peça feita à mão não tem GTIN.
+ * Os campos da categoria, obrigatórios primeiro. Onde ela pede código de barras e o
+ * produto não tem EAN oficial, entra o motivo de não ter (EMPTY_GTIN_REASON).
  */
-export function camposDaFicha(atributos: AtributoApiMl[]): CampoFicha[] {
+export function camposDaFicha(atributos: AtributoApiMl[], temEan = false): CampoFicha[] {
   const obrigatorio = (a: AtributoApiMl) =>
     ["required", "catalog_required", "new_required"].some((t) => temTag(a, t));
   const pedeGtin = atributos.some(
     (a) => a.id === "GTIN" && (obrigatorio(a) || temTag(a, "conditional_required")),
   );
-  return atributos
-    .filter((a) => {
-      if (!a.id) return false;
-      if (a.id === "EMPTY_GTIN_REASON") return pedeGtin && !!a.values?.length;
-      return (
-        obrigatorio(a) &&
-        !FORA_DA_FICHA.test(a.id) &&
-        !["read_only", "fixed", "inferred"].some((t) => temTag(a, t))
-      );
-    })
-    .map(campo);
+  const campos = atributos.flatMap((a) => {
+    if (!a.id) return [];
+    if (a.id === "EMPTY_GTIN_REASON")
+      return pedeGtin && !temEan && a.values?.length ? [campo(a, true)] : [];
+    if (FORA_DA_FICHA.test(a.id) || ["read_only", "fixed", "inferred"].some((t) => temTag(a, t)))
+      return [];
+    if (obrigatorio(a)) return [campo(a, true)];
+    return !temTag(a, "hidden") && TIPOS_DA_TELA.includes(a.value_type ?? "")
+      ? [campo(a, false)]
+      : [];
+  });
+  return [...campos.filter((c) => c.obrigatorio), ...campos.filter((c) => !c.obrigatorio)];
 }
 
 export function fichaSemResposta(campos: CampoFicha[], respostas: RespostaFicha[]): string[] {
   return campos
     .filter((c) => {
       const r = respostas.find((x) => x.id === c.id);
+      // Opcional em branco passa; preenchido errado, não.
+      if (!c.obrigatorio && !r?.valorId && !r?.texto?.trim()) return false;
       if (r?.valorId) return !c.opcoes.some((o) => o.id === r.valorId);
       if (!c.texto || !r?.texto?.trim()) return true;
       return !!c.unidade && !(Number(r.texto.trim().replace(",", ".")) > 0);
@@ -168,6 +179,8 @@ export function corpoDoAnuncio(p: {
   prazoDias: number;
   fotos: string[];
   codigo: string;
+  /** Só o oficial, da GS1, e só onde a categoria aceita. */
+  ean?: string | null;
   pacote: Pacote;
   campos: CampoFicha[];
   respostas: RespostaFicha[];
@@ -196,6 +209,7 @@ export function corpoDoAnuncio(p: {
     attributes: [
       ...ficha,
       { id: "SELLER_SKU", value_name: p.codigo },
+      ...(p.ean ? [{ id: "GTIN", value_name: p.ean }] : []),
       // Arredonda antes do teto: 0,2 kg * 1000 pode dar 200,00000000000003.
       {
         id: "SELLER_PACKAGE_WEIGHT",

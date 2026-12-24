@@ -1,3 +1,4 @@
+import { eanOficial } from "@/lib/codigosProduto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { precoNoCanal } from "@/lib/custosMarca";
 import { lerFiscal, type DadosFiscais } from "./dadosFiscais";
@@ -97,6 +98,7 @@ type SkuBanco = {
   id: string;
   variacao: string | null;
   sku: string | null;
+  ean: string | null;
   preco_venda: number | null;
   opcoes: unknown;
 };
@@ -142,7 +144,7 @@ export async function carregarProdutoShopee(userId: string, produtoId: string): 
     supabaseAdmin
       .from("produtos")
       .select(
-        "nome, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, eixos_variacao, prazo_dias_uteis, pronta_entrega, fiscal, sku",
+        "nome, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, eixos_variacao, prazo_dias_uteis, pronta_entrega, fiscal, sku, ean",
       )
       .eq("user_id", userId)
       .eq("id", produtoId)
@@ -151,7 +153,7 @@ export async function carregarProdutoShopee(userId: string, produtoId: string): 
       .maybeSingle(),
     supabaseAdmin
       .from("produto_skus")
-      .select("id, variacao, sku, preco_venda, opcoes")
+      .select("id, variacao, sku, ean, preco_venda, opcoes")
       .eq("user_id", userId)
       .eq("produto_id", produtoId)
       .eq("arquivado", false)
@@ -182,6 +184,7 @@ export async function carregarProdutoShopee(userId: string, produtoId: string): 
     pronta_entrega: boolean | null;
     fiscal: unknown;
     sku: string | null;
+    ean: string | null;
   } | null;
   if (!p || erroSkus) return falha("Esse produto não pode ser anunciado.");
   // Foto ou acréscimo que não veio trocaria as fotos do anúncio, ou o preço.
@@ -211,7 +214,8 @@ export async function carregarProdutoShopee(userId: string, produtoId: string): 
   const itens: ItemShopee[] = skus.length
     ? skus.map((s, n) => ({
         skuId: s.id,
-        codigo: s.sku?.trim() || null,
+        codigo: s.sku?.trim() || (skus.length === 1 && p.sku?.trim()) || null,
+        ean: eanOficial(s.ean || (skus.length === 1 ? p.ean : null)),
         variacao: s.variacao?.trim() || null,
         opcoes: opcoes.valores[n],
         preco: preco(s.preco_venda),
@@ -222,6 +226,7 @@ export async function carregarProdutoShopee(userId: string, produtoId: string): 
         {
           skuId: null,
           codigo: p.sku?.trim() || null,
+          ean: eanOficial(p.ean),
           variacao: null,
           opcoes: [],
           preco: preco(null),

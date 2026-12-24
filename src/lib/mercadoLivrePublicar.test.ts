@@ -65,15 +65,24 @@ const atributos = [
     value_type: "list",
     values: [{ id: "7", name: "Artesanal" }],
   },
-  { id: "COLOR", name: "Cor", tags: {} },
+  { id: "COLOR", name: "Cor", tags: {}, value_type: "string" },
+  { id: "OCULTO", name: "x", tags: { hidden: true }, value_type: "string" },
   { id: "SELLER_PACKAGE_WEIGHT", tags: { required: true } },
   { id: "FIXO", tags: { required: true, read_only: true } },
 ];
 
 describe("ficha", () => {
   const campos = camposDaFicha(atributos);
-  it("pede só o obrigatório, e o motivo quando a categoria quer código de barras", () => {
-    expect(campos.map((c) => c.id)).toEqual(["BRAND", "MATERIAL", "CAPACITY", "EMPTY_GTIN_REASON"]);
+  it("obrigatórios primeiro, opcionais depois, e o motivo só para quem não tem EAN", () => {
+    expect(campos.map((c) => c.id)).toEqual([
+      "BRAND",
+      "MATERIAL",
+      "CAPACITY",
+      "EMPTY_GTIN_REASON",
+      "COLOR",
+    ]);
+    expect(campos.find((c) => c.id === "COLOR")?.obrigatorio).toBe(false);
+    expect(camposDaFicha(atributos, true).map((c) => c.id)).not.toContain("EMPTY_GTIN_REASON");
     expect(camposDaFicha(atributos.filter((a) => a.id !== "GTIN")).map((c) => c.id)).not.toContain(
       "EMPTY_GTIN_REASON",
     );

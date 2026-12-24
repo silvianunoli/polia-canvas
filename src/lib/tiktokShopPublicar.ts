@@ -35,6 +35,8 @@ export interface ItemRascunho {
   /** null: produto sem variação nem estoque ligado. */
   skuId: string | null;
   codigo: string | null;
+  /** Só o oficial, da GS1. */
+  ean?: string | null;
   variacao: string | null;
   preco: number;
   quantidade: number;
@@ -148,6 +150,9 @@ export function problemasDoRascunho(p: {
   return faltas;
 }
 
+const tipoDoCodigo = (ean: string) =>
+  ean.length === 14 ? "GTIN" : ean.length === 12 ? "UPC" : "EAN";
+
 /** Corpo do Create Product. Sempre rascunho: quem publica é ela, no TikTok. */
 export function corpoDoRascunho(p: {
   titulo: string;
@@ -194,6 +199,7 @@ export function corpoDoRascunho(p: {
         ? { sales_attributes: [{ name: p.nomeDoEixo, value_name: i.variacao!.trim() }] }
         : {}),
       ...(i.codigo ? { seller_sku: i.codigo } : {}),
+      ...(i.ean ? { identifier_code: { code: i.ean, type: tipoDoCodigo(i.ean) } } : {}),
       price: { amount: i.preco.toFixed(2), currency: "BRL" },
       inventory: [{ warehouse_id: p.depositoId, quantity: i.quantidade }],
     })),

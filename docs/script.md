@@ -723,3 +723,15 @@ Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (
 - Produto sem linha de estoque era enviado ao TikTok sem ligação (`ligarRascunho` desistia). Agora liga pelo `salvarVinculos`; peça sem controle de estoque não passa a controlar (regra do VND-46). "Ligar ao produto" resolve os já enviados.
 - `registrar_venda_canal` passa a gravar `andamento = a_fazer` e entrega em 2 dias úteis (migração 20261224200000). Feriado não entra na conta.
 - Sem novidade no sino: os marketplaces ainda estão fechados pra conta de teste.
+
+## 2026-12-24: "Anunciar produto" no Mercado Livre aberto pro Pro (VND-46)
+
+- Primeiro anúncio criado pela Pólia na loja real (MLB5771439589), conferido pela Sil. Sai a lista de contas de teste; `MERCADO_LIVRE_ANUNCIAR_ABERTO=0` fecha sem deploy de código.
+- Tutorial de Marketplaces com o passo a passo e aviso no sino.
+
+## 2026-12-24: Ficha do anúncio no cadastro (VND-49)
+
+- `produtos.ficha_anuncio` guarda marca, modelo, material, cor, medidas da peça, unidades e extras. Quem não tem a Loja da marca também preenche ali pacote e prazo.
+- `anuncio_respostas` guarda, por produto e canal, a categoria e as respostas do último envio. Regra de preenchimento em `src/lib/fichaAnuncio.ts`: cadastro, último envio do produto, último da mesma categoria (sem o que muda de peça para peça) e nome do negócio como marca.
+- Mercado Livre: produto sem linha de estoque voltou a levar o SKU do cadastro; campos opcionais da categoria aparecem. EAN oficial vai para os três canais; o interno, nunca.
+- Ordem: aplicar `20261224205000_ficha_do_anuncio.sql` ANTES do deploy (o cadastro lê a coluna) e a novidade depois.

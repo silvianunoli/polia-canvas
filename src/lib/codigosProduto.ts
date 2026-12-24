@@ -41,6 +41,15 @@ export function eanValido(ean: string): boolean {
 /** Código da faixa de uso interno, como os que a Pólia gera. */
 export const eanInterno = (ean: string) => /^2\d{12}$/.test(limparEan(ean));
 
+/** O EAN que marketplace aceita: confere e não é da faixa de uso interno (2, 02, 04). */
+export function eanOficial(ean: string | null | undefined): string | null {
+  const n = limparEan(ean ?? "");
+  if (!eanValido(n)) return null;
+  const treze = n.length === 14 ? n.slice(1) : n.padStart(13, "0");
+  const interno = n.length === 8 ? /^[02]/.test(n) : /^(2|02|04)/.test(treze);
+  return interno ? null : n;
+}
+
 /** Inteiro sorteado de 0 a max - 1. Trocável no teste. */
 export type Sorteio = (max: number) => number;
 const sortear: Sorteio = (max) => crypto.getRandomValues(new Uint32Array(1))[0] % max;

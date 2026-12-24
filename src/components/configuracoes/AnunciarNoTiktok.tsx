@@ -296,7 +296,7 @@ function Formulario({
   const [descricao, setDescricao] = useState(inicial.descricao);
   const [categoria, setCategoria] = useState(inicial.categoria);
   const [atributos, setAtributos] = useState(inicial.atributos);
-  const [respostas, setRespostas] = useState<RespostaAtributo[]>([]);
+  const [respostas, setRespostas] = useState<RespostaAtributo[]>(inicial.sugeridas);
   const [pacote, setPacote] = useState({
     pesoKg: texto(inicial.pacote.pesoKg),
     alturaCm: texto(inicial.pacote.alturaCm),
@@ -343,7 +343,7 @@ function Formulario({
       if (!r.ok) return;
       setCategoria(r.rascunho.categoria);
       setAtributos(r.rascunho.atributos);
-      setRespostas([]);
+      setRespostas(r.rascunho.sugeridas);
     },
   });
 
@@ -355,6 +355,7 @@ function Formulario({
           titulo,
           descricao,
           categoriaId: categoria!.id,
+          categoriaNome: categoria!.nome.slice(0, 300),
           pacote: valores.pacote,
           itens: valores.itens.map(({ skuId, preco, quantidade }) => ({
             skuId,
@@ -487,14 +488,21 @@ function Formulario({
             </p>
           )}
           <BuscaCategoria
-            escolher={(c, ficha) => {
+            produtoId={produtoId}
+            escolher={(c, ficha, sugeridas) => {
               setCategoria(c);
               setAtributos(ficha);
-              setRespostas([]);
+              setRespostas(sugeridas);
             }}
           />
         </div>
 
+        {atributos.length > 0 && respostas.length > 0 && (
+          <p className={NOTA}>
+            O que já veio preenchido saiu do cadastro ou do último envio desta categoria. Confira
+            antes de enviar.
+          </p>
+        )}
         {atributos.map((a) => {
           const r = respostas.find((x) => x.id === a.id);
           const id = `ficha-${a.id}`;
@@ -639,9 +647,15 @@ function Formulario({
 }
 
 function BuscaCategoria({
+  produtoId,
   escolher,
 }: {
-  escolher: (c: CategoriaSugerida, ficha: AtributoCategoria[]) => void;
+  produtoId: string;
+  escolher: (
+    c: CategoriaSugerida,
+    ficha: AtributoCategoria[],
+    sugeridas: RespostaAtributo[],
+  ) => void;
 }) {
   const [termo, setTermo] = useState("");
   const buscar = useMutation({
@@ -650,11 +664,11 @@ function BuscaCategoria({
   const marcar = useMutation({
     mutationFn: async (c: CategoriaSugerida) => ({
       c,
-      r: await fichaDaCategoriaTiktok({ data: { categoriaId: c.id } }),
+      r: await fichaDaCategoriaTiktok({ data: { categoriaId: c.id, produtoId } }),
     }),
     onSuccess: ({ c, r }) => {
       if (!r.ok) return;
-      escolher(c, r.atributos);
+      escolher(c, r.atributos, r.sugeridas);
       buscar.reset();
       setTermo("");
     },

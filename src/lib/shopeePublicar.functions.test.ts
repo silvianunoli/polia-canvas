@@ -67,6 +67,12 @@ const produto = vi.hoisted(() => ({
   urlDaFoto: (c: string) => `https://s/${c}`,
 }));
 vi.mock("./shopeeProduto.server", () => produto);
+const memoria = vi.hoisted(() => ({
+  categoriaGuardada: vi.fn(),
+  dadosParaPreencher: vi.fn(),
+  guardarRespostas: vi.fn(),
+}));
+vi.mock("./fichaAnuncio.server", () => memoria);
 
 import {
   atualizarAnuncioShopee,
@@ -138,6 +144,7 @@ beforeEach(() => {
   for (const g of [api, acesso, comum, produto])
     for (const f of Object.values(g)) if (vi.isMockFunction(f)) f.mockReset();
   update.mockReset();
+  memoria.guardarRespostas.mockReset().mockResolvedValue(undefined);
   Object.assign(banco, { vinculos: { data: [], error: null }, filtros: [], apagou: 0 });
   banco.rpc.mockReset().mockResolvedValue({ data: "dono", error: null });
   comum.temPro.mockResolvedValue(true);

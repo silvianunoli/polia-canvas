@@ -20,6 +20,7 @@ import {
   TIPOS_ANUNCIO,
   fichaSemResposta,
   problemasDoAnuncio,
+  type CampoFicha,
   type RespostaFicha,
   type TipoAnuncio,
 } from "@/lib/mercadoLivrePublicar";
@@ -224,7 +225,8 @@ function Formulario({
   const [categorias, setCategorias] = useState(inicial.categorias);
   const [categoriaId, setCategoriaId] = useState(inicial.categorias[0]?.id ?? "");
   const [termo, setTermo] = useState("");
-  const [respostas, setRespostas] = useState<RespostaFicha[]>([]);
+  /** Só o que ela mexeu; o resto vem do que a Pólia já sabe. */
+  const [mexidas, setMexidas] = useState<RespostaFicha[]>([]);
   const [tipo, setTipo] = useState<TipoAnuncio>("gold_special");
   const [preco, setPreco] = useState(
     inicial.preco ? inicial.preco.toFixed(2).replace(".", ",") : "",
@@ -242,13 +244,21 @@ function Formulario({
   const [tentou, setTentou] = useState(false);
 
   const ficha = useQuery({
-    queryKey: ["ml-ficha", categoriaId],
-    queryFn: () => fichaDaCategoriaMl({ data: { categoriaId } }),
+    queryKey: ["ml-ficha", categoriaId, produtoId],
+    queryFn: () => fichaDaCategoriaMl({ data: { categoriaId, produtoId } }),
     enabled: !!categoriaId,
     staleTime: Infinity,
+    // Voltar do cadastro com a ficha mudada tem que ler de novo.
+    gcTime: 0,
     refetchOnWindowFocus: false,
   });
   const campos = ficha.data?.ok ? ficha.data.campos : [];
+  const respostas: RespostaFicha[] = [
+    ...(ficha.data?.ok ? ficha.data.sugeridas : []).filter(
+      (s) => !mexidas.some((m) => m.id === s.id),
+    ),
+    ...mexidas,
+  ];
   const tarifa = useQuery({
     queryKey: ["ml-tarifa", categoriaId, tipo, precoConferido],
     queryFn: () => tarifaDoAnuncioMl({ data: { categoriaId, tipo, preco: precoConferido } }),
@@ -264,7 +274,7 @@ function Formulario({
       if (!r.ok || !r.categorias.length) return;
       setCategorias(r.categorias);
       setCategoriaId(r.categorias[0].id);
-      setRespostas([]);
+      setMexidas([]);
     },
   });
   const podeBuscar = termo.trim().length >= 2 && !buscar.isPending;
@@ -294,7 +304,17 @@ function Formulario({
   const enviar = useMutation({
     mutationFn: () =>
       criarAnuncioMl({
-        data: { produtoId, titulo, descricao, categoriaId, tipo, respostas, ligar, ...valores },
+        data: {
+          produtoId,
+          titulo,
+          descricao,
+          categoriaId,
+          categoriaNome: categorias.find((c) => c.id === categoriaId)?.nome.slice(0, 300),
+          tipo,
+          respostas: respostas.map(({ id, valorId, texto }) => ({ id, valorId, texto })),
+          ligar,
+          ...valores,
+        },
       }),
     onSuccess: (r) => {
       if (r.ok) qc.invalidateQueries({ queryKey: [CHAVE_STATUS_ML] });
@@ -307,7 +327,7 @@ function Formulario({
       ? enviar.data.error
       : null;
   const responder = (r: RespostaFicha) =>
-    setRespostas((atual) => [...atual.filter((x) => x.id !== r.id), r]);
+    setMexidas((atual) => [...atual.filter((x) => x.id !== r.id), r]);
 
   if (enviar.data?.ok) {
     const r = enviar.data;
@@ -348,6 +368,50 @@ function Formulario({
       </div>
     );
   }
+
+  const opcionais = campos.filter((c) => !c.obrigatorio);
+  const preenchidos = opcionais.filter((c) =>
+    respostas.some((r) => r.id === c.id && (r.valorId || r.texto?.trim())),
+  ).length;
+  const campoDaFicha = (c: CampoFicha) => {
+    const r = respostas.find((x) => x.id === c.id);
+    const id = `ficha-${c.id}`;
+    const escrita = c.texto && !r?.valorId;
+    return (
+      <div key={`${categoriaId}-${c.id}`}>
+        <label htmlFor={id} className={ROTULO}>
+          {c.nome}
+          {c.unidade ? ` (${c.unidade})` : ""}
+        </label>
+        {c.opcoes.length > 0 && (
+          <select
+            id={id}
+            className={CAMPO}
+            value={r?.valorId ?? ""}
+            onChange={(e) => responder({ id: c.id, valorId: e.target.value || null })}
+          >
+            <option value="">{c.texto ? "Escolher ou escrever abaixo..." : "Escolher..."}</option>
+            {c.opcoes.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.nome}
+              </option>
+            ))}
+          </select>
+        )}
+        {escrita && (
+          <input
+            id={c.opcoes.length ? `${id}-texto` : id}
+            aria-label={c.opcoes.length ? `${c.nome}, escrever` : undefined}
+            className={`${CAMPO} ${c.opcoes.length ? "mt-2" : ""}`}
+            inputMode={c.unidade ? "decimal" : undefined}
+            maxLength={200}
+            value={r?.texto ?? ""}
+            onChange={(e) => responder({ id: c.id, texto: e.target.value })}
+          />
+        )}
+      </div>
+    );
+  };
 
   const ocupado = enviar.isPending;
   return (
@@ -426,7 +490,7 @@ function Formulario({
               value={categoriaId}
               onChange={(e) => {
                 setCategoriaId(e.target.value);
-                setRespostas([]);
+                setMexidas([]);
               }}
             >
               <option value="">Escolher...</option>
@@ -492,47 +556,24 @@ function Formulario({
             </button>
           </div>
         )}
-        {campos.map((c) => {
-          const r = respostas.find((x) => x.id === c.id);
-          const id = `ficha-${c.id}`;
-          const escrita = c.texto && !r?.valorId;
-          return (
-            <div key={`${categoriaId}-${c.id}`}>
-              <label htmlFor={id} className={ROTULO}>
-                {c.nome}
-                {c.unidade ? ` (${c.unidade})` : ""}
-              </label>
-              {c.opcoes.length > 0 && (
-                <select
-                  id={id}
-                  className={CAMPO}
-                  value={r?.valorId ?? ""}
-                  onChange={(e) => responder({ id: c.id, valorId: e.target.value || null })}
-                >
-                  <option value="">
-                    {c.texto ? "Escolher ou escrever abaixo..." : "Escolher..."}
-                  </option>
-                  {c.opcoes.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.nome}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {escrita && (
-                <input
-                  id={c.opcoes.length ? `${id}-texto` : id}
-                  aria-label={c.opcoes.length ? `${c.nome}, escrever` : undefined}
-                  className={`${CAMPO} ${c.opcoes.length ? "mt-2" : ""}`}
-                  inputMode={c.unidade ? "decimal" : undefined}
-                  maxLength={200}
-                  value={r?.texto ?? ""}
-                  onChange={(e) => responder({ id: c.id, texto: e.target.value })}
-                />
-              )}
-            </div>
-          );
-        })}
+        {!!ficha.data?.ok && ficha.data.sugeridas.length > 0 && (
+          <p className={NOTA}>
+            O que já veio preenchido saiu do cadastro ou do último anúncio desta categoria. Confira
+            antes de criar.
+          </p>
+        )}
+        {campos.filter((c) => c.obrigatorio).map(campoDaFicha)}
+        {opcionais.length > 0 && (
+          <details className="rounded-xl border border-[var(--line)] bg-white p-4">
+            <summary className="min-h-11 cursor-pointer font-sans text-[14px] font-medium text-[var(--ink)]">
+              Mais dados da ficha ({preenchidos} de {opcionais.length} preenchidos)
+            </summary>
+            <p className={`${NOTA} mb-4`}>
+              Opcionais. O Mercado Livre mostra esses dados na página do anúncio.
+            </p>
+            <div className="space-y-4">{opcionais.map(campoDaFicha)}</div>
+          </details>
+        )}
 
         <fieldset>
           <legend className={ROTULO}>Pacote pronto para envio</legend>

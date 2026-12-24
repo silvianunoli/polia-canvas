@@ -573,6 +573,25 @@ const LISTA = [
         ],
       },
       {
+        titulo: "Deixar o anúncio quase pronto no cadastro",
+        itens: [
+          'Em "Cadastro de produtos", abra o produto e, na seção "Marketplaces", clique em "Ficha do anúncio".',
+          "Preencha marca, modelo, material, cor e medidas da peça. Marca em branco usa o nome do negócio.",
+          'Em "Outras características", escreva o nome igual ao do marketplace, como "Quantidade de folhas", e o valor.',
+          'Peso, medidas do pacote e prazo de produção também ficam aqui. Quem tem a Loja da marca preenche em "Na loja".',
+          'Em "Anunciar produto", a ficha abre com esses dados. Confira antes de criar o anúncio.',
+        ],
+      },
+      {
+        titulo: "Criar um anúncio no Mercado Livre",
+        itens: [
+          'No cartão do Mercado Livre, clique em "Anunciar produto" e escolha um produto com foto.',
+          "Confira título, descrição, categoria, ficha, medidas do pacote, tipo de anúncio e preço.",
+          'Em "Quantidade à venda", o Mercado Livre exige um número. Peça por encomenda: coloque quantas dá pra produzir no prazo.',
+          'Clique em "Criar anúncio pausado". Depois, em Anúncios, no Mercado Livre, procure entre os pausados, confira e reative.',
+        ],
+      },
+      {
         titulo: "Deixar o estoque por conta da Pólia",
         itens: [
           'Com o canal conectado, ligue a chave "A Pólia cuida do estoque" no cartão da integração.',
@@ -587,7 +606,9 @@ const LISTA = [
       "No Mercado Livre, quantidade zero pausa o anúncio. Anúncio no Full continua com o estoque do Mercado Livre.",
       "Produto ou variação que nunca teve movimento de estoque começa com a quantidade que está no anúncio. Quem já tem movimento continua com o estoque da Pólia.",
       "No Mercado Livre, o produto novo vem também com fotos (até 5), descrição, peso e medidas da embalagem, quando o anúncio tem.",
-      'Criar anúncio no Mercado Livre pela Pólia ainda está em teste e não abre pra todas as contas. Onde já está liberado, "Anunciar produto" cria o anúncio e pausa em seguida. Pra colocar no ar, ative em Anúncios, no Mercado Livre. Peça por encomenda não precisa de estoque na Pólia: a quantidade fica só no anúncio.',
+      "Produto com variações ainda não vira anúncio do Mercado Livre pela Pólia: crie direto por lá e ligue depois.",
+      "O EAN oficial, da GS1, vai junto com o anúncio. O que a Pólia gera é de uso interno e fica só no cadastro.",
+      "Produto que não controla estoque na Pólia continua assim depois de anunciado: a quantidade fica só no Mercado Livre, e é lá que se muda.",
       "A Pólia não coloca anúncio no ar, não responde compradora e não guarda dados de quem comprou.",
       'O TikTok Shop ainda está em teste e não abre pra todas as contas. Onde já está liberado, "Anunciar produto" envia um produto da Pólia como rascunho, e a publicação é feita na Central do Vendedor do TikTok. Se a categoria sugerida não vier ou vier errada, use "Procurar categoria". Os "Dados fiscais" do cadastro não vão pela integração: a tela mostra eles pra colar na Central do Vendedor.',
       'Na lista de "Anunciar produto", cada produto já enviado mostra a situação no TikTok (rascunho, em análise, no ar ou reprovado, com o motivo quando o TikTok informa). Mudança no cadastro ou no TikTok não passa sozinha de um lado pro outro. Pra levar da Pólia pro TikTok, abra "Anunciar produto", clique em "Atualizar anúncio" e marque o que vai: "Preço", "Título e descrição", "Fotos do cadastro" ou "Peso e medidas do pacote". Rascunho continua rascunho; em anúncio no ar, o preço vale na hora e o restante passa pela análise do TikTok. O envio já liga o anúncio ao produto da Pólia; se algum ficar sem ligação, a lista mostra o botão "Ligar ao produto".',

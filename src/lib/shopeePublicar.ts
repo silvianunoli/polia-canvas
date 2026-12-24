@@ -169,6 +169,23 @@ export function camposVisiveis(campos: CampoShopee[], respostas: RespostaShopee[
   });
 }
 
+/**
+ * Preenche os campos e, nas opções escolhidas, os que elas abrem. `preencher` é a regra
+ * comum dos marketplaces (fichaAnuncio.ts).
+ */
+export function sugerirNaArvore(
+  campos: CampoShopee[],
+  preencher: (campos: CampoShopee[]) => RespostaShopee[],
+): RespostaShopee[] {
+  if (!campos.length) return [];
+  const respostas = preencher(campos);
+  const abertos = campos.flatMap((c) => {
+    const valorId = respostas.find((r) => r.id === c.id)?.valorId;
+    return c.opcoes.find((o) => o.id === valorId)?.filhos ?? [];
+  });
+  return [...respostas, ...sugerirNaArvore(abertos, preencher)];
+}
+
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 /** O texto no formato que a Shopee espera, ou null quando não serve. */
@@ -269,6 +286,7 @@ export function corpoDasVariacoes(itemId: string, eixos: string[], itens: ItemSh
       tier_index: posicao(itens, eixos, i),
       original_price: i.preco,
       ...(i.codigo ? { model_sku: i.codigo } : {}),
+      ...(i.ean ? { gtin_code: i.ean } : {}),
       seller_stock: [{ stock: i.quantidade }],
     })),
   };
@@ -480,6 +498,7 @@ export function corpoDoAnuncio(p: {
     original_price: p.itens[0].preco,
     seller_stock: [{ stock: unico?.quantidade ?? 0 }],
     ...(unico?.codigo ? { item_sku: unico.codigo } : {}),
+    ...(unico?.ean ? { gtin_code: unico.ean } : {}),
     ...(p.prazoDias > p.limites.prazoNormal
       ? { pre_order: { is_pre_order: true, days_to_ship: p.prazoDias } }
       : {}),

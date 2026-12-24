@@ -45,6 +45,14 @@ export interface Produto {
   sob_medida?: boolean;
   /** Dados da nota fiscal (jsonb, ver lib/dadosFiscais). */
   fiscal?: unknown;
+  /** Dados que os marketplaces pedem (jsonb, ver lib/fichaAnuncio). */
+  ficha_anuncio?: unknown;
+  /** Pacote pronto para envio. */
+  peso_kg?: number | null;
+  altura_cm?: number | null;
+  largura_cm?: number | null;
+  comprimento_cm?: number | null;
+  prazo_dias_uteis?: number | null;
   /** Código da marca, único por conta. Variação tem o dela (produto_skus). */
   sku?: string | null;
   /** Só números (ver lib/codigosProduto). Começa com 2 quando a Pólia gerou. */

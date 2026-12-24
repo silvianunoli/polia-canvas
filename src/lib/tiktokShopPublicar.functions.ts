@@ -45,11 +45,15 @@ import {
   type ItemRascunho,
   type Pacote,
 } from "./tiktokShopPublicar";
+import { eanOficial } from "@/lib/codigosProduto";
+import { preencherFicha, type RespostaComum } from "./fichaAnuncio";
+import { categoriaGuardada, dadosParaPreencher, guardarRespostas } from "./fichaAnuncio.server";
 
 // "Anunciar no TikTok" (Fase 7, direção B, VND-09): um produto da Pólia vira
 // rascunho na loja dela. Toda leitura e escrita aqui é filtrada pelo user_id da
 // sessão; o que vem da tela é revalidado antes de ir para o TikTok.
 
+const CANAL = "tiktok_shop";
 const BUCKET = "produtos-fotos";
 
 async function liberar(
@@ -185,7 +189,7 @@ async function carregarProduto(
   const { data } = await supabaseAdmin
     .from("produtos")
     .select(
-      "nome, tipo, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, eixos_variacao, fiscal, sku",
+      "nome, tipo, descricao, foto_url, preco_venda, peso_kg, altura_cm, largura_cm, comprimento_cm, eixos_variacao, fiscal, sku, ean",
     )
     .eq("user_id", userId)
     .eq("id", produtoId)
@@ -204,6 +208,7 @@ async function carregarProduto(
     eixos_variacao: unknown;
     fiscal: unknown;
     sku: string | null;
+    ean: string | null;
   } | null;
   if (!p || p.tipo !== "fisico") return falha("Esse produto não pode ser anunciado.");
 
@@ -219,7 +224,7 @@ async function carregarProduto(
   const [{ data: skusBanco }, { data: fotosBanco }, { data: custos }] = await Promise.all([
     supabaseAdmin
       .from("produto_skus")
-      .select("id, variacao, sku, preco_venda")
+      .select("id, variacao, sku, ean, preco_venda")
       .eq("user_id", userId)
       .eq("produto_id", produtoId)
       .eq("arquivado", false)
@@ -238,7 +243,13 @@ async function carregarProduto(
   ]);
   const skus =
     (skusBanco as unknown as
-      | { id: string; variacao: string | null; sku: string | null; preco_venda: number | null }[]
+      | {
+          id: string;
+          variacao: string | null;
+          sku: string | null;
+          ean: string | null;
+          preco_venda: number | null;
+        }[]
       | null) ?? [];
   const { data: saldos } = skus.length
     ? await supabaseAdmin
@@ -264,12 +275,22 @@ async function carregarProduto(
   const itens: ItemRascunho[] = skus.length
     ? skus.map((s) => ({
         skuId: s.id,
-        codigo: s.sku?.trim() || null,
+        codigo: s.sku?.trim() || (skus.length === 1 && p.sku?.trim()) || null,
+        ean: eanOficial(s.ean || (skus.length === 1 ? p.ean : null)),
         variacao: s.variacao?.trim() || null,
         preco: preco(s.preco_venda),
         quantidade: Math.max(0, Math.floor(saldoDe.get(s.id) ?? 0)),
       }))
-    : [{ skuId: null, codigo: p.sku, variacao: null, preco: preco(null), quantidade: 0 }];
+    : [
+        {
+          skuId: null,
+          codigo: p.sku,
+          ean: eanOficial(p.ean),
+          variacao: null,
+          preco: preco(null),
+          quantidade: 0,
+        },
+      ];
 
   let fotos = ((fotosBanco as unknown as { path: string }[] | null) ?? []).map((f) => f.path);
   if (!fotos.length) {
@@ -304,6 +325,8 @@ export type RascunhoPreparado = {
   itens: ItemRascunho[];
   categoria: CategoriaSugerida | null;
   atributos: AtributoCategoria[];
+  /** O que o cadastro e os envios anteriores já respondem. */
+  sugeridas: RespostaComum[];
   /** A API do TikTok não recebe: a tela mostra pra colar na Central do Vendedor. */
   fiscal: DadosFiscais;
 };
@@ -313,6 +336,20 @@ const prepararInput = z.object({
   titulo: z.string().trim().max(LIMITES_TIKTOK.tituloMax).optional(),
   descricao: z.string().trim().max(LIMITES_TIKTOK.descricaoMax).optional(),
 });
+
+/** Com lista, a tela do TikTok só deixa escolher: texto escrito não apareceria. */
+async function sugeridasPara(
+  userId: string,
+  produtoId: string,
+  categoriaId: string,
+  atributos: AtributoCategoria[],
+): Promise<RespostaComum[]> {
+  const dados = await dadosParaPreencher({ userId, canal: CANAL, produtoId, categoriaId });
+  return preencherFicha(
+    atributos.map((a) => ({ ...a, texto: !a.opcoes.length, unidades: [] })),
+    dados,
+  );
+}
 
 /** Monta a tela de revisão: dados do produto e a categoria que o TikTok sugere. Não grava nada. */
 export const prepararRascunhoTiktok = createServerFn({ method: "POST" })
@@ -331,18 +368,25 @@ export const prepararRascunhoTiktok = createServerFn({ method: "POST" })
 
       const titulo = (data.titulo || produto.nome).slice(0, LIMITES_TIKTOK.tituloMax);
       const descricao = data.descricao ?? produto.descricao;
-      const sugestao = await recomendarCategoria({
-        ...acesso,
-        titulo,
-        descricaoHtml: descricaoHtml(descricao),
-      });
-      let atributos: AtributoCategoria[] = [];
-      if (sugestao.categoria) {
-        const r = await atributosDaCategoria({ ...acesso, categoriaId: sugestao.categoria.id });
-        if (r.error)
-          return { ok: false, error: "O TikTok não devolveu a ficha da categoria. Tenta de novo." };
-        atributos = r.atributos;
+      // Na abertura vale a categoria do último envio; "Sugerir de novo" pergunta ao TikTok.
+      let categoria =
+        data.titulo === undefined
+          ? await categoriaGuardada(context.userId, CANAL, data.produtoId)
+          : null;
+      let r = categoria
+        ? await atributosDaCategoria({ ...acesso, categoriaId: categoria.id })
+        : null;
+      if (!r || r.error) {
+        ({ categoria } = await recomendarCategoria({
+          ...acesso,
+          titulo,
+          descricaoHtml: descricaoHtml(descricao),
+        }));
+        r = categoria ? await atributosDaCategoria({ ...acesso, categoriaId: categoria.id }) : null;
       }
+      if (r?.error)
+        return { ok: false, error: "O TikTok não devolveu a ficha da categoria. Tenta de novo." };
+      const atributos = r?.atributos ?? [];
       return {
         ok: true,
         rascunho: {
@@ -353,8 +397,11 @@ export const prepararRascunhoTiktok = createServerFn({ method: "POST" })
             (f) => supabaseAdmin.storage.from(BUCKET).getPublicUrl(f).data.publicUrl,
           ),
           itens: produto.itens,
-          categoria: sugestao.categoria,
+          categoria,
           atributos,
+          sugeridas: categoria
+            ? await sugeridasPara(context.userId, data.produtoId, categoria.id, atributos)
+            : [],
           fiscal: produto.fiscal,
         },
       };
@@ -388,19 +435,33 @@ export const buscarCategoriasTiktok = createServerFn({ method: "POST" })
 export const fichaDaCategoriaTiktok = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ categoriaId: z.string().regex(/^\d{1,30}$/) }).parse(input),
+    z
+      .object({ categoriaId: z.string().regex(/^\d{1,30}$/), produtoId: z.string().uuid() })
+      .parse(input),
   )
   .handler(
     async ({
       data,
       context,
-    }): Promise<{ ok: false; error: string } | { ok: true; atributos: AtributoCategoria[] }> => {
+    }): Promise<
+      | { ok: false; error: string }
+      | { ok: true; atributos: AtributoCategoria[]; sugeridas: RespostaComum[] }
+    > => {
       const { acesso, error } = await liberar(context.userId);
       if (!acesso) return { ok: false, error: error ?? "O TikTok Shop não está conectado." };
       const r = await atributosDaCategoria({ ...acesso, categoriaId: data.categoriaId });
       if (r.error)
         return { ok: false, error: "O TikTok não devolveu a ficha da categoria. Tenta de novo." };
-      return { ok: true, atributos: r.atributos };
+      return {
+        ok: true,
+        atributos: r.atributos,
+        sugeridas: await sugeridasPara(
+          context.userId,
+          data.produtoId,
+          data.categoriaId,
+          r.atributos,
+        ),
+      };
     },
   );
 
@@ -409,6 +470,7 @@ const enviarInput = z.object({
   titulo: z.string().trim().min(1).max(LIMITES_TIKTOK.tituloMax),
   descricao: z.string().trim().min(1).max(LIMITES_TIKTOK.descricaoMax),
   categoriaId: z.string().regex(/^\d{1,30}$/),
+  categoriaNome: z.string().max(300).optional(),
   pacote: z.object({
     pesoKg: z.number().positive().max(LIMITES_TIKTOK.pesoKgMax),
     alturaCm: z.number().positive().max(LIMITES_TIKTOK.medidaCmMax),
@@ -534,6 +596,14 @@ export const enviarRascunhoTiktok = createServerFn({ method: "POST" })
       .update({ tiktok_produto_id: criado.produtoId } as never)
       .eq("user_id", context.userId)
       .eq("id", data.produtoId);
+
+    await guardarRespostas({
+      userId: context.userId,
+      canal: CANAL,
+      produtoId: data.produtoId,
+      categoria: { id: data.categoriaId, nome: data.categoriaNome },
+      respostas: data.atributos,
+    }).catch(() => null);
 
     const ligado = itens.some((i) => !i.skuId)
       ? (

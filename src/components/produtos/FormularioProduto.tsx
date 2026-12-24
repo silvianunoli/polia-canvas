@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowLeft, Calculator, ImageUp, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { hojeISO } from "@/lib/data.functions";
-import { temVitrine } from "@/lib/planos";
+import { temProjete, temVitrine } from "@/lib/planos";
 import { useUserMeta } from "@/hooks/useUserMeta";
 import { FOTO_TIPOS, MAX_FOTOS_PRODUTO } from "@/lib/loja";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,9 +37,17 @@ import { CategoriaDaVitrine } from "./CategoriaDaVitrine";
 import { useLojaDoProduto } from "./useLojaDoProduto";
 import { Calculadora } from "./Calculadora";
 import { DadosFiscais } from "./DadosFiscais";
+import { FichaDoAnuncio } from "./FichaDoAnuncio";
 import { CodigosDoProduto } from "./CodigosDoProduto";
 import { salvarCodigosDasVariacoes, type VariacaoComCodigos } from "./codigosDados";
 import { codigosParaSalvar, problemaDosCodigos, type Codigos } from "@/lib/codigosProduto";
+import {
+  envioParaSalvar,
+  fichaParaSalvar,
+  lerFichaAnuncio,
+  problemaDaFicha,
+  problemaDoEnvio,
+} from "@/lib/fichaAnuncio";
 import { fiscalParaSalvar, lerFiscal, problemaDoFiscal } from "@/lib/dadosFiscais";
 import { useDadosDaCalculadora } from "./useDadosDaCalculadora";
 import { useCustosMarca } from "@/components/financeiro/custosMarcaDados";
@@ -128,6 +136,18 @@ export function FormularioProduto({
   const [canal, setCanal] = useState(produtoEdit?.canal ?? "");
   const [fiscal, setFiscal] = useState(() => lerFiscal(produtoEdit?.fiscal));
   const [fiscalMudou, setFiscalMudou] = useState(false);
+  // Ficha do anúncio (VND-49): o que os marketplaces pedem além do cadastro.
+  const [ficha, setFicha] = useState(() => lerFichaAnuncio(produtoEdit?.ficha_anuncio));
+  const [fichaMudou, setFichaMudou] = useState(false);
+  const emTexto = (n: number | null | undefined) => (n == null ? "" : String(n).replace(".", ","));
+  const [envio, setEnvio] = useState(() => ({
+    pesoKg: emTexto(produtoEdit?.peso_kg),
+    alturaCm: emTexto(produtoEdit?.altura_cm),
+    larguraCm: emTexto(produtoEdit?.largura_cm),
+    comprimentoCm: emTexto(produtoEdit?.comprimento_cm),
+    prazo: emTexto(produtoEdit?.prazo_dias_uteis),
+  }));
+  const [envioMudou, setEnvioMudou] = useState(false);
   const [codigos, setCodigos] = useState<Codigos>({
     sku: produtoEdit?.sku ?? "",
     ean: produtoEdit?.ean ?? "",
@@ -153,6 +173,9 @@ export function FormularioProduto({
   // Acréscimo por marketplace (ONE-259), pro preço de cada canal no Resumo.
   const custosMarca = useCustosMarca(userId);
   const ehPro = temVitrine(meta.plano);
+  const temFicha = tipo === "fisico" && temProjete(meta.plano);
+  // Com a Loja da marca, pacote e prazo são os do bloco "Na loja" (mesmas colunas).
+  const envioNaFicha = !loja.carregando && !loja.temLoja;
   const [naVitrine, setNaVitrine] = useState(produtoEdit?.no_catalogo ?? false);
   const [categoriaVitrine, setCategoriaVitrine] = useState(produtoEdit?.categoria_id ?? "");
   // Com a Loja da marca, a categoria é a do bloco "Na loja" (mesma coluna).
@@ -255,6 +278,20 @@ export function FormularioProduto({
       setErro(problemaFiscal);
       return;
     }
+    const problemaFicha = temFicha
+      ? (fichaMudou && problemaDaFicha(ficha)) ||
+        (envioNaFicha && envioMudou && problemaDoEnvio(envio)) ||
+        null
+      : null;
+    if (problemaFicha) {
+      setErro(problemaFicha);
+      return;
+    }
+    // Só o que mudou aqui: o resto do cadastro não apaga a ficha.
+    const daFicha = {
+      ...(temFicha && fichaMudou ? { ficha_anuncio: fichaParaSalvar(ficha) } : {}),
+      ...(temFicha && envioNaFicha && envioMudou ? envioParaSalvar(envio) : {}),
+    };
     const problemaCodigos = problemaDosCodigos(codigos, variacoesComCodigo);
     if (problemaCodigos) {
       setErro(problemaCodigos);
@@ -300,6 +337,7 @@ export function FormularioProduto({
         update.preco_promocional = precoPromocional.trim() ? num(precoPromocional) : null;
       // Só grava se mudou: tela que não leu a coluna não apaga os dados fiscais.
       if (fiscalMudou) update.fiscal = fiscalParaSalvar(fiscal);
+      Object.assign(update, daFicha);
       if (codigosMudaram) Object.assign(update, codigosParaSalvar(codigos));
       // A composição só muda quando ela usou a Calculadora aqui.
       if (breakdownMudou) update.calculadora_breakdown = breakdown as unknown as Json;
@@ -354,6 +392,7 @@ export function FormularioProduto({
           canal: canal.trim() || null,
           calculadora_breakdown: breakdown,
           ...(fiscalMudou ? { fiscal: fiscalParaSalvar(fiscal) } : {}),
+          ...daFicha,
           ...codigosParaSalvar(codigos),
           ...(ehPro
             ? {
@@ -474,7 +513,10 @@ export function FormularioProduto({
   const campoFotos = (
     <div>
       <p className="mb-1.5 text-[13px] font-medium text-[var(--ink)]">Fotos</p>
-      <ul className="grid grid-cols-3 gap-2 sm:max-w-[552px] sm:grid-cols-5" aria-label="Fotos do produto">
+      <ul
+        className="grid grid-cols-3 gap-2 sm:max-w-[552px] sm:grid-cols-5"
+        aria-label="Fotos do produto"
+      >
         {fotos.itens.map((f, i) => (
           <li key={f.chave} className="relative">
             <div className="aspect-square overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg)]">
@@ -524,8 +566,8 @@ export function FormularioProduto({
         )}
       </ul>
       <p id="fotos-produto-dica" className="mt-1.5 text-[12.5px] text-[var(--muted)]">
-        Até {MAX_FOTOS_PRODUTO} fotos, em JPG, PNG ou WEBP de até 3 MB. A primeira é a da vitrine e as fotos entram ao
-        salvar.
+        Até {MAX_FOTOS_PRODUTO} fotos, em JPG, PNG ou WEBP de até 3 MB. A primeira é a da vitrine e
+        as fotos entram ao salvar.
       </p>
       {fotoAviso && (
         <p role="alert" className="mt-1 text-[12.5px] text-[var(--danger)]">
@@ -657,6 +699,22 @@ export function FormularioProduto({
       onMudar={(v) => {
         setFiscal(v);
         setFiscalMudou(true);
+      }}
+    />
+  );
+
+  const blocoFicha = temFicha && (
+    <FichaDoAnuncio
+      valor={ficha}
+      onMudar={(v) => {
+        setFicha(v);
+        setFichaMudou(true);
+      }}
+      marcaPadrao={meta.businessName}
+      envio={envioNaFicha ? envio : null}
+      onMudarEnvio={(v) => {
+        setEnvio(v);
+        setEnvioMudou(true);
       }}
     />
   );
@@ -873,6 +931,7 @@ export function FormularioProduto({
           {blocoCodigos}
         </fieldset>
         <div>{campoCanal}</div>
+        {blocoFicha && <div className="mt-4">{blocoFicha}</div>}
         {blocoFiscal && <div className="mt-4">{blocoFiscal}</div>}
         {mensagemErro}
       </Modal>
@@ -970,6 +1029,8 @@ export function FormularioProduto({
           <Secao titulo="Códigos">{blocoCodigos}</Secao>
 
           <Secao titulo="Venda">{campoCanal}</Secao>
+
+          {blocoFicha && <Secao titulo="Marketplaces">{blocoFicha}</Secao>}
 
           {blocoFiscal && <Secao titulo="Nota fiscal">{blocoFiscal}</Secao>}
 
