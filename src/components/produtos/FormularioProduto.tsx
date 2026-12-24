@@ -610,10 +610,11 @@ export function FormularioProduto({
 
   const campoDescricao = (
     <Campo label="Descrição curta">
-      <input
+      <textarea
         value={descricao}
         onChange={(e) => setDescricao(e.target.value)}
-        className={INPUT}
+        rows={3}
+        className={`${INPUT} resize-y`}
         placeholder="ex: algodão pima, tamanho único"
       />
     </Campo>
