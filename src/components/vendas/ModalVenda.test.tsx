@@ -75,4 +75,19 @@ describe("ModalVenda", () => {
     expect(screen.queryByRole("button", { name: "Marcar como recebida" })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Fechar" }).length).toBeGreaterThan(0);
   });
+
+  it("diz de onde veio a taxa do TikTok Shop e esconde na cancelada", () => {
+    const mostrar = (extra: Partial<VendaLinha>) => {
+      cleanup();
+      render(<ModalVenda venda={{ ...venda, ...extra }} onClose={vi.fn()} onMudou={vi.fn()} />);
+    };
+    mostrar({});
+    expect(screen.getByText("Taxa estimada do TikTok Shop")).toBeTruthy();
+    mostrar({ taxaOrigem: "prevista" });
+    expect(screen.getByText("Taxa prevista pelo TikTok Shop")).toBeTruthy();
+    mostrar({ taxaOrigem: "real" });
+    expect(screen.getByText("Taxa do TikTok Shop")).toBeTruthy();
+    mostrar({ status: "cancelada" });
+    expect(screen.queryByText(/^Taxa/)).toBeNull();
+  });
 });

@@ -9,11 +9,19 @@ import {
 } from "../_shared/tiktokShop.ts";
 import { taxaTiktokDaVenda, taxaTiktokPelaRegraDela } from "../_shared/taxaTiktokShop.ts";
 import {
+  taxaDoExtrato,
+  taxasPrevistas,
+  type TaxaInformada,
+  type TransacaoPrevistaTiktok,
+} from "../_shared/taxaInformadaTiktok.ts";
+import {
   atualizarEstoqueTiktok,
   buscarPedidosAlterados,
   detalhePedidos,
   detalheProdutoTiktok,
+  extratoDoPedido,
   pedirTokenTiktok,
+  transacoesPrevistas,
   type CredenciaisTiktok,
 } from "../_shared/tiktokShopCliente.ts";
 
@@ -30,6 +38,9 @@ import {
 //    do estoque" ligado, manda o saldo para o TikTok (canal_fila_estoque,
 //    migração 20261024180000). Roda depois dos pedidos: a baixa da venda que
 //    acabou de entrar já vai junto.
+// 4. Taxa (VND-50): a venda entra com a taxa estimada; aqui ela vira a que o
+//    TikTok informa, primeiro a previsão e depois o extrato do repasse. Cada
+//    venda é conferida no máximo uma vez por hora.
 // Token renovado aqui quando falta menos de 5 minutos para vencer.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -39,6 +50,12 @@ const APP_SECRET = Deno.env.get("TIKTOK_SHOP_APP_SECRET") ?? "";
 const CANAL = "tiktok_shop";
 const MAX_EVENTOS = 100;
 const MAX_TENTATIVAS = 5;
+/** Vendas conferidas por loja a cada rodada; o resto fica para a próxima. */
+const MAX_TAXAS = 100;
+/** O extrato é uma chamada por pedido, então o teto por rodada é menor. */
+const MAX_EXTRATOS = 20;
+const HORA_MS = 60 * 60 * 1000;
+const DIA_MS = 24 * HORA_MS;
 const MARGEM_TOKEN_MS = 5 * 60 * 1000;
 const MSG_RECONECTAR = "A autorização do TikTok Shop venceu. Conecta de novo.";
 
@@ -331,6 +348,88 @@ async function enviarEstoque(
   return enviados;
 }
 
+/** Troca a taxa estimada pela que o TikTok informa. Devolve quantas vendas mudaram. */
+async function conferirTaxas(c: Conexao, acesso: Acesso): Promise<number> {
+  const { data, error: erroVendas } = await supabaseAdmin
+    .from("vendas")
+    .select("id, id_externo, created_at")
+    .eq("user_id", c.user_id)
+    .eq("canal", CANAL)
+    .not("id_externo", "is", null)
+    .neq("status", "cancelada")
+    .or("taxa_origem.is.null,taxa_origem.eq.prevista")
+    .or(
+      `taxa_conferida_em.is.null,taxa_conferida_em.lt.${new Date(Date.now() - HORA_MS).toISOString()}`,
+    )
+    .gte("created_at", new Date(Date.now() - 180 * DIA_MS).toISOString())
+    .order("taxa_conferida_em", { ascending: true, nullsFirst: true })
+    .limit(MAX_TAXAS);
+  if (erroVendas) {
+    console.error("[tiktok-sync] taxas: leitura das vendas falhou:", erroVendas.message);
+    return 0;
+  }
+  const vendas = (data as { id: string; id_externo: string; created_at: string }[] | null) ?? [];
+  if (!vendas.length) return 0;
+
+  // A venda entra quando é paga; a folga cobre pedido criado dias antes.
+  const maisAntiga = Math.min(...vendas.map((v) => Date.parse(v.created_at))) - 7 * DIA_MS;
+  const transacoes: TransacaoPrevistaTiktok[] = [];
+  let pagina: string | undefined;
+  let falhou = false;
+  for (let i = 0; i < 5; i++) {
+    const r = await transacoesPrevistas(cred, {
+      ...acesso,
+      desdeSegundos: Math.floor(maisAntiga / 1000),
+      pageToken: pagina,
+    });
+    if (r.error) {
+      falhou = true;
+      break;
+    }
+    transacoes.push(...r.transacoes);
+    if (!r.proximaPagina) break;
+    pagina = r.proximaPagina;
+  }
+  const previstas = taxasPrevistas(transacoes);
+  const naPrevisao = new Set(transacoes.map((t) => t.order_id));
+
+  const conferidas: string[] = [];
+  let extratos = 0;
+  let mudaram = 0;
+  for (const v of vendas) {
+    let informada: TaxaInformada | null = previstas.get(v.id_externo) ?? null;
+    let origem = "prevista";
+    if (!informada && !falhou && !naPrevisao.has(v.id_externo)) {
+      // Fora da previsão: ou o repasse já fechou, ou o TikTok ainda não calculou.
+      if (extratos >= MAX_EXTRATOS) continue;
+      extratos++;
+      const { extrato } = await extratoDoPedido(cred, { ...acesso, pedidoId: v.id_externo });
+      informada = taxaDoExtrato(extrato);
+      origem = "real";
+    }
+    conferidas.push(v.id);
+    if (!informada) continue;
+    const { data: ajustou, error } = await supabaseAdmin.rpc("ajustar_taxa_venda_canal", {
+      p_user_id: c.user_id,
+      p_canal: CANAL,
+      p_id_externo: v.id_externo,
+      p_receita: informada.receita,
+      p_taxa: informada.taxa,
+      p_custo_envio: informada.custoEnvio,
+      p_origem: origem,
+    });
+    if (error) console.error("[tiktok-sync] taxas: ajuste falhou:", error.message);
+    else if (ajustou === true) mudaram++;
+  }
+  // Marca também quem não teve resposta: a próxima tentativa espera uma hora.
+  if (conferidas.length)
+    await supabaseAdmin
+      .from("vendas")
+      .update({ taxa_conferida_em: new Date().toISOString() })
+      .in("id", conferidas);
+  return mudaram;
+}
+
 Deno.serve(async (req: Request) => {
   if (!(await autenticado(req))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
@@ -479,5 +578,12 @@ async function sincronizar() {
   // 3. Estoque Pólia → TikTok.
   const estoque = await enviarEstoque(conexoes, acessoDe);
 
-  return { varridos, eventos: eventos.length, vendas, estoque };
+  // 4. Taxa que o TikTok informa. Por último: se falhar, pedido e estoque já foram.
+  let taxas = 0;
+  for (const c of conexoes) {
+    const acesso = await acessoDe(c);
+    if (acesso) taxas += await conferirTaxas(c, acesso);
+  }
+
+  return { varridos, eventos: eventos.length, vendas, estoque, taxas };
 }

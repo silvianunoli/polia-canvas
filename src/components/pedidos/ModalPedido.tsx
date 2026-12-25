@@ -18,6 +18,7 @@ import {
   liquidoDoPedido,
   pagamentoVemDoCanal,
   rotuloDaTaxa,
+  rotuloDaTaxaDaVenda,
   rotuloDoPagamento,
 } from "@/lib/pagamentoPedido";
 import { num } from "@/components/produtos/tipos";
@@ -250,8 +251,11 @@ function BlocoPagamento({
         <p className="mb-1 text-[12px] font-medium text-[var(--ink-soft)]">Pagamento</p>
         <p className="text-[var(--ink)]">{rotuloDoPagamento(pedido.canal, pedido.forma)}</p>
         <p className="text-[var(--ink-soft)]">
-          {rotuloDaTaxa(pedido.canal)}: {fmt(pedido.taxaCanal)} · fica{" "}
-          {fmt(liquidoDoPedido(pedido.total, pedido.taxaCanal))}
+          {rotuloDaTaxaDaVenda(pedido.canal, pedido.taxaOrigem)}: {fmt(pedido.taxaCanal)}
+          {(pedido.custoEnvio ?? 0) > 0
+            ? ` · frete do envio: ${fmt(pedido.custoEnvio ?? 0)}`
+            : ""}{" "}
+          · fica {fmt(liquidoDoPedido(pedido.total, pedido.taxaCanal + (pedido.custoEnvio ?? 0)))}
         </p>
       </div>
     );

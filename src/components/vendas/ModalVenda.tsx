@@ -6,6 +6,7 @@ import { ConfirmarAcao } from "@/components/ui/ConfirmarAcao";
 import { TOKEN_BRIDGE_V3 } from "@/lib/uiTokenBridge";
 import { BTN_ACAO, BTN_ACAO_CONTORNO } from "@/lib/botoes";
 import { fmt, fmtData } from "@/components/produtos/tipos";
+import { rotuloDaTaxaDaVenda } from "@/lib/pagamentoPedido";
 import { CANAL_LABEL, lucroDaVenda, valorRecebidoDaVenda } from "@/lib/vendas";
 import { cancelarVenda, receberVenda, type VendaLinha } from "./dados";
 
@@ -114,8 +115,14 @@ export function ModalVenda({
               {venda.desconto > 0 && <Linha rotulo="Desconto" valor={`-${fmt(venda.desconto)}`} />}
               {venda.frete > 0 && <Linha rotulo="Frete cobrado" valor={fmt(venda.frete)} />}
               <Linha rotulo="Total" valor={fmt(venda.total)} forte />
-              {venda.taxaCanal > 0 && <Linha rotulo="Taxa" valor={`-${fmt(venda.taxaCanal)}`} />}
-              {(venda.custoEnvio ?? 0) > 0 && (
+              {/* Venda cancelada não paga taxa: o dinheiro não entra. */}
+              {venda.status !== "cancelada" && venda.taxaCanal > 0 && (
+                <Linha
+                  rotulo={rotuloDaTaxaDaVenda(venda.canal, venda.taxaOrigem)}
+                  valor={`-${fmt(venda.taxaCanal)}`}
+                />
+              )}
+              {venda.status !== "cancelada" && (venda.custoEnvio ?? 0) > 0 && (
                 <Linha rotulo="Frete do envio" valor={`-${fmt(venda.custoEnvio ?? 0)}`} />
               )}
               {venda.status !== "cancelada" && (

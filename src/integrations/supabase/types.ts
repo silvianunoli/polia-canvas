@@ -2454,6 +2454,8 @@ export type Database = {
           status: string
           subtotal: number
           taxa_canal: number
+          taxa_conferida_em: string | null
+          taxa_origem: string | null
           total: number
           updated_at: string
           user_id: string
@@ -2478,6 +2480,8 @@ export type Database = {
           status?: string
           subtotal: number
           taxa_canal?: number
+          taxa_conferida_em?: string | null
+          taxa_origem?: string | null
           total: number
           updated_at?: string
           user_id: string
@@ -2502,6 +2506,8 @@ export type Database = {
           status?: string
           subtotal?: number
           taxa_canal?: number
+          taxa_conferida_em?: string | null
+          taxa_origem?: string | null
           total?: number
           updated_at?: string
           user_id?: string

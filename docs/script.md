@@ -735,3 +735,10 @@ Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (
 - `anuncio_respostas` guarda, por produto e canal, a categoria e as respostas do último envio. Regra de preenchimento em `src/lib/fichaAnuncio.ts`: cadastro, último envio do produto, último da mesma categoria (sem o que muda de peça para peça) e nome do negócio como marca.
 - Mercado Livre: produto sem linha de estoque voltou a levar o SKU do cadastro; campos opcionais da categoria aparecem. EAN oficial vai para os três canais; o interno, nunca.
 - Ordem: aplicar `20261224205000_ficha_do_anuncio.sql` ANTES do deploy (o cadastro lê a coluna) e a novidade depois.
+
+## 2026-12-24: Taxa que o TikTok informa em Vendas (VND-50)
+
+- A taxa era só estimada pela tabela e deixava de fora Frete Grátis não marcado e comissão de criador (pedido real: R$ 8,99 contra R$ 14,10).
+- `tiktok-sync`, passo 4: lê a previsão (`/finance/202507/orders/unsettled`) e, fora dela, o extrato do pedido (`/finance/202501/orders/{id}/statement_transactions`), no máximo uma vez por hora por venda. Regra em `_shared/taxaInformadaTiktok.ts`: o sinal sai da conta receita menos repasse; conta que não fecha é ignorada.
+- RPC `ajustar_taxa_venda_canal` (service role): corrige `taxa_canal` e `custo_envio`, grava `taxa_origem` e acompanha o lançamento, menos quando ela editou o valor. Receita diferente do total (devolução) não mexe em nada.
+- Venda cancelada não mostra taxa. Ordem: migration `20261224230000`, edge function `tiktok-sync`, depois o deploy do app (as telas leem `taxa_origem`).

@@ -26,6 +26,8 @@ export interface VendaLinha extends Venda {
    * entrada foi apagada lá (a FK zera). `undefined` quando a leitura não pediu.
    */
   lancamentoId?: string | null;
+  /** Marketplace: null = taxa estimada pela Pólia; prevista ou real = o canal informou. */
+  taxaOrigem?: "prevista" | "real" | null;
   subtotal: number;
   frete: number;
   total: number;
@@ -87,6 +89,7 @@ export type VendaBanco = {
   frete: number;
   taxa_canal: number;
   custo_envio?: number | null;
+  taxa_origem?: string | null;
   lancamento_id?: string | null;
   total: number;
   observacao: string | null;
@@ -106,6 +109,7 @@ export function vendaDoBanco(v: VendaBanco): VendaLinha {
     desconto: n(v.desconto),
     frete: n(v.frete),
     taxaCanal: n(v.taxa_canal),
+    taxaOrigem: v.taxa_origem === "prevista" || v.taxa_origem === "real" ? v.taxa_origem : null,
     custoEnvio: n(v.custo_envio ?? 0),
     total: n(v.total),
     observacao: v.observacao,
@@ -132,7 +136,7 @@ export function useVendas(userId: string | undefined, de: string, ate: string) {
       const { data, error } = await supabase
         .from("vendas")
         .select(
-          "id, canal, data, status, cliente_id, cliente_nome, subtotal, desconto, frete, taxa_canal, custo_envio, lancamento_id, total, observacao, venda_itens(produto_id, produto_nome, variacao, quantidade, preco_unitario, custo_unitario)",
+          "id, canal, data, status, cliente_id, cliente_nome, subtotal, desconto, frete, taxa_canal, taxa_origem, custo_envio, lancamento_id, total, observacao, venda_itens(produto_id, produto_nome, variacao, quantidade, preco_unitario, custo_unitario)",
         )
         .eq("user_id", userId!)
         .gte("data", de)

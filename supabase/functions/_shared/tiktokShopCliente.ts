@@ -10,6 +10,7 @@ import {
   type PedidoApiTiktok,
   type ProdutoApiTiktok,
 } from "./tiktokShop.ts";
+import type { ExtratoPedidoTiktok, TransacaoPrevistaTiktok } from "./taxaInformadaTiktok.ts";
 
 export type CredenciaisTiktok = { appKey: string; appSecret: string };
 
@@ -183,4 +184,46 @@ export async function atualizarEstoqueTiktok(
     corpo: p.corpo,
   });
   return { error: r.error };
+}
+
+/** Get Unsettled Transactions: previsão de repasse, do pedido mais novo para o mais antigo. */
+export async function transacoesPrevistas(
+  cred: CredenciaisTiktok,
+  p: { accessToken: string; shopCipher: string; desdeSegundos: number; pageToken?: string },
+) {
+  const r = await chamarApiTiktok<{
+    transactions?: TransacaoPrevistaTiktok[];
+    next_page_token?: string;
+  }>(cred, {
+    metodo: "GET",
+    path: "/finance/202507/orders/unsettled",
+    accessToken: p.accessToken,
+    shopCipher: p.shopCipher,
+    query: {
+      page_size: "100",
+      sort_field: "order_create_time",
+      sort_order: "DESC",
+      search_time_ge: String(p.desdeSegundos),
+      ...(p.pageToken ? { page_token: p.pageToken } : {}),
+    },
+  });
+  return {
+    transacoes: r.data?.transactions ?? [],
+    proximaPagina: r.data?.next_page_token || null,
+    error: r.error,
+  };
+}
+
+/** Get Transactions by Order: extrato do pedido depois do repasse. */
+export async function extratoDoPedido(
+  cred: CredenciaisTiktok,
+  p: { accessToken: string; shopCipher: string; pedidoId: string },
+) {
+  const r = await chamarApiTiktok<ExtratoPedidoTiktok>(cred, {
+    metodo: "GET",
+    path: `/finance/202501/orders/${encodeURIComponent(p.pedidoId)}/statement_transactions`,
+    accessToken: p.accessToken,
+    shopCipher: p.shopCipher,
+  });
+  return { extrato: r.data, error: r.error };
 }

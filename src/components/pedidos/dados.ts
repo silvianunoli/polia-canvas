@@ -30,7 +30,7 @@ export interface PedidoLinha extends VendaLinha {
 export const chavePedidos = (userId: string | undefined) => ["pedidos", userId] as const;
 
 const SELECT =
-  "id, canal, data, status, cliente_id, cliente_nome, subtotal, desconto, frete, taxa_canal, custo_envio, total, observacao, forma, cupom_codigo, andamento, entrega_em, entregue_em, venda_itens(produto_id, produto_nome, variacao, quantidade, preco_unitario, custo_unitario)";
+  "id, canal, data, status, cliente_id, cliente_nome, subtotal, desconto, frete, taxa_canal, taxa_origem, custo_envio, total, observacao, forma, cupom_codigo, andamento, entrega_em, entregue_em, venda_itens(produto_id, produto_nome, variacao, quantidade, preco_unitario, custo_unitario)";
 
 /**
  * Pedidos do quadro: abertos de qualquer data e entregues com entrega

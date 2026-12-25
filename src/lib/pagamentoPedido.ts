@@ -60,6 +60,18 @@ export function rotuloDaTaxa(canal: string): string {
 }
 
 /**
+ * Rótulo da taxa numa venda já registrada. No TikTok Shop a venda entra com a
+ * taxa estimada pela Pólia e depois recebe a que o TikTok informa (VND-50).
+ */
+export function rotuloDaTaxaDaVenda(
+  canal: string,
+  origem: "prevista" | "real" | null | undefined,
+): string {
+  if (canal !== "tiktok_shop" || origem === "real") return rotuloDaTaxa(canal);
+  return origem === "prevista" ? "Taxa prevista pelo TikTok Shop" : "Taxa estimada do TikTok Shop";
+}
+
+/**
  * Como o pagamento aparece no pedido: o marketplace pelo nome, a loja da
  * marca com "(Mercado Pago)", e "A definir" quando ninguém escolheu ainda.
  */
