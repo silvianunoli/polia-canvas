@@ -67,6 +67,7 @@ export function rotuloDaTaxaDaVenda(
   canal: string,
   origem: "prevista" | "real" | null | undefined,
 ): string {
+  if (canal === "shopee" && origem === "prevista") return "Taxa prevista pela Shopee";
   if (canal !== "tiktok_shop" || origem === "real") return rotuloDaTaxa(canal);
   return origem === "prevista" ? "Taxa prevista pelo TikTok Shop" : "Taxa estimada do TikTok Shop";
 }

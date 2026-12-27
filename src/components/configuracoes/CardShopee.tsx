@@ -2,19 +2,21 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import {
+  alternarCuidaEstoqueShopee,
   desconectarShopee,
   iniciarConexaoShopee,
   statusConexaoShopee,
 } from "@/lib/shopee.functions";
 import { ConfirmarAcao } from "@/components/ui/ConfirmarAcao";
+import { Switch } from "@/components/ui/switch";
 import { LinkInterno } from "@/components/ui/LinkInterno";
 import { BTN_MIUDO } from "@/lib/botoes";
 import { toastErro, toastSucesso } from "@/lib/toast";
 import { CHAVE_STATUS_SHOPEE } from "@/hooks/useCanaisConectados";
 
 // Card da Shopee (VND-17), na tela Marketplaces. Só no Pro, e por enquanto só
-// para as contas de teste (shopeeApi.ts). Conecta, liga e
-// cria anúncios e recebe pedidos (3b.4); o estoque entra na 3b.5, e o texto diz isso.
+// para as contas de teste (shopeeApi.ts). Conecta, liga e cria anúncios, recebe
+// pedidos (3b.4) e manda o estoque da Pólia (3b.5).
 
 export function CardShopee({ userId }: { userId: string | undefined }) {
   const queryClient = useQueryClient();
@@ -36,6 +38,23 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
       window.location.href = res.url;
     },
     onError: () => toastErro("A Pólia One não conseguiu iniciar a conexão com a Shopee."),
+  });
+
+  const cuidaEstoque = useMutation({
+    mutationFn: (ligar: boolean) => alternarCuidaEstoqueShopee({ data: { ligar } }),
+    onSuccess: (res, ligar) => {
+      if (!res.ok) {
+        toastErro(res.error ?? "A Pólia One não conseguiu salvar agora.");
+        return;
+      }
+      queryClient.invalidateQueries({ queryKey: [CHAVE_STATUS_SHOPEE, userId] });
+      toastSucesso(
+        ligar
+          ? "A Pólia passa a cuidar do estoque da Shopee. As quantidades sobem em alguns minutos."
+          : "O estoque da Shopee volta a ser cuidado só na Shopee.",
+      );
+    },
+    onError: () => toastErro("A Pólia One não conseguiu salvar agora."),
   });
 
   const desconectar = useMutation({
@@ -102,11 +121,6 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
             {shopee.erro}
           </p>
         )}
-        {shopee.conectada && (
-          <p className="font-sans text-[var(--ink-soft)] text-[12px] mt-2">
-            Em teste: a quantidade em estoque ainda não vai da Pólia para a Shopee.
-          </p>
-        )}
         {shopee.conectada && shopee.liberado && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="font-sans text-[var(--ink-soft)] text-[12px]">
@@ -122,6 +136,25 @@ export function CardShopee({ userId }: { userId: string | undefined }) {
                 Ligar anúncios
               </LinkInterno>
             </div>
+          </div>
+        )}
+        {shopee.conectada && (shopee.liberado || shopee.cuidaEstoque) && (
+          <div className="mt-3 flex items-start justify-between gap-4 border-t border-[var(--line)] pt-3">
+            <div>
+              <p className="font-sans text-[var(--ink)] text-[13px] font-medium mb-0.5">
+                A Pólia cuida do estoque
+              </p>
+              <p className="font-sans text-[var(--ink-soft)] text-[12px]">
+                Toda venda, entrada ou ajuste na Pólia atualiza a quantidade dos anúncios ligados na
+                Shopee. Com quantidade zero, o anúncio aparece esgotado.
+              </p>
+            </div>
+            <Switch
+              checked={shopee.cuidaEstoque}
+              disabled={cuidaEstoque.isPending}
+              onCheckedChange={(ligar) => cuidaEstoque.mutate(ligar)}
+              aria-label="A Pólia cuida do estoque da Shopee"
+            />
           </div>
         )}
       </div>

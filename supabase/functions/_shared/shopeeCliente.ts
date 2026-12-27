@@ -5,12 +5,15 @@
 // O access_token vai na URL porque a Shopee exige: nunca registrar a URL em log.
 
 import {
+  repasseDaRespostaShopee,
   renovacaoRecusadaShopee,
   tokensDaRespostaShopee,
   urlAssinadaShopee,
   type CredenciaisShopee,
   type ItemApiShopee,
   type PedidoApiShopee,
+  type RepasseShopee,
+  type RespostaRepasseShopee,
   type RespostaTokenShopee,
   type TokensShopee,
   type VariacoesApiShopee,
@@ -150,7 +153,7 @@ export async function escreverNaLoja<T>(
   loja: AcessoLoja,
   path: string,
   corpo: unknown,
-): Promise<{ data: T | null; error: string | null; semResposta: boolean }> {
+): Promise<{ data: T | null; error: string | null; semResposta: boolean; codigo?: string }> {
   try {
     const url = await urlAssinadaShopee({
       cred,
@@ -165,6 +168,7 @@ export async function escreverNaLoja<T>(
       data: null,
       error: r.resposta?.message || r.resposta?.error || `HTTP ${r.status}`,
       semResposta: !r.resposta || r.status >= 500 || SEM_CERTEZA.test(r.resposta.error ?? ""),
+      codigo: r.resposta?.error || `HTTP ${r.status}`,
     };
   } catch {
     return { data: null, error: "sem resposta da Shopee", semResposta: true };
@@ -296,13 +300,46 @@ export async function detalhesPedidosShopee(
 export async function repasseDoPedidoShopee(
   cred: CredenciaisShopee,
   p: AcessoLoja & { pedidoId: string },
-): Promise<{ repasse: number | null; error: string | null }> {
-  const r = await lerDaLoja<{ order_income?: { escrow_amount?: number } }>(
-    cred,
-    p,
-    "/api/v2/payment/get_escrow_detail",
-    { order_sn: p.pedidoId },
+): Promise<RepasseShopee & { error: string | null }> {
+  const r = await lerDaLoja<RespostaRepasseShopee>(cred, p, "/api/v2/payment/get_escrow_detail", {
+    order_sn: p.pedidoId,
+  });
+  return { ...repasseDaRespostaShopee(r.data), error: r.error };
+}
+
+/** Passageiro: tentar de novo resolve. Loja com estoque no galpão da Shopee (FBS) não entra. */
+const LIMITE_DE_CHAMADAS = /error_(rate_limit|limit)$|^HTTP 429$/;
+
+export type EstoqueVariacaoShopee = { modelId: string; quantidade: number };
+
+/**
+ * Manda a quantidade de até 50 variações de um anúncio (modelId "0" = sem variação).
+ * É o total, não a diferença: repetir não duplica. `recusadas` traz só as que a
+ * Shopee não aceitou; `error` é a chamada inteira.
+ */
+export async function atualizarEstoqueShopee(
+  cred: CredenciaisShopee,
+  p: AcessoLoja & { itemId: string; variacoes: EstoqueVariacaoShopee[] },
+): Promise<{ recusadas: Map<string, string>; error: string | null; passageiro: boolean }> {
+  const r = await escreverNaLoja<{
+    failure_list?: Array<{ model_id?: number | string; failed_reason?: string }>;
+  }>(cred, p, "/api/v2/product/update_stock", {
+    item_id: Number(p.itemId),
+    stock_list: p.variacoes.map((v) => ({
+      model_id: Number(v.modelId),
+      seller_stock: [{ stock: v.quantidade }],
+    })),
+  });
+  const recusadas = new Map(
+    (r.data?.failure_list ?? []).map((f) => [
+      String(f.model_id ?? 0),
+      f.failed_reason || "a Shopee recusou",
+    ]),
   );
-  const v = r.data?.order_income?.escrow_amount;
-  return { repasse: typeof v === "number" && Number.isFinite(v) ? v : null, error: r.error };
+  return {
+    recusadas,
+    error: r.error,
+    passageiro:
+      (r.semResposta || LIMITE_DE_CHAMADAS.test(r.codigo ?? "")) && !/\bFBS\b/i.test(r.error ?? ""),
+  };
 }

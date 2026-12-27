@@ -11,6 +11,8 @@ const estado = vi.hoisted(() => ({
   rpcs: [] as { nome: string; args: Linha }[],
   segredoOk: true,
   erroVinculos: null as { message: string } | null,
+  /** Pedidos ainda na fila quando o estoque vai subir. */
+  abertos: [] as Linha[],
 }));
 
 vi.mock("@supabase/supabase-js", () => ({
@@ -45,7 +47,12 @@ vi.mock("@supabase/supabase-js", () => ({
         return { data: linhas(), error: null };
       };
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "is", "lt", "order", "limit"]) q[m] = () => q;
+      for (const m of ["select", "is", "lt", "order"]) q[m] = () => q;
+      q.in = () => q;
+      q.limit = (n: number) => {
+        if (tabela !== "canal_eventos" || n !== 1) return q;
+        return Promise.resolve({ data: estado.abertos, error: null });
+      };
       q.eq = (k: string, v: unknown) => ((filtros[k] = v), q);
       q.update = (v: Linha) => ((valores = v), q);
       q.upsert = async (v: Linha[]) => (estado.upserts.push(...v), { error: null });
@@ -58,6 +65,10 @@ vi.mock("@supabase/supabase-js", () => ({
 
 let atender: (req: Request) => Promise<Response>;
 const api: Record<string, unknown> = {};
+const ESTOQUE = "/api/v2/product/update_stock";
+type Envio = { item_id: number; stock_list: { model_id: number; seller_stock: Linha[] }[] };
+let envios: Envio[] = [];
+let recusar: ((corpo: Envio) => unknown) | null = null;
 
 const rodar = () =>
   atender(new Request("https://x/", { method: "POST", headers: { "x-shopee-sync-secret": "s" } }));
@@ -73,6 +84,7 @@ beforeEach(async () => {
     rpcs: [],
     segredoOk: true,
     erroVinculos: null,
+    abertos: [],
   });
   const agora = new Date().toISOString();
   estado.tabelas = {
@@ -114,11 +126,17 @@ beforeEach(async () => {
     ],
   };
   api["/api/v2/payment/get_escrow_detail"] = { order_income: { escrow_amount: 78.5 } };
-  vi.stubGlobal(
-    "fetch",
-    async (url: string) =>
-      new Response(JSON.stringify({ error: "", response: api[new URL(url).pathname] })),
-  );
+  envios = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const caminho = new URL(url).pathname;
+    if (caminho === ESTOQUE) {
+      const corpo = JSON.parse(String(init?.body));
+      envios.push(corpo);
+      return new Response(JSON.stringify(recusar?.(corpo) ?? { error: "", response: {} }));
+    }
+    return new Response(JSON.stringify({ error: "", response: api[caminho] }));
+  });
+  recusar = null;
   vi.stubGlobal("Deno", {
     env: { get: (n: string) => ({ SHOPEE_PARTNER_ID: "1", SHOPEE_PARTNER_KEY: "k" })[n] ?? "" },
     serve: (f: typeof atender) => (atender = f),
@@ -151,7 +169,7 @@ describe("shopee-sync", () => {
   });
 
   it("já registrado não chama a venda de novo", async () => {
-    estado.tabelas.vendas = [{ id: "v1", id_externo: "P1" }];
+    estado.tabelas.vendas = [{ id: "v1", id_externo: "P1", taxa_origem: "real" }];
     await rodar();
     expect(vendas()).toHaveLength(0);
     expect(fila()[0].valores).toMatchObject({ erro: null });
@@ -225,5 +243,151 @@ describe("shopee-sync", () => {
     const novo = estado.updates.find((u) => "ultimo_sync" in u.valores)!.valores
       .ultimo_sync as string;
     expect(Date.parse(novo) - parada).toBeCloseTo(14 * 86_400_000 - 300_000, -4);
+  });
+});
+
+describe("taxa que a Shopee informa", () => {
+  const ajustes = () =>
+    estado.rpcs.filter((r) => r.nome === "ajustar_taxa_venda_canal").map((r) => r.args);
+  const pedido = () =>
+    (api["/api/v2/order/get_order_detail"] as { order_list: Linha[] }).order_list[0];
+  const renda = (r: Linha, resto: Linha = {}) =>
+    (api["/api/v2/payment/get_escrow_detail"] = { order_income: r, ...resto });
+
+  it("venda nova entra como prevista", async () => {
+    await rodar();
+    expect(ajustes()).toMatchObject([{ p_taxa: 21.5, p_receita: 100, p_origem: "prevista" }]);
+  });
+
+  it("concluído vira a taxa final, com o ajuste da Shopee", async () => {
+    estado.tabelas.vendas = [{ id: "v1", id_externo: "P1", taxa_origem: "prevista" }];
+    pedido().order_status = "COMPLETED";
+    renda({ escrow_amount: 80, total_adjustment_amount: -5, escrow_amount_after_adjustment: 75 });
+    await rodar();
+    expect(vendas()).toHaveLength(0);
+    expect(ajustes()).toMatchObject([{ p_taxa: 25, p_origem: "real", p_custo_envio: 0 }]);
+  });
+
+  it("com devolução, não confunde dinheiro devolvido com taxa", async () => {
+    estado.tabelas.vendas = [{ id: "v1", id_externo: "P1", taxa_origem: "prevista" }];
+    renda({ escrow_amount: 30 }, { return_order_sn_list: ["R1"] });
+    await rodar();
+    renda({ escrow_amount: 30, seller_return_refund: -50 });
+    await rodar();
+    expect(ajustes()).toHaveLength(0);
+    expect(fila().at(-1)?.valores).toMatchObject({ erro: null });
+  });
+
+  it("Shopee fora do ar na conferência volta para a fila sem gastar tentativa", async () => {
+    estado.tabelas.vendas = [{ id: "v1", id_externo: "P1", taxa_origem: null }];
+    const normal = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.includes("get_escrow_detail") ? new Response("", { status: 503 }) : normal(url),
+    );
+    await rodar();
+    expect(fila()[0].valores).not.toHaveProperty("tentativas");
+    estado.tabelas.vendas = [];
+    estado.updates = [];
+    await rodar();
+    expect(fila()[0].valores).toMatchObject({ tentativas: 1 });
+  });
+});
+
+describe("estoque da Pólia para a Shopee", () => {
+  const linhas = () => estado.updates.filter((u) => u.tabela === "canal_fila_estoque");
+  const item = (sku_id: string) => ({
+    user_id: "u1",
+    sku_id,
+    pedido_em: "2026-12-27T10:00:00Z",
+    tentativas: 0,
+  });
+
+  beforeEach(() => {
+    estado.tabelas.canal_eventos = [];
+    estado.tabelas.canal_conexoes[0].cuida_estoque = true;
+    estado.tabelas.canal_fila_estoque = [item("a"), item("b")];
+    estado.tabelas.anuncio_vinculos = [
+      { sku_externo_id: "10:1", sku_id: "a" },
+      { sku_externo_id: "10:2", sku_id: "b" },
+      { sku_externo_id: "20", sku_id: "a" },
+    ];
+    estado.tabelas.estoque_saldos = [
+      { sku_id: "a", saldo: "7" },
+      { sku_id: "b", saldo: "-2" },
+    ];
+  });
+
+  it("manda o saldo por anúncio, negativo vira zero, e fecha só o que leu", async () => {
+    await rodar();
+    expect(envios).toEqual([
+      {
+        item_id: 10,
+        stock_list: [
+          { model_id: 1, seller_stock: [{ stock: 7 }] },
+          { model_id: 2, seller_stock: [{ stock: 0 }] },
+        ],
+      },
+      { item_id: 20, stock_list: [{ model_id: 0, seller_stock: [{ stock: 7 }] }] },
+    ]);
+    expect(linhas()).toHaveLength(2);
+    expect(linhas()[0].valores).toMatchObject({ pendente: false, erro: null });
+    expect(linhas()[0].filtros).toMatchObject({ sku_id: "a", pedido_em: item("a").pedido_em });
+  });
+
+  it("chave desligada não manda nada", async () => {
+    estado.tabelas.canal_conexoes[0].cuida_estoque = false;
+    await rodar();
+    expect(envios).toHaveLength(0);
+  });
+
+  it("com pedido ainda na fila, espera para não devolver a peça vendida", async () => {
+    estado.abertos = [{ id: 9 }];
+    await rodar();
+    expect(envios).toHaveLength(0);
+    expect(linhas()).toHaveLength(0);
+  });
+
+  it("variação sem saldo na Pólia não vira zero; leitura que falha também não", async () => {
+    estado.tabelas.estoque_saldos = [];
+    await rodar();
+    expect(envios).toHaveLength(0);
+    expect(linhas()[0].valores).toMatchObject({ pendente: false });
+    estado.updates = [];
+    estado.erroVinculos = { message: "fora" };
+    await rodar();
+    expect(envios).toHaveLength(0);
+    expect(linhas()[0].valores).toMatchObject({ tentativas: 1, pendente: true });
+  });
+
+  it("uma variação recusada não segura as outras do lote", async () => {
+    recusar = (c) =>
+      c.stock_list.some((s) => s.model_id === 2)
+        ? { error: "product.error_param", message: "stock less than reserved stock" }
+        : null;
+    await rodar();
+    const de = (sku: string) => linhas().find((u) => u.filtros.sku_id === sku)!.valores;
+    expect(de("a")).toMatchObject({ pendente: false });
+    expect(de("b")).toMatchObject({ tentativas: 1, pendente: true });
+    expect(de("b").erro).toContain("reserved");
+  });
+
+  it("recusa que vem só na failure_list também conta", async () => {
+    recusar = () => ({
+      error: "",
+      response: { failure_list: [{ model_id: 2, failed_reason: "nope" }] },
+    });
+    await rodar();
+    expect(linhas().find((u) => u.filtros.sku_id === "b")!.valores.erro).toContain("nope");
+  });
+
+  it("limite ou queda da Shopee não gasta tentativa; galpão da Shopee gasta", async () => {
+    recusar = () => ({ error: "error_rate_limit", message: "slow down" });
+    await rodar();
+    expect(linhas()[0].valores).not.toHaveProperty("tentativas");
+    expect(linhas()[0].valores).toHaveProperty("pedido_em");
+    estado.updates = [];
+    recusar = () => ({ error: "error_server", message: "full FBS shop: must be equal to 0" });
+    await rodar();
+    expect(linhas()[0].valores).toMatchObject({ tentativas: 1 });
   });
 });

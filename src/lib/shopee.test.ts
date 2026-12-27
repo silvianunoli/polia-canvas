@@ -284,6 +284,7 @@ describe("escrever na loja", () => {
     expect(await escreverNaLoja(cred, loja, "/api/v2/product/add_item", {})).toEqual({
       data: null,
       error: "Título repetido",
+      codigo: "product.error",
       semResposta: false,
     });
     // Erro interno em HTTP 200: a Shopee pode ter criado mesmo assim.

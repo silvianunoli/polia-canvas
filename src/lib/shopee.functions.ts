@@ -29,12 +29,15 @@ interface ConexaoRow {
   loja_nome: string | null;
   ultimo_sync: string | null;
   ultimo_erro: string | null;
+  cuida_estoque: boolean;
 }
 
 async function lerConexao(userId: string): Promise<ConexaoRow | null> {
   const { data } = await supabaseAdmin
     .from("canal_conexoes" as never)
-    .select("id, status, state_pendente, shop_id, loja_nome, ultimo_sync, ultimo_erro")
+    .select(
+      "id, status, state_pendente, shop_id, loja_nome, ultimo_sync, ultimo_erro, cuida_estoque",
+    )
     .eq("user_id", userId)
     .eq("canal", CANAL)
     .maybeSingle();
@@ -75,6 +78,7 @@ export const statusConexaoShopee = createServerFn({ method: "GET" })
       ultimoSync: conectada ? conexao.ultimo_sync : null,
       erro: conexao?.status === "erro" ? conexao.ultimo_erro : null,
       anunciosLigados: vinculos.count ?? 0,
+      cuidaEstoque: conexao?.cuida_estoque ?? false,
     };
   });
 
@@ -224,5 +228,55 @@ export const desconectarShopee = createServerFn({ method: "POST" })
       .delete()
       .eq("user_id", context.userId)
       .eq("canal", CANAL);
+    return { ok: true, error: null };
+  });
+
+const cuidaEstoqueInput = z.object({ ligar: z.boolean() });
+
+/**
+ * Liga "A Pólia cuida do estoque" da Shopee. Ao ligar, o saldo de tudo que está
+ * ligado a anúncio entra na fila e o shopee-sync manda em até 1 minuto.
+ */
+export const alternarCuidaEstoqueShopee = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => cuidaEstoqueInput.parse(input))
+  .handler(async ({ data, context }) => {
+    if (data.ligar && !(await temPro(context.userId))) return { ok: false, error: SO_PRO };
+    const conexao = await lerConexao(context.userId);
+    if (conexao?.status !== "conectada")
+      return { ok: false, error: "A Shopee não está conectada." };
+    const naoSalvou = {
+      ok: false,
+      error: "A Pólia One não conseguiu salvar agora. Tenta de novo.",
+    };
+    const gravar = async (ligada: boolean) => {
+      const { error } = await supabaseAdmin
+        .from("canal_conexoes" as never)
+        .update({ cuida_estoque: ligada, updated_at: new Date().toISOString() } as never)
+        .eq("id", conexao.id);
+      return !error;
+    };
+    if (!data.ligar) return (await gravar(false)) ? { ok: true, error: null } : naoSalvou;
+
+    const { data: vinculos, error: erroVinculos } = await supabaseAdmin
+      .from("anuncio_vinculos" as never)
+      .select("sku_id")
+      .eq("user_id", context.userId)
+      .eq("canal", CANAL);
+    if (erroVinculos || !(await gravar(true))) return naoSalvou;
+    const skuIds = [
+      ...new Set(((vinculos as unknown as { sku_id: string }[]) ?? []).map((v) => v.sku_id)),
+    ];
+    if (skuIds.length) {
+      // A função só enfileira loja com a chave ligada, por isso vem depois de gravar.
+      const { error: erroFila } = await supabaseAdmin.rpc(
+        "enfileirar_estoque_canal" as never,
+        { p_sku_ids: skuIds } as never,
+      );
+      if (erroFila) {
+        await gravar(false);
+        return naoSalvou;
+      }
+    }
     return { ok: true, error: null };
   });

@@ -408,7 +408,8 @@ const totalDosItens = (itens: ItemVendaCanal[]) =>
 /**
  * O que a Shopee segura do pedido: o total dos itens menos o repasse previsto
  * (escrow_amount), que já desconta comissão, serviço, cupom da loja e a parte dela
- * no frete. A Shopee pode mexer nesse valor até o pedido concluir (etapa 3b.5).
+ * no frete. A Shopee pode mexer nesse valor até o pedido concluir: cada mudança de
+ * status confere de novo.
  * null = repasse ainda não informado.
  */
 export function taxaPeloRepasseShopee(
@@ -418,6 +419,41 @@ export function taxaPeloRepasseShopee(
   if (repasse === null || !(repasse > 0)) return null;
   return Math.max(0, centavos(totalDosItens(itens) - repasse));
 }
+
+export interface RespostaRepasseShopee {
+  return_order_sn_list?: string[] | null;
+  order_income?: {
+    escrow_amount?: number;
+    escrow_amount_after_adjustment?: number;
+    total_adjustment_amount?: number;
+    seller_return_refund?: number;
+    drc_adjustable_refund?: number;
+  };
+}
+/** `devolucao`: parte do dinheiro voltou para a compradora, e a diferença não é só taxa. */
+export type RepasseShopee = { repasse: number | null; devolucao: boolean };
+
+/** Com ajuste depois da venda, vale o valor final; sem ajuste, o repasse do pedido. */
+export function repasseDaRespostaShopee(r: RespostaRepasseShopee | null): RepasseShopee {
+  const i = r?.order_income;
+  const v = i?.total_adjustment_amount ? i.escrow_amount_after_adjustment : i?.escrow_amount;
+  return {
+    repasse: typeof v === "number" && Number.isFinite(v) ? v : null,
+    devolucao:
+      !!r?.return_order_sn_list?.length || !!i?.seller_return_refund || !!i?.drc_adjustable_refund,
+  };
+}
+
+/** "123" → anúncio sem variação; "123:456" → a variação. Fora do formato, null. */
+export function alvoDoEstoqueShopee(externo: string): { itemId: string; modelId: string } | null {
+  const m = /^(\d{1,15})(?::(\d{1,15}))?$/.exec(externo);
+  return m ? { itemId: m[1], modelId: m[2] ?? "0" } : null;
+}
+
+const SEM_TAXA_FINAL = /taxa estimada pela regra cadastrada|taxa ainda não informada pela Shopee/;
+/** Quando a Shopee informa a taxa, o aviso de estimativa sai da observação. */
+export const observacaoComTaxaInformada = (observacao: string): string =>
+  observacao.replace(SEM_TAXA_FINAL, "taxa informada pela Shopee");
 
 /** Observação da venda: o pedido, de onde veio a taxa e os anúncios sem produto ligado. */
 export function observacaoDoPedidoShopee(

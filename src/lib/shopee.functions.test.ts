@@ -34,6 +34,7 @@ const api = vi.hoisted(() => ({
 vi.mock("./shopeeApi", () => api);
 
 import {
+  alternarCuidaEstoqueShopee,
   desconectarShopee,
   finalizarConexaoShopee,
   iniciarConexaoShopee,
@@ -44,6 +45,7 @@ type Chamavel = (opts?: { data?: unknown; context?: unknown }) => Promise<unknow
 const statusFn = statusConexaoShopee as unknown as Chamavel;
 const iniciar = iniciarConexaoShopee as unknown as Chamavel;
 const finalizar = finalizarConexaoShopee as unknown as Chamavel;
+const alternar = alternarCuidaEstoqueShopee as unknown as Chamavel;
 const desconectar = desconectarShopee as unknown as Chamavel;
 
 const METODOS = ["select", "eq", "neq", "maybeSingle", "upsert", "update", "delete"] as const;
@@ -124,6 +126,7 @@ describe("status", () => {
       lojaNome: "L",
       erro: null,
       anunciosLigados: 0,
+      cuidaEstoque: false,
     });
   });
 });
@@ -246,5 +249,51 @@ describe("desconectar", () => {
     responder("canal_conexoes", { error: { message: "x" } });
     expect(await desconectar({ context })).toMatchObject({ ok: false });
     expect(consultas.anuncio_vinculos).toBeUndefined();
+  });
+});
+
+describe("a Pólia cuida do estoque", () => {
+  const conectada = { ...pendente, status: "conectada", shop_id: "99" };
+  const ligar = { data: { ligar: true }, context };
+
+  it("fora do Pro ou sem loja conectada, não liga", async () => {
+    responder("profiles", { data: { plano: "controle" } });
+    expect(await alternar(ligar)).toMatchObject({ ok: false });
+    expect(consultas.canal_conexoes).toBeUndefined();
+    responder("profiles", pro);
+    responder("canal_conexoes", { data: pendente });
+    expect(await alternar(ligar)).toMatchObject({ ok: false });
+    expect(consultas.canal_conexoes).toHaveLength(1);
+  });
+
+  it("ligar grava e põe na fila cada variação ligada, uma vez só", async () => {
+    responder("profiles", pro);
+    responder("canal_conexoes", { data: conectada }, { error: null });
+    responder("anuncio_vinculos", { data: [{ sku_id: "a" }, { sku_id: "b" }, { sku_id: "a" }] });
+    rpc.mockResolvedValue({ error: null });
+    expect(await alternar(ligar)).toEqual({ ok: true, error: null });
+    expect(consultas.canal_conexoes[1].update.mock.calls[0][0]).toMatchObject({
+      cuida_estoque: true,
+    });
+    expect(consultas.anuncio_vinculos[0].eq).toHaveBeenCalledWith("canal", "shopee");
+    expect(rpc).toHaveBeenCalledWith("enfileirar_estoque_canal", { p_sku_ids: ["a", "b"] });
+  });
+
+  it("fila falhou: desliga de novo e avisa", async () => {
+    responder("profiles", pro);
+    responder("canal_conexoes", { data: conectada }, { error: null }, { error: null });
+    responder("anuncio_vinculos", { data: [{ sku_id: "a" }] });
+    rpc.mockResolvedValue({ error: { message: "x" } });
+    expect(await alternar(ligar)).toMatchObject({ ok: false });
+    expect(consultas.canal_conexoes[2].update.mock.calls[0][0]).toMatchObject({
+      cuida_estoque: false,
+    });
+  });
+
+  it("desligar funciona mesmo sem Pro e não enfileira", async () => {
+    rpc.mockClear();
+    responder("canal_conexoes", { data: conectada }, { error: null });
+    expect(await alternar({ data: { ligar: false }, context })).toEqual({ ok: true, error: null });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

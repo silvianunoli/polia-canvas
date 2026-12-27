@@ -1,8 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
+  alvoDoEstoqueShopee,
   CANAL_SHOPEE,
   dataDoPedidoShopee,
   itensDoPedidoShopee,
+  observacaoComTaxaInformada,
   observacaoDoPedidoShopee,
   statusVendaShopee,
   taxaPeloRepasseShopee,
@@ -10,15 +12,18 @@ import {
   type PedidoApiShopee,
 } from "../_shared/shopee.ts";
 import {
+  atualizarEstoqueShopee,
   detalhesPedidosShopee,
   pedidosAlteradosShopee,
   renovarTokensShopee,
   repasseDoPedidoShopee,
 } from "../_shared/shopeeCliente.ts";
 import { tokenComTrava, type RpcBanco } from "../_shared/mercadoLivreAcesso.ts";
+import type { ItemVendaCanal } from "../_shared/canais.ts";
+import { quantidadeParaCanal } from "../_shared/mercadoLivre.ts";
 import { taxaTiktokPelaRegraDela as taxaPelaRegraDela } from "../_shared/taxaTiktokShop.ts";
 
-// Pedidos da Shopee (Fase 3b, etapa 3b.4, VND-17). Chamada só pelo pg_cron
+// Pedidos da Shopee (Fase 3b, etapas 3b.4 e 3b.5, VND-17). Chamada só pelo pg_cron
 // (disparar_shopee_sync(), migração 20261224100000) a cada minuto, e só quando há
 // trabalho. verify_jwt desligado: o segredo do cron mora no Vault e é conferido por
 // RPC. Mesmo desenho do ml-sync:
@@ -26,7 +31,11 @@ import { taxaTiktokPelaRegraDela as taxaPelaRegraDela } from "../_shared/taxaTik
 // 1. Varredura: loja sem sincronizar há 15 minutos busca os pedidos alterados
 //    desde a última vez e põe na fila (cobre aviso perdido).
 // 2. Fila: busca cada pedido e registra a venda (pago) ou cancela (cancelado).
-// Estoque Pólia → Shopee e a taxa final do repasse são da etapa 3b.5.
+//    Pedido já registrado que muda de status confere a taxa de novo; concluído, ela
+//    é a final.
+// 3. Estoque: variação ligada que mexeu na Pólia, com "A Pólia cuida do estoque"
+//    ligado, manda o saldo para o anúncio (canal_fila_estoque). Depois dos pedidos:
+//    a baixa da venda que acabou de entrar já vai junto.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -53,6 +62,7 @@ type Conexao = {
   created_at: string;
   ultimo_sync: string | null;
   varredura_tentada_em: string | null;
+  cuida_estoque: boolean;
 };
 type Acesso = { accessToken: string; shopId: string };
 type Evento = {
@@ -195,6 +205,57 @@ async function varrer(c: Conexao, acesso: Acesso) {
     .eq("id", c.id);
 }
 
+/** Põe na venda a taxa que a Shopee informa. A RPC recusa se o total da venda for outro. */
+async function ajustarTaxa(
+  c: Conexao,
+  pedido: PedidoApiShopee,
+  pedidoId: string,
+  itens: ItemVendaCanal[],
+  taxa: number,
+): Promise<{ mudou: boolean; error: string | null }> {
+  const { data, error } = await supabaseAdmin.rpc("ajustar_taxa_venda_canal", {
+    p_user_id: c.user_id,
+    p_canal: CANAL,
+    p_id_externo: pedidoId,
+    p_receita: itens.reduce((t, i) => t + i.quantidade * i.preco_unitario, 0),
+    p_taxa: taxa,
+    p_custo_envio: 0, // o frete dela já está na diferença do repasse
+    p_origem: pedido.order_status === "COMPLETED" ? "real" : "prevista",
+  });
+  return { mudou: data === true, error: error?.message ?? null };
+}
+
+type VendaRegistrada = { id: string; taxa_origem: string | null; observacao: string | null };
+
+/** Venda já registrada: cada mudança do pedido confere a taxa, até ele concluir. */
+async function conferirTaxa(
+  c: Conexao,
+  acesso: Acesso,
+  pedido: PedidoApiShopee,
+  pedidoId: string,
+  vinculos: Map<string, string>,
+  venda: VendaRegistrada,
+): Promise<string | null> {
+  if (venda.taxa_origem === "real") return null;
+  const r = await repasseDoPedidoShopee(cred, { ...acesso, pedidoId });
+  if (r.error) return r.error;
+  // Com devolução, a diferença mistura taxa e dinheiro devolvido: fica como estava.
+  if (r.devolucao) return null;
+  const itens = itensDoPedidoShopee(pedido, vinculos);
+  const taxa = taxaPeloRepasseShopee(itens, r.repasse);
+  if (taxa === null) return null;
+  const { mudou, error } = await ajustarTaxa(c, pedido, pedidoId, itens, taxa);
+  if (error) return error;
+  const nova = observacaoComTaxaInformada(venda.observacao ?? "");
+  if (mudou && nova !== (venda.observacao ?? ""))
+    await supabaseAdmin
+      .from("vendas")
+      .update({ observacao: nova })
+      .eq("id", venda.id)
+      .eq("observacao", venda.observacao);
+  return null;
+}
+
 async function processarPedido(
   c: Conexao,
   acesso: Acesso,
@@ -219,20 +280,24 @@ async function processarPedido(
   const pagoEm = pedido.pay_time || pedido.create_time;
   if (pagoEm && pagoEm * 1000 < Date.parse(c.created_at)) return null;
 
-  // Cada mudança (enviado, entregue) traz o pedido de volta: já registrado, nada a fazer.
+  // Cada mudança (enviado, entregue, concluído) traz o pedido de volta.
   const { data: jaTem, error: erroVenda } = await supabaseAdmin
     .from("vendas")
-    .select("id")
+    .select("id, taxa_origem, observacao")
     .eq("user_id", c.user_id)
     .eq("canal", CANAL)
     .eq("id_externo", pedidoId)
     .maybeSingle();
   if (erroVenda) return erroVenda.message;
-  if (jaTem) return null;
+  if (jaTem) return conferirTaxa(c, acesso, pedido, pedidoId, vinculos, jaTem as VendaRegistrada);
 
   const itens = itensDoPedidoShopee(pedido, vinculos);
   if (!itens.length) return "pedido sem itens";
-  const { repasse, error: erroRepasse } = await repasseDoPedidoShopee(cred, {
+  const {
+    repasse,
+    devolucao,
+    error: erroRepasse,
+  } = await repasseDoPedidoShopee(cred, {
     ...acesso,
     pedidoId,
   });
@@ -254,7 +319,10 @@ async function processarPedido(
       real !== null ? "repasse" : estimada !== null ? "regra" : "sem",
     ),
   });
-  return error ? error.message : null;
+  if (error) return error.message;
+  // Só marca de onde veio a taxa: a venda já entrou com o valor certo.
+  if (real !== null && !devolucao) await ajustarTaxa(c, pedido, pedidoId, itens, real);
+  return null;
 }
 
 async function processarLoja(c: Conexao, acesso: Acesso, lista: Evento[]) {
@@ -302,7 +370,9 @@ async function processarLoja(c: Conexao, acesso: Acesso, lista: Evento[]) {
       const erro = pedido
         ? await processarPedido(c, acesso, pedido, e, vinculos, regra)
         : `pedido: ${error ?? "não encontrado na loja"}`;
-      if (erro) await falhar(e, erro);
+      // Venda nova sem repasse ("repasse: ...") conta tentativa: depois entra com a estimativa.
+      if (erro && !erro.startsWith("repasse:") && FORA_DO_AR.test(erro)) await adiar(e, erro);
+      else if (erro) await falhar(e, erro);
       else await concluir(e);
     }
   }
@@ -311,7 +381,7 @@ async function processarLoja(c: Conexao, acesso: Acesso, lista: Evento[]) {
 async function sincronizar() {
   const { data: conexoesData } = await supabaseAdmin
     .from("canal_conexoes")
-    .select("id, user_id, shop_id, created_at, ultimo_sync, varredura_tentada_em")
+    .select("id, user_id, shop_id, created_at, ultimo_sync, varredura_tentada_em, cuida_estoque")
     .eq("canal", CANAL)
     .eq("status", "conectada");
   const conexoes = ((conexoesData as Conexao[] | null) ?? []).filter((c) => !!c.shop_id);
@@ -361,7 +431,152 @@ async function sincronizar() {
           c ? "sem acesso à loja (plano ou autorização)" : "loja da Shopee não conectada na Pólia",
         );
   }
-  return { eventos: eventos.length };
+  const estoque = await enviarEstoque(conexoes, acessoDe);
+  return { eventos: eventos.length, estoque };
+}
+
+type ItemFila = { user_id: string; sku_id: string; pedido_em: string; tentativas: number };
+
+/** Só fecha se a variação não mexeu de novo durante o envio: o saldo novo sobe na próxima rodada. */
+async function concluirEstoque(f: ItemFila) {
+  await supabaseAdmin
+    .from("canal_fila_estoque")
+    .update({ pendente: false, enviado_em: new Date().toISOString(), erro: null })
+    .eq("canal", CANAL)
+    .eq("sku_id", f.sku_id)
+    .eq("pedido_em", f.pedido_em);
+}
+
+/** Passageiro volta para o fim da fila sem gastar tentativa; recusa conta, e na quinta desiste. */
+async function falharEstoque(f: ItemFila, erro: string, passageiro: boolean) {
+  const tentativas = f.tentativas + 1;
+  await supabaseAdmin
+    .from("canal_fila_estoque")
+    .update({
+      erro: `estoque: ${erro}`.slice(0, 500),
+      ...(passageiro
+        ? { pedido_em: new Date().toISOString() }
+        : { tentativas, pendente: tentativas < MAX_TENTATIVAS }),
+    })
+    .eq("canal", CANAL)
+    .eq("sku_id", f.sku_id)
+    .eq("pedido_em", f.pedido_em);
+}
+
+type Falha = { erro: string; passageiro: boolean };
+type Envio = { skuId: string; modelId: string; quantidade: number };
+
+/** Manda as variações de um anúncio e devolve o que falhou, por variação da Pólia. */
+async function enviarAnuncio(
+  acesso: Acesso,
+  itemId: string,
+  lista: Envio[],
+): Promise<Map<string, Falha>> {
+  const falhas = new Map<string, Falha>();
+  for (let i = 0; i < lista.length; i += 50) {
+    const lote = lista.slice(i, i + 50);
+    const r = await atualizarEstoqueShopee(cred, { ...acesso, itemId, variacoes: lote });
+    if (r.error && !r.passageiro && lote.length > 1) {
+      // Uma variação recusada pode derrubar o lote inteiro: uma por uma, as outras passam.
+      for (const v of lote)
+        for (const [k, f] of await enviarAnuncio(acesso, itemId, [v])) falhas.set(k, f);
+      continue;
+    }
+    for (const v of lote) {
+      const erro = r.error ?? r.recusadas.get(v.modelId);
+      if (erro) falhas.set(v.skuId, { erro, passageiro: r.passageiro });
+    }
+  }
+  return falhas;
+}
+
+/** Manda o saldo da Pólia de cada variação da fila; devolve quantas foram enviadas. */
+async function enviarEstoque(
+  conexoes: Conexao[],
+  acessoDe: (c: Conexao) => Promise<Acesso | "fora" | null>,
+): Promise<number> {
+  const { data: filaData } = await supabaseAdmin
+    .from("canal_fila_estoque")
+    .select("user_id, sku_id, pedido_em, tentativas")
+    .eq("canal", CANAL)
+    .eq("pendente", true)
+    .lt("tentativas", MAX_TENTATIVAS)
+    .order("pedido_em")
+    .limit(200);
+  const porDona = new Map<string, ItemFila[]>();
+  for (const f of (filaData as ItemFila[] | null) ?? [])
+    porDona.set(f.user_id, [...(porDona.get(f.user_id) ?? []), f]);
+
+  let enviados = 0;
+  for (const [userId, fila] of porDona) {
+    const c = conexoes.find((x) => x.user_id === userId);
+    const acesso = c?.cuida_estoque ? await acessoDe(c) : null;
+    if (!c || !acesso || acesso === "fora") {
+      const erro = acesso ? "Shopee sem resposta" : "sem acesso à loja ou estoque desligado";
+      for (const f of fila) await falharEstoque(f, erro, acesso === "fora");
+      continue;
+    }
+    // Pedido ainda na fila não baixou o estoque aqui, mas já baixou na Shopee: mandar o
+    // saldo agora devolveria a peça vendida. O cron volta em um minuto.
+    const { data: abertos, error: erroAbertos } = await supabaseAdmin
+      .from("canal_eventos")
+      .select("id")
+      .eq("canal", CANAL)
+      .eq("shop_id", c.shop_id)
+      .is("processado_em", null)
+      .lt("tentativas", MAX_TENTATIVAS)
+      .limit(1);
+    if (erroAbertos || abertos?.length) continue;
+
+    const skuIds = fila.map((f) => f.sku_id);
+    const [vinc, sald] = await Promise.all([
+      supabaseAdmin
+        .from("anuncio_vinculos")
+        .select("sku_id, sku_externo_id")
+        .eq("user_id", userId)
+        .eq("canal", CANAL)
+        .eq("sincroniza_estoque", true)
+        .in("sku_id", skuIds),
+      supabaseAdmin.from("estoque_saldos").select("sku_id, saldo").in("sku_id", skuIds),
+    ]);
+    // Leitura que falha não pode virar quantidade zero.
+    const erroLeitura = vinc.error ?? sald.error;
+    if (erroLeitura) {
+      for (const f of fila) await falharEstoque(f, `leitura: ${erroLeitura.message}`, false);
+      continue;
+    }
+    const saldoDe = new Map(
+      (sald.data as { sku_id: string; saldo: number | string }[]).map((s) => [
+        s.sku_id,
+        Number(s.saldo),
+      ]),
+    );
+    const porAnuncio = new Map<string, Envio[]>();
+    for (const v of vinc.data as { sku_id: string; sku_externo_id: string }[]) {
+      const alvo = alvoDoEstoqueShopee(v.sku_externo_id);
+      const saldo = saldoDe.get(v.sku_id);
+      // Sem saldo na Pólia (variação arquivada): não manda nada, nunca zero.
+      if (!alvo || saldo === undefined) continue;
+      porAnuncio.set(alvo.itemId, [
+        ...(porAnuncio.get(alvo.itemId) ?? []),
+        { skuId: v.sku_id, modelId: alvo.modelId, quantidade: quantidadeParaCanal(saldo) },
+      ]);
+    }
+    // A mesma variação pode estar em mais de um anúncio: só fecha se todos aceitaram.
+    const falhas = new Map<string, Falha>();
+    for (const [itemId, lista] of porAnuncio)
+      for (const [k, f] of await enviarAnuncio(acesso, itemId, lista)) falhas.set(k, f);
+    const mandados = new Set([...porAnuncio.values()].flat().map((v) => v.skuId));
+    for (const f of fila) {
+      const falha = falhas.get(f.sku_id);
+      if (falha) await falharEstoque(f, falha.erro, falha.passageiro);
+      else {
+        await concluirEstoque(f);
+        if (mandados.has(f.sku_id)) enviados++;
+      }
+    }
+  }
+  return enviados;
 }
 
 const json = (corpo: unknown, status = 200) =>

@@ -153,6 +153,7 @@ describe("chamadas de pedido", () => {
     resposta({ order_income: { escrow_amount: 41.5 } });
     expect(await repasseDoPedidoShopee(cred, { ...loja, pedidoId: "A" })).toEqual({
       repasse: 41.5,
+      devolucao: false,
       error: null,
     });
     resposta({});
