@@ -68,6 +68,8 @@ const api: Record<string, unknown> = {};
 const ESTOQUE = "/api/v2/product/update_stock";
 type Envio = { item_id: number; stock_list: { model_id: number; seller_stock: Linha[] }[] };
 let envios: Envio[] = [];
+/** Resposta da lista de pedidos por status (reserva); sem entrada, lista vazia. */
+let porStatus: Record<string, unknown> = {};
 let recusar: ((corpo: Envio) => unknown) | null = null;
 
 const rodar = () =>
@@ -129,6 +131,11 @@ beforeEach(async () => {
   envios = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const caminho = new URL(url).pathname;
+    const status = new URL(url).searchParams.get("order_status");
+    if (status)
+      return new Response(
+        JSON.stringify(porStatus[status] ?? { error: "", response: { order_list: [] } }),
+      );
     if (caminho === ESTOQUE) {
       const corpo = JSON.parse(String(init?.body));
       envios.push(corpo);
@@ -137,6 +144,7 @@ beforeEach(async () => {
     return new Response(JSON.stringify({ error: "", response: api[caminho] }));
   });
   recusar = null;
+  porStatus = {};
   vi.stubGlobal("Deno", {
     env: { get: (n: string) => ({ SHOPEE_PARTNER_ID: "1", SHOPEE_PARTNER_KEY: "k" })[n] ?? "" },
     serve: (f: typeof atender) => (atender = f),
@@ -307,9 +315,9 @@ describe("estoque da Pólia para a Shopee", () => {
     estado.tabelas.canal_conexoes[0].cuida_estoque = true;
     estado.tabelas.canal_fila_estoque = [item("a"), item("b")];
     estado.tabelas.anuncio_vinculos = [
-      { sku_externo_id: "10:1", sku_id: "a" },
-      { sku_externo_id: "10:2", sku_id: "b" },
-      { sku_externo_id: "20", sku_id: "a" },
+      { sku_externo_id: "10:1", sku_id: "a", sincroniza_estoque: true },
+      { sku_externo_id: "10:2", sku_id: "b", sincroniza_estoque: true },
+      { sku_externo_id: "20", sku_id: "a", sincroniza_estoque: true },
     ];
     estado.tabelas.estoque_saldos = [
       { sku_id: "a", saldo: "7" },
@@ -345,6 +353,100 @@ describe("estoque da Pólia para a Shopee", () => {
     await rodar();
     expect(envios).toHaveLength(0);
     expect(linhas()).toHaveLength(0);
+  });
+
+  const lista = (...ids: string[]) => ({
+    error: "",
+    response: { more: false, order_list: ids.map((order_sn) => ({ order_sn })) },
+  });
+  const aberto = (order_sn: string, order_status: string, item: Linha) => ({
+    order_sn,
+    order_status,
+    item_list: [{ model_quantity_purchased: 2, model_discounted_price: 50, ...item }],
+  });
+  const quantidades = () =>
+    envios.flatMap((e) =>
+      e.stock_list.map((s) => [e.item_id, s.model_id, s.seller_stock[0].stock]),
+    );
+
+  it("varre os pedidos antes de mandar, mesmo com a loja sincronizada agora", async () => {
+    await rodar();
+    expect(estado.upserts).toMatchObject([{ id_externo: "P9" }]);
+    expect(envios.length).toBeGreaterThan(0);
+  });
+
+  it("sem conseguir ler os pedidos novos, não manda nem gasta tentativa", async () => {
+    const normal = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      url.includes("get_order_list") ? new Response("", { status: 503 }) : normal(url, init),
+    );
+    await rodar();
+    expect(envios).toHaveLength(0);
+    expect(linhas()[0].valores.erro).toContain("pedidos novos");
+    expect(linhas()[0].valores).not.toHaveProperty("tentativas");
+  });
+
+  it("loja parada há mais de 14 dias só manda depois de alcançar hoje", async () => {
+    estado.tabelas.canal_conexoes[0].ultimo_sync = new Date(
+      Date.now() - 40 * 86_400_000,
+    ).toISOString();
+    await rodar();
+    expect(envios).toHaveLength(0);
+  });
+
+  it("desconta o pedido não pago de todos os anúncios da mesma peça", async () => {
+    porStatus.UNPAID = lista("N1");
+    porStatus.IN_CANCEL = lista("N2");
+    api["/api/v2/order/get_order_detail"] = {
+      order_list: [
+        aberto("N1", "UNPAID", { item_id: 20, model_id: 0 }),
+        aberto("N2", "IN_CANCEL", { item_id: 10, model_id: 1, model_quantity_purchased: 1 }),
+      ],
+    };
+    await rodar();
+    expect(quantidades()).toEqual([
+      [10, 1, 4],
+      [10, 2, 0],
+      [20, 0, 4],
+    ]);
+  });
+
+  it("pedido em aberto que já é venda na Pólia não desconta duas vezes", async () => {
+    porStatus.IN_CANCEL = lista("N2");
+    estado.tabelas.vendas = [{ id: "v", id_externo: "N2" }];
+    api["/api/v2/order/get_order_detail"] = {
+      order_list: [aberto("N2", "IN_CANCEL", { item_id: 20, model_id: 0 })],
+    };
+    await rodar();
+    expect(quantidades()).toContainEqual([20, 0, 7]);
+  });
+
+  it("anúncio que não sincroniza não recebe, mas a reserva dele conta", async () => {
+    estado.tabelas.anuncio_vinculos[2].sincroniza_estoque = false;
+    porStatus.UNPAID = lista("N1");
+    api["/api/v2/order/get_order_detail"] = {
+      order_list: [aberto("N1", "UNPAID", { item_id: 20, model_id: 0 })],
+    };
+    await rodar();
+    expect(quantidades()).toEqual([
+      [10, 1, 5],
+      [10, 2, 0],
+    ]);
+  });
+
+  it("lista de abertos com erro, incompleta ou sem detalhe não manda nada", async () => {
+    for (const ruim of [
+      { error: "error_server", message: "x" },
+      { error: "", response: { more: true, next_cursor: "", order_list: [{ order_sn: "N1" }] } },
+      lista("SEM_DETALHE"),
+    ]) {
+      estado.updates = [];
+      porStatus.UNPAID = ruim;
+      await rodar();
+      expect(envios).toHaveLength(0);
+      expect(linhas()[0].valores.erro).toContain("pedidos abertos");
+      expect(linhas()[0].valores).not.toHaveProperty("tentativas");
+    }
   });
 
   it("variação sem saldo na Pólia não vira zero; leitura que falha também não", async () => {

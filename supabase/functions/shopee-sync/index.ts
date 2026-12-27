@@ -15,6 +15,7 @@ import {
   atualizarEstoqueShopee,
   detalhesPedidosShopee,
   pedidosAlteradosShopee,
+  pedidosPorStatusShopee,
   renovarTokensShopee,
   repasseDoPedidoShopee,
 } from "../_shared/shopeeCliente.ts";
@@ -35,7 +36,10 @@ import { taxaTiktokPelaRegraDela as taxaPelaRegraDela } from "../_shared/taxaTik
 //    é a final.
 // 3. Estoque: variação ligada que mexeu na Pólia, com "A Pólia cuida do estoque"
 //    ligado, manda o saldo para o anúncio (canal_fila_estoque). Depois dos pedidos:
-//    a baixa da venda que acabou de entrar já vai junto.
+//    a baixa da venda que acabou de entrar já vai junto. A quantidade enviada
+//    SUBSTITUI a disponível lá, que já não conta as peças de pedido aberto. Por isso
+//    a loja é varrida antes de cada envio, sem esperar aviso nem os 15 minutos, e o
+//    que está reservado em pedido ainda sem venda na Pólia é descontado (VND-51).
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -184,8 +188,8 @@ async function enfileirarAlterados(
   return "demais";
 }
 
-/** Varre desde a última vez. A data só avança até onde leu tudo. */
-async function varrer(c: Conexao, acesso: Acesso) {
+/** Varre desde a última vez. A data só avança até onde leu tudo. true = leu até agora. */
+async function varrer(c: Conexao, acesso: Acesso): Promise<boolean> {
   const agora = Date.now();
   const de = (c.ultimo_sync ? Date.parse(c.ultimo_sync) : agora - 24 * 60 * 60 * 1000) - 300_000;
   // Loja parada há mais tempo que a janela anda um pedaço por varredura, até alcançar hoje.
@@ -197,12 +201,13 @@ async function varrer(c: Conexao, acesso: Acesso) {
   }
   if (r !== "ok") {
     console.error("[shopee-sync] Varredura incompleta:", c.id, r);
-    return;
+    return false;
   }
   await supabaseAdmin
     .from("canal_conexoes")
     .update({ ultimo_sync: new Date(ate).toISOString() })
     .eq("id", c.id);
+  return ate === agora;
 }
 
 /** Põe na venda a taxa que a Shopee informa. A RPC recusa se o total da venda for outro. */
@@ -391,20 +396,32 @@ async function sincronizar() {
     return acessos.get(c.id) ?? null;
   };
 
+  const { data: donasData } = await supabaseAdmin
+    .from("canal_fila_estoque")
+    .select("user_id")
+    .eq("canal", CANAL)
+    .eq("pendente", true)
+    .lt("tentativas", MAX_TENTATIVAS);
+  const comEstoque = new Set(
+    ((donasData as { user_id: string }[] | null) ?? []).map((f) => f.user_id),
+  );
+  /** Lojas varridas nesta rodada: true = todos os pedidos de até agora estão na fila. */
+  const varridas = new Map<string, boolean>();
+
   const limite = Date.now() - 15 * 60 * 1000;
   for (const c of conexoes) {
     const ultima = Math.max(
       c.ultimo_sync ? Date.parse(c.ultimo_sync) : 0,
       c.varredura_tentada_em ? Date.parse(c.varredura_tentada_em) : 0,
     );
-    if (ultima > limite) continue;
+    if (ultima > limite && !(c.cuida_estoque && comEstoque.has(c.user_id))) continue;
     // Marca a tentativa antes: sem Pro ou com erro da Shopee, a próxima espera 15 minutos.
     await supabaseAdmin
       .from("canal_conexoes")
       .update({ varredura_tentada_em: new Date().toISOString() })
       .eq("id", c.id);
     const acesso = await acessoDe(c);
-    if (acesso && acesso !== "fora") await varrer(c, acesso);
+    if (acesso && acesso !== "fora") varridas.set(c.id, await varrer(c, acesso));
   }
 
   const { data: eventosData } = await supabaseAdmin
@@ -431,7 +448,7 @@ async function sincronizar() {
           c ? "sem acesso à loja (plano ou autorização)" : "loja da Shopee não conectada na Pólia",
         );
   }
-  const estoque = await enviarEstoque(conexoes, acessoDe);
+  const estoque = await enviarEstoque(conexoes, acessoDe, varridas);
   return { eventos: eventos.length, estoque };
 }
 
@@ -490,10 +507,58 @@ async function enviarAnuncio(
   return falhas;
 }
 
+/** Pedido que segura a peça na Shopee e que a Pólia pode não ter registrado. */
+const RESERVAM = ["UNPAID", "IN_CANCEL"];
+
+/** Unidades, por variação da Pólia, em pedidos abertos na Shopee e ainda sem venda aqui. */
+async function reservadasNaShopee(
+  c: Conexao,
+  acesso: Acesso,
+  vinculos: Map<string, string>,
+): Promise<{ porSku: Map<string, number>; error: string | null }> {
+  const porSku = new Map<string, number>();
+  const falha = (error: string) => ({ porSku, error });
+  const ate = Math.floor(Date.now() / 1000);
+  const abertos = new Set<string>();
+  for (const status of RESERVAM) {
+    const de = ate - JANELA_MS / 1000;
+    const r = await pedidosPorStatusShopee(cred, { ...acesso, status, de, ate });
+    if (r.error) return falha(r.error);
+    for (const id of r.ids) abertos.add(id);
+  }
+  const ids = [...abertos];
+  for (let i = 0; i < ids.length; i += 50) {
+    const lote = ids.slice(i, i + 50);
+    const [detalhe, vendas] = await Promise.all([
+      detalhesPedidosShopee(cred, { ...acesso, ids: lote }),
+      supabaseAdmin
+        .from("vendas")
+        .select("id_externo")
+        .eq("user_id", c.user_id)
+        .eq("canal", CANAL)
+        .in("id_externo", lote),
+    ]);
+    if (detalhe.error) return falha(detalhe.error);
+    if (vendas.error) return falha(vendas.error.message);
+    const porId = new Map(detalhe.pedidos.map((p) => [p.order_sn, p]));
+    const registrados = new Set((vendas.data as { id_externo: string }[]).map((v) => v.id_externo));
+    for (const id of lote) {
+      if (registrados.has(id)) continue; // o saldo da Pólia já baixou
+      const pedido = porId.get(id);
+      if (!pedido) return falha(`pedido ${id} sem detalhe`);
+      if (pedido.order_status === "CANCELLED") continue;
+      for (const item of itensDoPedidoShopee(pedido, vinculos))
+        if (item.sku_id) porSku.set(item.sku_id, (porSku.get(item.sku_id) ?? 0) + item.quantidade);
+    }
+  }
+  return { porSku, error: null };
+}
+
 /** Manda o saldo da Pólia de cada variação da fila; devolve quantas foram enviadas. */
 async function enviarEstoque(
   conexoes: Conexao[],
   acessoDe: (c: Conexao) => Promise<Acesso | "fora" | null>,
+  varridas: Map<string, boolean>,
 ): Promise<number> {
   const { data: filaData } = await supabaseAdmin
     .from("canal_fila_estoque")
@@ -516,6 +581,13 @@ async function enviarEstoque(
       for (const f of fila) await falharEstoque(f, erro, acesso === "fora");
       continue;
     }
+    // Entrou na fila durante esta rodada: a próxima varre a loja e manda.
+    const emDia = varridas.get(c.id);
+    if (emDia === undefined) continue;
+    if (!emDia) {
+      for (const f of fila) await falharEstoque(f, "pedidos novos não lidos", true);
+      continue;
+    }
     // Pedido ainda na fila não baixou o estoque aqui, mas já baixou na Shopee: mandar o
     // saldo agora devolveria a peça vendida. O cron volta em um minuto.
     const { data: abertos, error: erroAbertos } = await supabaseAdmin
@@ -532,10 +604,9 @@ async function enviarEstoque(
     const [vinc, sald] = await Promise.all([
       supabaseAdmin
         .from("anuncio_vinculos")
-        .select("sku_id, sku_externo_id")
+        .select("sku_id, sku_externo_id, sincroniza_estoque")
         .eq("user_id", userId)
         .eq("canal", CANAL)
-        .eq("sincroniza_estoque", true)
         .in("sku_id", skuIds),
       supabaseAdmin.from("estoque_saldos").select("sku_id, saldo").in("sku_id", skuIds),
     ]);
@@ -545,14 +616,33 @@ async function enviarEstoque(
       for (const f of fila) await falharEstoque(f, `leitura: ${erroLeitura.message}`, false);
       continue;
     }
+    const ligacoes = vinc.data as {
+      sku_id: string;
+      sku_externo_id: string;
+      sincroniza_estoque: boolean;
+    }[];
+    const paraEnviar = ligacoes.filter((v) => v.sincroniza_estoque);
+    // Anúncio que não sincroniza também segura peça: a reserva conta todas as ligações.
+    const reserva = paraEnviar.length
+      ? await reservadasNaShopee(
+          c,
+          acesso,
+          new Map(ligacoes.map((v) => [v.sku_externo_id, v.sku_id])),
+        )
+      : null;
+    if (reserva?.error) {
+      const erro = `pedidos abertos: ${reserva.error}`;
+      for (const f of fila) await falharEstoque(f, erro, true);
+      continue;
+    }
     const saldoDe = new Map(
       (sald.data as { sku_id: string; saldo: number | string }[]).map((s) => [
         s.sku_id,
-        Number(s.saldo),
+        Number(s.saldo) - (reserva?.porSku.get(s.sku_id) ?? 0),
       ]),
     );
     const porAnuncio = new Map<string, Envio[]>();
-    for (const v of vinc.data as { sku_id: string; sku_externo_id: string }[]) {
+    for (const v of paraEnviar) {
       const alvo = alvoDoEstoqueShopee(v.sku_externo_id);
       const saldo = saldoDe.get(v.sku_id);
       // Sem saldo na Pólia (variação arquivada): não manda nada, nunca zero.

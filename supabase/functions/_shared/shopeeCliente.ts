@@ -281,6 +281,35 @@ export async function pedidosAlteradosShopee(
   };
 }
 
+/** Pedidos de um status criados no intervalo (até 15 dias). Lista incompleta é erro, nunca "não tem". */
+export async function pedidosPorStatusShopee(
+  cred: CredenciaisShopee,
+  p: AcessoLoja & { status: string; de: number; ate: number },
+): Promise<{ ids: string[]; error: string | null }> {
+  const ids: string[] = [];
+  let cursor = "";
+  for (let pagina = 0; pagina < 10; pagina++) {
+    const r = await lerDaLoja<{
+      more?: boolean;
+      next_cursor?: string;
+      order_list?: Array<{ order_sn?: string }>;
+    }>(cred, p, "/api/v2/order/get_order_list", {
+      time_range_field: "create_time",
+      time_from: String(p.de),
+      time_to: String(p.ate),
+      page_size: "100",
+      cursor,
+      order_status: p.status,
+    });
+    if (r.error) return { ids: [], error: r.error };
+    for (const o of r.data?.order_list ?? []) if (o.order_sn) ids.push(o.order_sn);
+    if (!r.data?.more) return { ids, error: null };
+    if (!r.data.next_cursor || r.data.next_cursor === cursor) break;
+    cursor = r.data.next_cursor;
+  }
+  return { ids: [], error: `lista de pedidos ${p.status} incompleta` };
+}
+
 /** Detalhe de até 50 pedidos. Só itens e pagamento: nada da compradora é pedido. */
 export async function detalhesPedidosShopee(
   cred: CredenciaisShopee,
