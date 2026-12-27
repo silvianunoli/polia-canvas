@@ -39,6 +39,10 @@ import {
 //    do estoque" ligado, manda o saldo para o anúncio (canal_fila_estoque). Roda
 //    depois dos pedidos: a baixa da venda que acabou de entrar já vai junto.
 //    Anúncio no Full fica de fora: o estoque é do galpão do Mercado Livre.
+//    A quantidade enviada SUBSTITUI a de lá, que já caiu com a venda. Por isso os
+//    pedidos são lidos antes de cada envio, sem esperar aviso nem os 15 minutos
+//    (VND-52). Pedido sem pagamento não entra na conta: o Mercado Livre só
+//    desconta a peça quando o pedido é confirmado ou pago.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -47,6 +51,7 @@ const CLIENT_SECRET = Deno.env.get("MERCADO_LIVRE_CLIENT_SECRET") ?? "";
 const CANAL = "mercado_livre";
 const MAX_EVENTOS = 100;
 const MAX_TENTATIVAS = 5;
+const HORA_MS = 60 * 60 * 1000;
 
 const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 const cred: CredenciaisMl = { clientId: CLIENT_ID, clientSecret: CLIENT_SECRET };
@@ -139,34 +144,64 @@ async function marcarEventos(ids: number[], erro: string | null) {
   }
 }
 
-async function varrer(c: Conexao, acesso: Acesso): Promise<number> {
-  const ultimo = c.ultimo_sync ? Date.parse(c.ultimo_sync) : Date.now() - 24 * 60 * 60 * 1000;
-  const desdeIso = new Date(ultimo - 5 * 60 * 1000).toISOString();
+/**
+ * Põe na fila os pedidos alterados no intervalo (sem fim = até agora).
+ * "demais" = não coube nas 20 páginas.
+ */
+async function enfileirarAlterados(
+  c: Conexao,
+  acesso: Acesso,
+  desdeIso: string,
+  ateIso?: string,
+): Promise<{ fim: "ok" | "erro" | "demais"; total: number }> {
   let total = 0;
-  for (let pagina = 0; pagina < 4; pagina++) {
-    const r = await pedidosAlteradosMl({ ...acesso, desdeIso, offset: pagina * 50 });
-    if (r.error) return -1;
-    const linhas = r.ids.map((id) => ({
-      canal: CANAL,
-      shop_id: c.shop_id,
-      id_externo: id,
-      recebido_em: new Date().toISOString(),
-      processado_em: null,
-      tentativas: 0,
-      erro: null,
-    }));
-    if (linhas.length)
-      await supabaseAdmin
-        .from("canal_eventos")
-        .upsert(linhas, { onConflict: "canal,shop_id,id_externo" });
-    total += linhas.length;
-    if (r.ids.length < 50 || (pagina + 1) * 50 >= r.total) break;
+  for (let pagina = 0; pagina < 20; pagina++) {
+    const r = await pedidosAlteradosMl({ ...acesso, desdeIso, ateIso, offset: pagina * 50 });
+    if (r.error) return { fim: "erro", total };
+    if (r.ids.length) {
+      const { error } = await supabaseAdmin.from("canal_eventos").upsert(
+        r.ids.map((id) => ({
+          canal: CANAL,
+          shop_id: c.shop_id,
+          id_externo: id,
+          recebido_em: new Date().toISOString(),
+          processado_em: null,
+          tentativas: 0,
+          erro: null,
+        })),
+        { onConflict: "canal,shop_id,id_externo" },
+      );
+      if (error) return { fim: "erro", total };
+    }
+    total += r.ids.length;
+    if (r.ids.length < 50) return { fim: "ok", total };
+  }
+  return { fim: "demais", total };
+}
+
+/** Varre desde a última vez. A data só avança até onde leu tudo; emDia = leu até agora. */
+async function varrer(c: Conexao, acesso: Acesso): Promise<{ total: number; emDia: boolean }> {
+  const agora = Date.now();
+  const de = (c.ultimo_sync ? Date.parse(c.ultimo_sync) : agora - 24 * HORA_MS) - 5 * 60 * 1000;
+  const desdeIso = new Date(de).toISOString();
+  let ate = agora;
+  let r = await enfileirarAlterados(c, acesso, desdeIso);
+  for (let i = 0; r.fim === "demais" && i < 3; i++) {
+    // Pedaço menor. O filtro do Mercado Livre ignora os minutos: o fim é hora cheia.
+    const hora = Math.floor((de + (ate - de) / 4) / HORA_MS) * HORA_MS;
+    if (hora <= de) break;
+    ate = hora;
+    r = await enfileirarAlterados(c, acesso, desdeIso, new Date(ate).toISOString());
+  }
+  if (r.fim !== "ok") {
+    console.error("[ml-sync] Varredura incompleta:", c.id, r.fim);
+    return { total: r.total, emDia: false };
   }
   await supabaseAdmin
     .from("canal_conexoes")
-    .update({ ultimo_sync: new Date().toISOString() })
+    .update({ ultimo_sync: new Date(ate).toISOString() })
     .eq("id", c.id);
-  return total;
+  return { total: r.total, emDia: ate === agora };
 }
 
 /**
@@ -288,7 +323,19 @@ async function sincronizar() {
     return acessos.get(c.id) ?? null;
   };
 
-  // 1. Varredura de quem está há 15 minutos sem sincronizar.
+  const { data: donasData } = await supabaseAdmin
+    .from("canal_fila_estoque")
+    .select("user_id")
+    .eq("canal", CANAL)
+    .eq("pendente", true)
+    .lt("tentativas", MAX_TENTATIVAS);
+  const comEstoque = new Set(
+    ((donasData as { user_id: string }[] | null) ?? []).map((f) => f.user_id),
+  );
+  /** Contas varridas nesta rodada: true = todos os pedidos de até agora estão na fila. */
+  const varridas = new Map<string, boolean>();
+
+  // 1. Varredura de quem está há 15 minutos sem sincronizar ou tem estoque para mandar.
   let varridos = 0;
   const limite = Date.now() - 15 * 60 * 1000;
   for (const c of conexoes) {
@@ -296,7 +343,8 @@ async function sincronizar() {
       c.ultimo_sync ? Date.parse(c.ultimo_sync) : 0,
       c.varredura_tentada_em ? Date.parse(c.varredura_tentada_em) : 0,
     );
-    if (ultimaTentativa > limite) continue;
+    // Com estoque para mandar, os pedidos são lidos antes, sem esperar os 15 minutos.
+    if (ultimaTentativa > limite && !(c.cuida_estoque && comEstoque.has(c.user_id))) continue;
     // Marca a tentativa antes: sem Pro ou com erro do Mercado Livre, a próxima
     // espera 15 minutos (o ultimo_sync, "desde" da varredura, só anda se der certo).
     await supabaseAdmin
@@ -304,7 +352,10 @@ async function sincronizar() {
       .update({ varredura_tentada_em: new Date().toISOString() })
       .eq("id", c.id);
     const acesso = await acessoDe(c);
-    if (acesso) varridos += Math.max(0, await varrer(c, acesso));
+    if (!acesso) continue;
+    const leitura = await varrer(c, acesso);
+    varridos += leitura.total;
+    varridas.set(c.id, leitura.emDia);
   }
 
   // 2. Fila de pedidos.
@@ -339,11 +390,19 @@ async function sincronizar() {
       );
       continue;
     }
-    const { data: vinc } = await supabaseAdmin
+    const { data: vinc, error: erroVinc } = await supabaseAdmin
       .from("anuncio_vinculos")
       .select("sku_externo_id, sku_id")
       .eq("user_id", c.user_id)
       .eq("canal", CANAL);
+    // Sem as ligações a venda entraria sem baixar o estoque: melhor tentar de novo.
+    if (erroVinc) {
+      await marcarEventos(
+        lista.map((e) => e.id),
+        `leitura da Pólia: ${erroVinc.message}`,
+      );
+      continue;
+    }
     const vinculos = new Map(
       ((vinc as { sku_externo_id: string; sku_id: string }[]) ?? []).map((v) => [
         v.sku_externo_id,
@@ -368,7 +427,7 @@ async function sincronizar() {
   }
 
   // 3. Estoque Pólia → Mercado Livre.
-  const estoque = await enviarEstoque(conexoes, acessoDe);
+  const estoque = await enviarEstoque(conexoes, acessoDe, varridas);
 
   return { varridos, eventos: eventos.length, vendas, estoque };
 }
@@ -404,10 +463,22 @@ async function marcarFilaEstoque(skuIds: string[], erro: string) {
   }
 }
 
+/** Falha passageira: volta para o fim da fila sem gastar tentativa. */
+async function adiarFilaEstoque(skuIds: string[], erro: string, pedidoEmDe: Map<string, string>) {
+  for (const id of skuIds)
+    await supabaseAdmin
+      .from("canal_fila_estoque")
+      .update({ erro: erro.slice(0, 500), pedido_em: new Date().toISOString() })
+      .eq("canal", CANAL)
+      .eq("sku_id", id)
+      .eq("pedido_em", pedidoEmDe.get(id)!);
+}
+
 /** Manda o saldo da Pólia de cada variação da fila; devolve quantas foram enviadas. */
 async function enviarEstoque(
   conexoes: Conexao[],
   acessoDe: (c: Conexao) => Promise<Acesso | null>,
+  varridas: Map<string, boolean>,
 ): Promise<number> {
   const { data: filaData } = await supabaseAdmin
     .from("canal_fila_estoque")
@@ -433,6 +504,25 @@ async function enviarEstoque(
       );
       continue;
     }
+    // Entrou na fila durante esta rodada: a próxima lê os pedidos e manda.
+    const emDia = varridas.get(c.id);
+    if (emDia === undefined) continue;
+    if (!emDia) {
+      await adiarFilaEstoque(skuIds, "estoque: pedidos novos não lidos", pedidoEmDe);
+      continue;
+    }
+    // Pedido ainda na fila não baixou o estoque aqui, mas já baixou no Mercado Livre:
+    // mandar o saldo agora devolveria a peça vendida. O cron volta em um minuto.
+    const { data: abertos, error: erroAbertos } = await supabaseAdmin
+      .from("canal_eventos")
+      .select("id")
+      .eq("canal", CANAL)
+      .eq("shop_id", c.shop_id)
+      .is("processado_em", null)
+      .lt("tentativas", MAX_TENTATIVAS)
+      .limit(1);
+    if (erroAbertos || abertos?.length) continue;
+
     const [{ data: vinc, error: erroVinc }, { data: saldos, error: erroSaldos }] =
       await Promise.all([
         supabaseAdmin

@@ -157,6 +157,36 @@ export async function buscarPedidosAlterados(
   };
 }
 
+/**
+ * Pedidos num status, com todas as páginas. Lista que não coube ou veio com erro
+ * devolve erro: quem desconta reserva não pode tratar "não li" como "não tem".
+ */
+export async function pedidosPorStatusTiktok(
+  cred: CredenciaisTiktok,
+  p: { accessToken: string; shopCipher: string; status: string },
+): Promise<{ ids: string[]; error: string | null }> {
+  const ids: string[] = [];
+  let pagina: string | undefined;
+  for (let i = 0; i < 10; i++) {
+    const r = await chamarApiTiktok<{ orders?: PedidoApiTiktok[]; next_page_token?: string }>(
+      cred,
+      {
+        metodo: "POST",
+        path: "/order/202309/orders/search",
+        accessToken: p.accessToken,
+        shopCipher: p.shopCipher,
+        query: { page_size: "100", ...(pagina ? { page_token: pagina } : {}) },
+        corpo: { order_status: p.status },
+      },
+    );
+    if (r.error) return { ids: [], error: r.error };
+    for (const o of r.data?.orders ?? []) if (o.id) ids.push(String(o.id));
+    if (!r.data?.next_page_token) return { ids, error: null };
+    pagina = r.data.next_page_token;
+  }
+  return { ids: [], error: "pedidos demais para ler" };
+}
+
 /** Get Product: variações com nome e depósito de cada SKU. */
 export async function detalheProdutoTiktok(
   cred: CredenciaisTiktok,

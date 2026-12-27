@@ -20,6 +20,7 @@ import {
   detalhePedidos,
   detalheProdutoTiktok,
   extratoDoPedido,
+  pedidosPorStatusTiktok,
   pedirTokenTiktok,
   transacoesPrevistas,
   type CredenciaisTiktok,
@@ -37,7 +38,10 @@ import {
 // 3. Estoque (etapa 3a.4): variação ligada que mexeu na Pólia, com "A Pólia cuida
 //    do estoque" ligado, manda o saldo para o TikTok (canal_fila_estoque,
 //    migração 20261024180000). Roda depois dos pedidos: a baixa da venda que
-//    acabou de entrar já vai junto.
+//    acabou de entrar já vai junto. A quantidade enviada SUBSTITUI a disponível
+//    lá, que já não conta as peças de pedido aberto. Por isso os pedidos são lidos
+//    antes de cada envio, sem esperar aviso nem os 15 minutos, e a peça em pedido
+//    ainda não pago é descontada (VND-52).
 // 4. Taxa (VND-50): a venda entra com a taxa estimada; aqui ela vira a que o
 //    TikTok informa, primeiro a previsão e depois o extrato do repasse. Cada
 //    venda é conferida no máximo uma vez por hora.
@@ -153,14 +157,21 @@ async function marcarEventos(ids: number[], erro: string | null) {
   }
 }
 
-async function varrer(c: Conexao, acesso: Acesso): Promise<number> {
-  const ultimo = c.ultimo_sync ? Date.parse(c.ultimo_sync) : Date.now() - 24 * 60 * 60 * 1000;
+/**
+ * Varre desde a última vez, do mais antigo para o mais novo. A data só avança até
+ * onde leu tudo; emDia = todos os pedidos de até agora estão na fila.
+ */
+async function varrer(c: Conexao, acesso: Acesso): Promise<{ total: number; emDia: boolean }> {
+  const agora = Date.now();
+  const ultimo = c.ultimo_sync ? Date.parse(c.ultimo_sync) : agora - DIA_MS;
   const desdeSegundos = Math.floor(ultimo / 1000) - 5 * 60;
   let pagina: string | undefined;
   let total = 0;
-  for (let i = 0; i < 4; i++) {
+  let lidoAte = 0;
+  let emDia = false;
+  for (let i = 0; i < 20 && !emDia; i++) {
     const r = await buscarPedidosAlterados(cred, { ...acesso, desdeSegundos, pageToken: pagina });
-    if (r.error) return -1;
+    if (r.error) return { total, emDia: false };
     const linhas = r.pedidos
       .filter((p) => p.id)
       .map((p) => ({
@@ -172,19 +183,26 @@ async function varrer(c: Conexao, acesso: Acesso): Promise<number> {
         tentativas: 0,
         erro: null,
       }));
-    if (linhas.length)
-      await supabaseAdmin
+    if (linhas.length) {
+      const { error } = await supabaseAdmin
         .from("canal_eventos")
         .upsert(linhas, { onConflict: "canal,shop_id,id_externo" });
+      if (error) return { total, emDia: false };
+    }
     total += linhas.length;
-    if (!r.proximaPagina) break;
-    pagina = r.proximaPagina;
+    lidoAte = Math.max(lidoAte, (r.pedidos.at(-1)?.update_time ?? 0) * 1000);
+    if (r.proximaPagina) pagina = r.proximaPagina;
+    else emDia = true;
   }
-  await supabaseAdmin
-    .from("canal_conexoes")
-    .update({ ultimo_sync: new Date().toISOString() })
-    .eq("id", c.id);
-  return total;
+  if (!emDia) console.error("[tiktok-sync] Varredura incompleta:", c.id);
+  // Não coube tudo: a próxima varredura continua do último pedido lido.
+  const ate = emDia ? agora : Math.min(lidoAte, agora);
+  if (ate > ultimo)
+    await supabaseAdmin
+      .from("canal_conexoes")
+      .update({ ultimo_sync: new Date(ate).toISOString() })
+      .eq("id", c.id);
+  return { total, emDia };
 }
 
 /** Linha do TikTok Shop em taxas_recebimento: regra dela (se preencheu) e o Frete Grátis. */
@@ -266,10 +284,63 @@ async function marcarFilaEstoque(skuIds: string[], erro: string) {
   }
 }
 
+/**
+ * Unidades, por variação da Pólia, em pedidos não pagos do TikTok ainda sem venda
+ * aqui. O TikTok já tirou essas peças do disponível (committed_quantity), e a
+ * quantidade enviada substitui o disponível.
+ */
+async function reservadasNoTiktok(
+  c: Conexao,
+  acesso: Acesso,
+  vinculos: Map<string, string>,
+): Promise<{ porSku: Map<string, number>; error: string | null }> {
+  const porSku = new Map<string, number>();
+  const falha = (error: string) => ({ porSku, error });
+  const abertos = await pedidosPorStatusTiktok(cred, { ...acesso, status: "UNPAID" });
+  if (abertos.error) return falha(abertos.error);
+  for (let i = 0; i < abertos.ids.length; i += 50) {
+    const lote = abertos.ids.slice(i, i + 50);
+    const [detalhe, vendas] = await Promise.all([
+      detalhePedidos(cred, { ...acesso, ids: lote }),
+      supabaseAdmin
+        .from("vendas")
+        .select("id_externo")
+        .eq("user_id", c.user_id)
+        .eq("canal", CANAL)
+        .in("id_externo", lote),
+    ]);
+    if (detalhe.error) return falha(detalhe.error);
+    if (vendas.error) return falha(vendas.error.message);
+    const porId = new Map(detalhe.pedidos.map((p) => [String(p.id), p]));
+    const registrados = new Set((vendas.data as { id_externo: string }[]).map((v) => v.id_externo));
+    for (const id of lote) {
+      if (registrados.has(id)) continue; // pagou agora: o saldo da Pólia já baixou
+      const pedido = porId.get(id);
+      if (!pedido) return falha(`pedido ${id} sem detalhe`);
+      if (pedido.status === "CANCELLED") continue;
+      for (const item of itensDoPedido(pedido, vinculos))
+        if (item.sku_id) porSku.set(item.sku_id, (porSku.get(item.sku_id) ?? 0) + item.quantidade);
+    }
+  }
+  return { porSku, error: null };
+}
+
+/** Falha passageira: volta para o fim da fila sem gastar tentativa. */
+async function adiarFilaEstoque(skuIds: string[], erro: string, pedidoEmDe: Map<string, string>) {
+  for (const id of skuIds)
+    await supabaseAdmin
+      .from("canal_fila_estoque")
+      .update({ erro: erro.slice(0, 500), pedido_em: new Date().toISOString() })
+      .eq("canal", CANAL)
+      .eq("sku_id", id)
+      .eq("pedido_em", pedidoEmDe.get(id)!);
+}
+
 /** Manda o saldo da Pólia de cada variação da fila; devolve quantas foram enviadas. */
 async function enviarEstoque(
   conexoes: Conexao[],
   acessoDe: (c: Conexao) => Promise<Acesso | null>,
+  varridas: Map<string, boolean>,
 ): Promise<number> {
   const { data: filaData } = await supabaseAdmin
     .from("canal_fila_estoque")
@@ -295,14 +366,32 @@ async function enviarEstoque(
       );
       continue;
     }
+    // Entrou na fila durante esta rodada: a próxima lê os pedidos e manda.
+    const emDia = varridas.get(c.id);
+    if (emDia === undefined) continue;
+    if (!emDia) {
+      await adiarFilaEstoque(skuIds, "estoque: pedidos novos não lidos", pedidoEmDe);
+      continue;
+    }
+    // Pedido ainda na fila não baixou o estoque aqui, mas já baixou no TikTok:
+    // mandar o saldo agora devolveria a peça vendida. O cron volta em um minuto.
+    const { data: abertos, error: erroAbertos } = await supabaseAdmin
+      .from("canal_eventos")
+      .select("id")
+      .eq("canal", CANAL)
+      .eq("shop_id", c.shop_id)
+      .is("processado_em", null)
+      .lt("tentativas", MAX_TENTATIVAS)
+      .limit(1);
+    if (erroAbertos || abertos?.length) continue;
+
     const [{ data: vinc, error: erroVinc }, { data: saldos, error: erroSaldos }] =
       await Promise.all([
         supabaseAdmin
           .from("anuncio_vinculos")
-          .select("sku_id, produto_externo_id, sku_externo_id")
+          .select("sku_id, produto_externo_id, sku_externo_id, sincroniza_estoque")
           .eq("user_id", userId)
           .eq("canal", CANAL)
-          .eq("sincroniza_estoque", true)
           .in("sku_id", skuIds),
         supabaseAdmin.from("estoque_saldos").select("sku_id, saldo").in("sku_id", skuIds),
       ]);
@@ -312,16 +401,33 @@ async function enviarEstoque(
       await marcarFilaEstoque(skuIds, `estoque: leitura da Pólia falhou (${erroLeitura.message})`);
       continue;
     }
+    const ligacoes =
+      (vinc as {
+        sku_id: string;
+        produto_externo_id: string;
+        sku_externo_id: string;
+        sincroniza_estoque: boolean;
+      }[]) ?? [];
+    // Anúncio que não sincroniza também segura peça: a reserva conta todas as ligações.
+    const reserva = ligacoes.some((v) => v.sincroniza_estoque)
+      ? await reservadasNoTiktok(
+          c,
+          acesso,
+          new Map(ligacoes.map((v) => [v.sku_externo_id, v.sku_id])),
+        )
+      : null;
+    if (reserva?.error) {
+      await adiarFilaEstoque(skuIds, `estoque: pedidos abertos: ${reserva.error}`, pedidoEmDe);
+      continue;
+    }
     const saldoDe = new Map(
       ((saldos as { sku_id: string; saldo: number }[]) ?? []).map((s) => [
         s.sku_id,
-        Number(s.saldo),
+        Number(s.saldo) - (reserva?.porSku.get(s.sku_id) ?? 0),
       ]),
     );
     // Variação sem saldo na Pólia (arquivada) não manda nada, nunca zero.
-    const vinculos = (
-      (vinc as { sku_id: string; produto_externo_id: string; sku_externo_id: string }[]) ?? []
-    ).filter((v) => saldoDe.has(v.sku_id));
+    const vinculos = ligacoes.filter((v) => v.sincroniza_estoque && saldoDe.has(v.sku_id));
     const porProduto = new Map<string, typeof vinculos>();
     for (const v of vinculos)
       porProduto.set(v.produto_externo_id, [...(porProduto.get(v.produto_externo_id) ?? []), v]);
@@ -472,7 +578,19 @@ async function sincronizar() {
     return acessos.get(c.id) ?? null;
   };
 
-  // 1. Varredura de quem está há 15 minutos sem sincronizar.
+  const { data: donasData } = await supabaseAdmin
+    .from("canal_fila_estoque")
+    .select("user_id")
+    .eq("canal", CANAL)
+    .eq("pendente", true)
+    .lt("tentativas", MAX_TENTATIVAS);
+  const comEstoque = new Set(
+    ((donasData as { user_id: string }[] | null) ?? []).map((f) => f.user_id),
+  );
+  /** Contas varridas nesta rodada: true = todos os pedidos de até agora estão na fila. */
+  const varridas = new Map<string, boolean>();
+
+  // 1. Varredura de quem está há 15 minutos sem sincronizar ou tem estoque para mandar.
   let varridos = 0;
   const limite = Date.now() - 15 * 60 * 1000;
   for (const c of conexoes) {
@@ -480,7 +598,8 @@ async function sincronizar() {
       c.ultimo_sync ? Date.parse(c.ultimo_sync) : 0,
       c.varredura_tentada_em ? Date.parse(c.varredura_tentada_em) : 0,
     );
-    if (ultimaTentativa > limite) continue;
+    // Com estoque para mandar, os pedidos são lidos antes, sem esperar os 15 minutos.
+    if (ultimaTentativa > limite && !(c.cuida_estoque && comEstoque.has(c.user_id))) continue;
     // Marca a tentativa antes: sem Pro ou com erro do TikTok, a próxima espera
     // 15 minutos (o ultimo_sync, que é o "desde" da varredura, só anda se der certo).
     await supabaseAdmin
@@ -488,7 +607,10 @@ async function sincronizar() {
       .update({ varredura_tentada_em: new Date().toISOString() })
       .eq("id", c.id);
     const acesso = await acessoDe(c);
-    if (acesso) varridos += Math.max(0, await varrer(c, acesso));
+    if (!acesso) continue;
+    const leitura = await varrer(c, acesso);
+    varridos += leitura.total;
+    varridas.set(c.id, leitura.emDia);
   }
 
   // 2. Fila de pedidos.
@@ -523,7 +645,7 @@ async function sincronizar() {
       );
       continue;
     }
-    const [{ data: vinc }, { data: taxa }] = await Promise.all([
+    const [{ data: vinc, error: erroVinc }, { data: taxa, error: erroTaxa }] = await Promise.all([
       supabaseAdmin
         .from("anuncio_vinculos")
         .select("sku_externo_id, sku_id")
@@ -536,6 +658,15 @@ async function sincronizar() {
         .eq("chave", CANAL)
         .maybeSingle(),
     ]);
+    // Sem as ligações a venda entraria sem baixar o estoque: melhor tentar de novo.
+    const erroLeitura = erroVinc ?? erroTaxa;
+    if (erroLeitura) {
+      await marcarEventos(
+        lista.map((e) => e.id),
+        `leitura da Pólia: ${erroLeitura.message}`,
+      );
+      continue;
+    }
     const vinculos = new Map(
       ((vinc as { sku_externo_id: string; sku_id: string }[]) ?? []).map((v) => [
         v.sku_externo_id,
@@ -545,7 +676,9 @@ async function sincronizar() {
     const linhaTaxa = taxa as { frete_gratis: boolean; percentual: number; fixo: number } | null;
     const taxaConexao: TaxaDaConexao = {
       freteGratis: linhaTaxa?.frete_gratis === true,
-      regra: linhaTaxa ? { percentual: Number(linhaTaxa.percentual), fixo: Number(linhaTaxa.fixo) } : null,
+      regra: linhaTaxa
+        ? { percentual: Number(linhaTaxa.percentual), fixo: Number(linhaTaxa.fixo) }
+        : null,
     };
 
     for (let i = 0; i < lista.length; i += 50) {
@@ -576,7 +709,7 @@ async function sincronizar() {
   }
 
   // 3. Estoque Pólia → TikTok.
-  const estoque = await enviarEstoque(conexoes, acessoDe);
+  const estoque = await enviarEstoque(conexoes, acessoDe, varridas);
 
   // 4. Taxa que o TikTok informa. Por último: se falhar, pedido e estoque já foram.
   let taxas = 0;

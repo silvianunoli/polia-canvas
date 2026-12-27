@@ -182,6 +182,7 @@ export interface PedidoApiTiktok {
   id?: string;
   status?: string;
   create_time?: number;
+  update_time?: number;
   paid_time?: number;
   line_items?: Array<{
     sku_id?: string;

@@ -222,6 +222,7 @@ export async function pedidosAlteradosMl(p: {
   accessToken: string;
   vendedoraId: string;
   desdeIso: string;
+  ateIso?: string;
   offset: number;
 }): Promise<{ ids: string[]; total: number; error: string | null }> {
   const r = await chamarApiMl<{
@@ -233,6 +234,7 @@ export async function pedidosAlteradosMl(p: {
     query: {
       seller: p.vendedoraId,
       "order.date_last_updated.from": p.desdeIso,
+      ...(p.ateIso ? { "order.date_last_updated.to": p.ateIso } : {}),
       sort: "date_desc",
       limit: "50",
       offset: String(p.offset),
