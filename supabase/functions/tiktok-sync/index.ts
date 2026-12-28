@@ -3,6 +3,7 @@ import {
   corpoAtualizarEstoque,
   dataDoPedido,
   depositosDoProduto,
+  entregueNoTiktok,
   itensDoPedido,
   statusVendaDoPedido,
   type PedidoApiTiktok,
@@ -35,6 +36,7 @@ import {
 //    desde a última vez e põe na fila (cobre webhook perdido).
 // 2. Fila: busca cada pedido completo e registra a venda (pago) ou cancela
 //    (cancelado). Não pago não entra; quando pagar, o TikTok avisa de novo.
+//    Entregue lá, o cartão vai para "Entregue" no quadro de Pedidos (VND-54).
 // 3. Estoque (etapa 3a.4): variação ligada que mexeu na Pólia, com "A Pólia cuida
 //    do estoque" ligado, manda o saldo para o TikTok (canal_fila_estoque,
 //    migração 20261024180000). Roda depois dos pedidos: a baixa da venda que
@@ -250,6 +252,16 @@ async function processarPedido(
     p_observacao: observacao,
   });
   return error ? error.message : null;
+}
+
+/** Entregue no canal: o cartão vai para "Entregue" no quadro. O dinheiro segue a receber (VND-54). */
+async function marcarEntregue(c: Conexao, pedidoId: string): Promise<string | null> {
+  const { error } = await supabaseAdmin.rpc("entregar_venda_canal", {
+    p_user_id: c.user_id,
+    p_canal: CANAL,
+    p_id_externo: pedidoId,
+  });
+  return error ? `entrega: ${error.message}` : null;
 }
 
 /**
@@ -701,7 +713,8 @@ async function sincronizar() {
           await marcarEventos([e.id], "pedido não veio no detalhe");
           continue;
         }
-        const erro = await processarPedido(c, pedido, vinculos, taxaConexao);
+        let erro = await processarPedido(c, pedido, vinculos, taxaConexao);
+        if (!erro && entregueNoTiktok(pedido.status)) erro = await marcarEntregue(c, e.id_externo);
         if (!erro && statusVendaDoPedido(pedido.status) === "a_receber") vendas++;
         await marcarEventos([e.id], erro);
       }

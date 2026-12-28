@@ -11,6 +11,7 @@ const estado = vi.hoisted(() => ({
   rpcs: [] as { nome: string; args: Linha }[],
   segredoOk: true,
   erroVinculos: null as { message: string } | null,
+  erroEntrega: null as { message: string } | null,
   /** Pedidos ainda na fila quando o estoque vai subir. */
   abertos: [] as Linha[],
 }));
@@ -20,6 +21,7 @@ vi.mock("@supabase/supabase-js", () => ({
     rpc: async (nome: string, args: Linha) => {
       estado.rpcs.push({ nome, args });
       if (nome === "conferir_segredo_shopee_sync") return { data: estado.segredoOk, error: null };
+      if (nome === "entregar_venda_canal") return { data: true, error: estado.erroEntrega };
       if (nome === "pegar_trava_com_dono") return { data: "dono", error: null };
       if (nome === "canal_token_ler")
         return {
@@ -86,6 +88,7 @@ beforeEach(async () => {
     rpcs: [],
     segredoOk: true,
     erroVinculos: null,
+    erroEntrega: null,
     abertos: [],
   });
   const agora = new Date().toISOString();
@@ -251,6 +254,47 @@ describe("shopee-sync", () => {
     const novo = estado.updates.find((u) => "ultimo_sync" in u.valores)!.valores
       .ultimo_sync as string;
     expect(Date.parse(novo) - parada).toBeCloseTo(14 * 86_400_000 - 300_000, -4);
+  });
+});
+
+describe("pedido entregue na Shopee", () => {
+  const entregas = () =>
+    estado.rpcs.filter((r) => r.nome === "entregar_venda_canal").map((r) => r.args);
+  const pedido = () =>
+    (api["/api/v2/order/get_order_detail"] as { order_list: Linha[] }).order_list[0];
+
+  it.each(["TO_CONFIRM_RECEIVE", "COMPLETED"])("%s leva o cartão para Entregue", async (s) => {
+    estado.tabelas.vendas = [{ id: "v1", id_externo: "P1", taxa_origem: "prevista" }];
+    pedido().order_status = s;
+    await rodar();
+    expect(entregas()).toEqual([{ p_user_id: "u1", p_canal: "shopee", p_id_externo: "P1" }]);
+    expect(fila()[0].valores).toMatchObject({ erro: null });
+  });
+
+  it("venda que já chega entregue é registrada antes de mudar de coluna", async () => {
+    pedido().order_status = "TO_CONFIRM_RECEIVE";
+    await rodar();
+    const nomes = estado.rpcs.map((r) => r.nome);
+    expect(nomes.indexOf("registrar_venda_canal")).toBeGreaterThan(-1);
+    expect(nomes.indexOf("entregar_venda_canal")).toBeGreaterThan(
+      nomes.indexOf("registrar_venda_canal"),
+    );
+  });
+
+  it.each(["READY_TO_SHIP", "SHIPPED", "TO_RETURN", "CANCELLED", "UNPAID"])(
+    "%s não mexe no cartão",
+    async (s) => {
+      pedido().order_status = s;
+      await rodar();
+      expect(entregas()).toHaveLength(0);
+    },
+  );
+
+  it("banco falhou ao mudar a coluna: o pedido volta para a fila", async () => {
+    estado.erroEntrega = { message: "fora" };
+    pedido().order_status = "COMPLETED";
+    await rodar();
+    expect(fila()[0].valores).toMatchObject({ tentativas: 1, processado_em: null });
   });
 });
 

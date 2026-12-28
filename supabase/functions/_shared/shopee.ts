@@ -368,6 +368,10 @@ export function statusVendaShopee(status: string | null | undefined): StatusVend
   return status && PAGO.has(status) ? "a_receber" : null;
 }
 
+/** Entregue: esperando a compradora confirmar, ou já concluído. */
+export const entregueNaShopee = (status: string | null | undefined): boolean =>
+  status === "TO_CONFIRM_RECEIVE" || status === "COMPLETED";
+
 const centavos = (v: number) => Math.round(v * 100) / 100;
 const valor = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;

@@ -1052,6 +1052,7 @@ const LISTA = [
     bomSaber: [
       'O pedido é uma venda: baixa o estoque quando é anotado e aparece em Vendas, no canal escolhido em "Onde vendeu".',
       'Pedido pago na Shopee, no TikTok Shop ou no Mercado Livre entra sozinho em "A fazer", com a entrega marcada para 2 dias úteis depois da venda. A data pode ser mudada no pedido.',
+      'Quando o marketplace informa que o pedido foi entregue, o cartão vai sozinho para "Entregue". O valor continua a receber: o cartão pergunta "O dinheiro já entrou?" e só lança no Financeiro depois do sim.',
       'Pedido da Loja da marca chega com a forma que o Mercado Pago informou (Pix, "Crédito à vista" ou "Crédito parcelado") e com a taxa do Mercado Pago. Pedido da Shopee, do TikTok Shop e do Mercado Livre mostra o nome do marketplace e a taxa dele. Nesses, o pagamento não muda no pedido.',
       'Pedido da Vitrine online chega com a forma "A definir": a cliente combina pelo WhatsApp, e a forma se escolhe depois, no pedido.',
       'Quando a cliente usa um cupom da Vitrine online, o pedido mostra o "Subtotal", a linha "Cupom" com o desconto e o "Total" já com desconto.',

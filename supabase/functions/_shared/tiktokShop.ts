@@ -128,6 +128,10 @@ export function statusVendaDoPedido(statusTikTok: string | null | undefined): St
   return null;
 }
 
+/** Entregue: dentro do prazo de devolução, ou já concluído. */
+export const entregueNoTiktok = (status: string | null | undefined): boolean =>
+  status === "DELIVERED" || status === "COMPLETED";
+
 // ── Anúncios do TikTok → linhas da prévia ─────────────────────────────────
 
 /** Produto como vem do Search Products (202502) ou do Get Product (202309). Tudo opcional: a API muda. */

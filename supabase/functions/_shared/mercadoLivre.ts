@@ -127,6 +127,12 @@ export function statusVendaDoPedido(p: Pick<PedidoApiMl, "status" | "tags">): St
   return null;
 }
 
+/** O pedido traz a entrega nas tags. Sem a marca, ou com as duas, o cartão fica onde está. */
+export function entregueNoMercadoLivre(p: Pick<PedidoApiMl, "tags">): boolean {
+  const tags = p.tags ?? [];
+  return tags.includes("delivered") && !tags.includes("not_delivered");
+}
+
 const numero = (v: unknown): number => {
   const n = typeof v === "number" ? v : typeof v === "string" && v !== "" ? Number(v) : NaN;
   return Number.isFinite(n) ? n : 0;

@@ -80,6 +80,8 @@ const sincronizadoAte = () => {
   const u = estado.updates.find((x) => "ultimo_sync" in x.valores);
   return u ? Date.parse(u.valores.ultimo_sync as string) : null;
 };
+const entregas = () =>
+  estado.rpcs.filter((r) => r.nome === "entregar_venda_canal").map((r) => r.args);
 const naoGastou = () => {
   expect(filaEstoque()).toHaveLength(1);
   expect(filaEstoque()[0].valores).not.toHaveProperty("tentativas");
@@ -239,6 +241,33 @@ describe("estoque da Pólia para o Mercado Livre", () => {
     expect(estado.rpcs.some((r) => r.nome === "registrar_venda_canal")).toBe(false);
     expect(filaPedidos()[0].valores).toMatchObject({ tentativas: 1, processado_em: null });
   });
+
+  it("entregue no Mercado Livre leva o cartão para Entregue; sem a marca, não mexe", async () => {
+    const pedido = (id: number, tags: string[], status = "paid") => ({
+      id,
+      status,
+      tags,
+      seller: { id: 99 },
+      order_items: [{ item: { id: "MLB1", title: "Caderno" }, quantity: 1, unit_price: 50 }],
+    });
+    const pedidos: Record<string, unknown> = {
+      "/orders/1": pedido(1, ["paid", "delivered"]),
+      "/orders/2": pedido(2, ["paid", "not_delivered"]),
+      "/orders/3": pedido(3, ["delivered", "not_delivered"]),
+      "/orders/4": { ...pedido(4, ["delivered"]), seller: { id: 7 } },
+    };
+    const antes = responder;
+    responder = (url, corpo, metodo) =>
+      pedidos[url.pathname] ? { corpo: pedidos[url.pathname] } : antes(url, corpo, metodo);
+    estado.tabelas.canal_fila_estoque = [];
+    estado.tabelas.canal_eventos = [1, 2, 3, 4].map((n) => ({
+      id: n,
+      shop_id: "99",
+      id_externo: String(n),
+    }));
+    await rodar();
+    expect(entregas()).toEqual([{ p_user_id: "u1", p_canal: "mercado_livre", p_id_externo: "1" }]);
+  });
 });
 
 describe("estoque da Pólia para o TikTok Shop", () => {
@@ -345,6 +374,20 @@ describe("estoque da Pólia para o TikTok Shop", () => {
       ["s1", 5],
       ["s2", 5],
     ]);
+  });
+
+  it("entregue no TikTok leva o cartão para Entregue; em trânsito ou cancelado, não", async () => {
+    estado.tabelas.canal_fila_estoque = [];
+    const casos = ["DELIVERED", "COMPLETED", "IN_TRANSIT", "CANCELLED", "UNPAID"];
+    detalhes = casos.map((s) => pedido(s, s, "s1"));
+    estado.tabelas.canal_eventos = casos.map((s, i) => ({
+      id: i + 1,
+      shop_id: "99",
+      id_externo: s,
+    }));
+    await rodar();
+    expect(entregas().map((e) => e.p_id_externo)).toEqual(["DELIVERED", "COMPLETED"]);
+    expect(entregas()[0]).toMatchObject({ p_user_id: "u1", p_canal: "tiktok_shop" });
   });
 
   it("pago no meio do caminho e já registrado não desconta duas vezes", async () => {

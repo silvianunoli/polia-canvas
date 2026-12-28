@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   custoEnvioDaVendedora,
+  entregueNoMercadoLivre,
   dataDoPedido,
   itensDoPedido,
   observacaoDoPedido,
@@ -33,6 +34,7 @@ import {
 //    desde a última vez e põe na fila (cobre aviso perdido).
 // 2. Fila: busca cada pedido e registra a venda (pago) com a tarifa real e o
 //    frete que a vendedora pagou, ou cancela (cancelado ou fraude).
+//    Entregue lá, o cartão vai para "Entregue" no quadro de Pedidos (VND-54).
 // Token: _shared/mercadoLivreAcesso.ts, com a trava por conexão (o de renovação
 // é de uso único; o Worker renova pela mesma trava).
 // 3. Estoque (etapa 3c.4): variação ligada que mexeu na Pólia, com "A Pólia cuida
@@ -416,11 +418,12 @@ async function sincronizar() {
         await marcarEventos([e.id], `pedido: ${error ?? `HTTP ${status}`}`);
         continue;
       }
-      const erro = await processarPedido(c, acesso, pedido, vinculos);
+      let erro = await processarPedido(c, acesso, pedido, vinculos);
       if (erro === OUTRA_VENDEDORA) {
         await descartarEvento(e.id, erro);
         continue;
       }
+      if (!erro && entregueNoMercadoLivre(pedido)) erro = await marcarEntregue(c, e.id_externo);
       if (!erro && statusVendaDoPedido(pedido) === "a_receber") vendas++;
       await marcarEventos([e.id], erro);
     }
@@ -430,6 +433,16 @@ async function sincronizar() {
   const estoque = await enviarEstoque(conexoes, acessoDe, varridas);
 
   return { varridos, eventos: eventos.length, vendas, estoque };
+}
+
+/** Entregue no canal: o cartão vai para "Entregue" no quadro. O dinheiro segue a receber (VND-54). */
+async function marcarEntregue(c: Conexao, pedidoId: string): Promise<string | null> {
+  const { error } = await supabaseAdmin.rpc("entregar_venda_canal", {
+    p_user_id: c.user_id,
+    p_canal: CANAL,
+    p_id_externo: pedidoId,
+  });
+  return error ? `entrega: ${error.message}` : null;
 }
 
 /**

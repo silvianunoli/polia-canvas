@@ -742,3 +742,10 @@ Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (
 - `tiktok-sync`, passo 4: lê a previsão (`/finance/202507/orders/unsettled`) e, fora dela, o extrato do pedido (`/finance/202501/orders/{id}/statement_transactions`), no máximo uma vez por hora por venda. Regra em `_shared/taxaInformadaTiktok.ts`: o sinal sai da conta receita menos repasse; conta que não fecha é ignorada.
 - RPC `ajustar_taxa_venda_canal` (service role): corrige `taxa_canal` e `custo_envio`, grava `taxa_origem` e acompanha o lançamento, menos quando ela editou o valor. Receita diferente do total (devolução) não mexe em nada.
 - Venda cancelada não mostra taxa. Ordem: migration `20261224230000`, edge function `tiktok-sync`, depois o deploy do app (as telas leem `taxa_origem`).
+
+## 2026-12-28: Pedido entregue no marketplace muda de coluna (VND-54)
+
+- Pedido entregue na Shopee ficava em "A fazer" até alguém arrastar; o mesmo valia para TikTok Shop e Mercado Livre, que só tratavam pago e cancelado.
+- RPC `entregar_venda_canal` (service role): leva o cartão para "Entregue", só para a frente. Não mexe em dinheiro, em venda cancelada nem em venda sem andamento.
+- Sinal de entrega: Shopee `TO_CONFIRM_RECEIVE` ou `COMPLETED`; TikTok `DELIVERED` ou `COMPLETED`; Mercado Livre a tag `delivered` sem `not_delivered` (a conferir com pedido real: a documentação não abriu).
+- Ordem: migration `20261228120000`, edge functions `shopee-sync`, `ml-sync` e `tiktok-sync`, deploy do app e, por último, a novidade `20261228121000`.

@@ -3,6 +3,7 @@ import {
   alvoDoEstoqueShopee,
   CANAL_SHOPEE,
   dataDoPedidoShopee,
+  entregueNaShopee,
   itensDoPedidoShopee,
   observacaoComTaxaInformada,
   observacaoDoPedidoShopee,
@@ -33,7 +34,7 @@ import { taxaTiktokPelaRegraDela as taxaPelaRegraDela } from "../_shared/taxaTik
 //    desde a última vez e põe na fila (cobre aviso perdido).
 // 2. Fila: busca cada pedido e registra a venda (pago) ou cancela (cancelado).
 //    Pedido já registrado que muda de status confere a taxa de novo; concluído, ela
-//    é a final.
+//    é a final. Entregue lá, o cartão vai para "Entregue" no quadro (VND-54).
 // 3. Estoque: variação ligada que mexeu na Pólia, com "A Pólia cuida do estoque"
 //    ligado, manda o saldo para o anúncio (canal_fila_estoque). Depois dos pedidos:
 //    a baixa da venda que acabou de entrar já vai junto. A quantidade enviada
@@ -330,6 +331,16 @@ async function processarPedido(
   return null;
 }
 
+/** Entregue no canal: o cartão vai para "Entregue" no quadro. O dinheiro segue a receber (VND-54). */
+async function marcarEntregue(c: Conexao, pedidoId: string): Promise<string | null> {
+  const { error } = await supabaseAdmin.rpc("entregar_venda_canal", {
+    p_user_id: c.user_id,
+    p_canal: CANAL,
+    p_id_externo: pedidoId,
+  });
+  return error ? `entrega: ${error.message}` : null;
+}
+
 async function processarLoja(c: Conexao, acesso: Acesso, lista: Evento[]) {
   const [vinc, taxa] = await Promise.all([
     supabaseAdmin
@@ -372,9 +383,11 @@ async function processarLoja(c: Conexao, acesso: Acesso, lista: Evento[]) {
     const porId = new Map(pedidos.map((p) => [p.order_sn, p]));
     for (const e of lote) {
       const pedido = porId.get(e.id_externo);
-      const erro = pedido
+      let erro = pedido
         ? await processarPedido(c, acesso, pedido, e, vinculos, regra)
         : `pedido: ${error ?? "não encontrado na loja"}`;
+      if (!erro && entregueNaShopee(pedido?.order_status))
+        erro = await marcarEntregue(c, e.id_externo);
       // Venda nova sem repasse ("repasse: ...") conta tentativa: depois entra com a estimativa.
       if (erro && !erro.startsWith("repasse:") && FORA_DO_AR.test(erro)) await adiar(e, erro);
       else if (erro) await falhar(e, erro);
