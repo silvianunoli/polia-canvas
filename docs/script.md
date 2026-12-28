@@ -749,3 +749,9 @@ Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (
 - RPC `entregar_venda_canal` (service role): leva o cartão para "Entregue", só para a frente. Não mexe em dinheiro, em venda cancelada nem em venda sem andamento.
 - Sinal de entrega: Shopee `TO_CONFIRM_RECEIVE` ou `COMPLETED`; TikTok `DELIVERED` ou `COMPLETED`; Mercado Livre a tag `delivered` sem `not_delivered` (a conferir com pedido real: a documentação não abriu).
 - Ordem: migration `20261228120000`, edge functions `shopee-sync`, `ml-sync` e `tiktok-sync`, deploy do app e, por último, a novidade `20261228121000`.
+
+## 2026-12-28: Framework atualizado por segurança (VND-56)
+
+- GHSA-qx66-fv34-fjm8: XSS refletido nas respostas de server function. react-start 1.168.61, start-server-core 1.169.40, seroval 1.9.11.
+- `__root.tsx`: a tela de erro geral aceita erro de qualquer tipo (`ErrorComponentProps`), porque a versão nova não garante que seja um `Error`.
+- `routeTree.gen.ts` só mudou de ordem.

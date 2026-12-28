@@ -9,6 +9,7 @@ import {
   useRouterState,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,11 +56,14 @@ function NotFoundComponent() {
   return <AutoChromeErrorPage code="404" />;
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const errorId = crypto.randomUUID().slice(0, 8);
   console.error(`[${errorId}]`, error);
   useEffect(() => {
-    logErroCliente(error.message, error.stack);
+    logErroCliente(
+      error instanceof Error ? error.message : String(error),
+      error instanceof Error ? error.stack : undefined,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const router = useRouter();

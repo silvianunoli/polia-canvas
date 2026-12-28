@@ -9,167 +9,106 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as VitrineOnlineRouteImport } from './routes/vitrine-online'
-import { Route as TermosRouteImport } from './routes/termos'
-import { Route as SobreRouteImport } from './routes/sobre'
-import { Route as PrivacidadeRouteImport } from './routes/privacidade'
-import { Route as PremiumBRouteImport } from './routes/premium-b'
-import { Route as PremiumARouteImport } from './routes/premium-a'
-import { Route as PlanosRouteImport } from './routes/planos'
-import { Route as PesquisaRouteImport } from './routes/pesquisa'
-import { Route as ManualRouteImport } from './routes/manual'
-import { Route as LandingBRouteImport } from './routes/landing-b'
-import { Route as LandingARouteImport } from './routes/landing-a'
-import { Route as DescadastrarRouteImport } from './routes/descadastrar'
-import { Route as CompraConfirmadaRouteImport } from './routes/compra-confirmada'
-import { Route as AppRouteImport } from './routes/app'
-import { Route as AjudaRouteImport } from './routes/ajuda'
-import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as TutorialIndexRouteImport } from './routes/tutorial.index'
-import { Route as QuizIndexRouteImport } from './routes/quiz.index'
-import { Route as MateriaisIndexRouteImport } from './routes/materiais.index'
-import { Route as BlogIndexRouteImport } from './routes/blog.index'
-import { Route as TutorialTourRouteImport } from './routes/tutorial.tour'
-import { Route as TutorialSlugRouteImport } from './routes/tutorial.$slug'
-import { Route as QuizSplatRouteImport } from './routes/quiz.$'
-import { Route as OTokenRouteImport } from './routes/o.$token'
-import { Route as MateriaisSlugRouteImport } from './routes/materiais.$slug'
-import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
-import { Route as LSlugRouteImport } from './routes/l.$slug'
-import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
-import { Route as AuthVerificacaoRouteImport } from './routes/auth/verificacao'
-import { Route as AuthRedefinirSenhaRouteImport } from './routes/auth/redefinir-senha'
-import { Route as AuthLoginRouteImport } from './routes/auth/login'
-import { Route as AuthLinkExpiradoRouteImport } from './routes/auth/link-expirado'
-import { Route as AuthLinkRouteImport } from './routes/auth/link'
-import { Route as AuthEsqueciSenhaRouteImport } from './routes/auth/esqueci-senha'
-import { Route as AuthCriarSenhaRouteImport } from './routes/auth/criar-senha'
-import { Route as AuthCadastroRouteImport } from './routes/auth/cadastro'
-import { Route as AuthenticatedVendasRouteImport } from './routes/_authenticated/vendas'
-import { Route as AuthenticatedUpgradeRouteImport } from './routes/_authenticated/upgrade'
-import { Route as AuthenticatedRaioxRouteImport } from './routes/_authenticated/raiox'
-import { Route as AuthenticatedProjecaoRouteImport } from './routes/_authenticated/projecao'
-import { Route as AuthenticatedProdutosRouteImport } from './routes/_authenticated/produtos'
-import { Route as AuthenticatedPedidosRouteImport } from './routes/_authenticated/pedidos'
-import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
-import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
-import { Route as AuthenticatedMetasRouteImport } from './routes/_authenticated/metas'
-import { Route as AuthenticatedMercadoRouteImport } from './routes/_authenticated/mercado'
-import { Route as AuthenticatedMarcaRouteImport } from './routes/_authenticated/marca'
-import { Route as AuthenticatedMaisRouteImport } from './routes/_authenticated/mais'
-import { Route as AuthenticatedLojaDaMarcaRouteImport } from './routes/_authenticated/loja-da-marca'
-import { Route as AuthenticatedHojeRouteImport } from './routes/_authenticated/hoje'
-import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
-import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
-import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
-import { Route as AuthenticatedCatalogoRouteImport } from './routes/_authenticated/catalogo'
-import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
-import { Route as AuthenticatedCalculadoraRouteImport } from './routes/_authenticated/calculadora'
-import { Route as AuthenticatedCadernoRouteImport } from './routes/_authenticated/caderno'
-import { Route as AuthenticatedAssinarRouteImport } from './routes/_authenticated/assinar'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AjudaRouteImport } from './routes/ajuda'
+import { Route as AppRouteImport } from './routes/app'
+import { Route as CompraConfirmadaRouteImport } from './routes/compra-confirmada'
+import { Route as DescadastrarRouteImport } from './routes/descadastrar'
+import { Route as LandingARouteImport } from './routes/landing-a'
+import { Route as LandingBRouteImport } from './routes/landing-b'
+import { Route as ManualRouteImport } from './routes/manual'
+import { Route as PesquisaRouteImport } from './routes/pesquisa'
+import { Route as PlanosRouteImport } from './routes/planos'
+import { Route as PremiumARouteImport } from './routes/premium-a'
+import { Route as PremiumBRouteImport } from './routes/premium-b'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as SobreRouteImport } from './routes/sobre'
+import { Route as TermosRouteImport } from './routes/termos'
+import { Route as VitrineOnlineRouteImport } from './routes/vitrine-online'
 import { Route as AuthenticatedAimerRouteImport } from './routes/_authenticated/aimer'
-import { Route as LojaSlugIndexRouteImport } from './routes/loja.$slug.index'
-import { Route as AuthenticatedPlannerIndexRouteImport } from './routes/_authenticated/planner.index'
-import { Route as AuthenticatedPlanejamentoIndexRouteImport } from './routes/_authenticated/planejamento.index'
-import { Route as AuthenticatedComoUsarIndexRouteImport } from './routes/_authenticated/como-usar.index'
-import { Route as AuthenticatedChamadosIndexRouteImport } from './routes/_authenticated/chamados.index'
+import { Route as AuthenticatedAssinarRouteImport } from './routes/_authenticated/assinar'
+import { Route as AuthenticatedCadernoRouteImport } from './routes/_authenticated/caderno'
+import { Route as AuthenticatedCalculadoraRouteImport } from './routes/_authenticated/calculadora'
+import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
+import { Route as AuthenticatedCatalogoRouteImport } from './routes/_authenticated/catalogo'
+import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
+import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
+import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
+import { Route as AuthenticatedHojeRouteImport } from './routes/_authenticated/hoje'
+import { Route as AuthenticatedLojaDaMarcaRouteImport } from './routes/_authenticated/loja-da-marca'
+import { Route as AuthenticatedMaisRouteImport } from './routes/_authenticated/mais'
+import { Route as AuthenticatedMarcaRouteImport } from './routes/_authenticated/marca'
+import { Route as AuthenticatedMercadoRouteImport } from './routes/_authenticated/mercado'
+import { Route as AuthenticatedMetasRouteImport } from './routes/_authenticated/metas'
+import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedPedidosRouteImport } from './routes/_authenticated/pedidos'
+import { Route as AuthenticatedProdutosRouteImport } from './routes/_authenticated/produtos'
+import { Route as AuthenticatedProjecaoRouteImport } from './routes/_authenticated/projecao'
+import { Route as AuthenticatedRaioxRouteImport } from './routes/_authenticated/raiox'
+import { Route as AuthenticatedUpgradeRouteImport } from './routes/_authenticated/upgrade'
+import { Route as AuthenticatedVendasRouteImport } from './routes/_authenticated/vendas'
+import { Route as AuthCadastroRouteImport } from './routes/auth/cadastro'
+import { Route as AuthCriarSenhaRouteImport } from './routes/auth/criar-senha'
+import { Route as AuthEsqueciSenhaRouteImport } from './routes/auth/esqueci-senha'
+import { Route as AuthLinkRouteImport } from './routes/auth/link'
+import { Route as AuthLinkExpiradoRouteImport } from './routes/auth/link-expirado'
+import { Route as AuthLoginRouteImport } from './routes/auth/login'
+import { Route as AuthRedefinirSenhaRouteImport } from './routes/auth/redefinir-senha'
+import { Route as AuthVerificacaoRouteImport } from './routes/auth/verificacao'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as LSlugRouteImport } from './routes/l.$slug'
+import { Route as LojaSlugRouteImport } from './routes/loja.$slug'
+import { Route as MateriaisIndexRouteImport } from './routes/materiais.index'
+import { Route as MateriaisSlugRouteImport } from './routes/materiais.$slug'
+import { Route as OTokenRouteImport } from './routes/o.$token'
+import { Route as QuizIndexRouteImport } from './routes/quiz.index'
+import { Route as QuizSplatRouteImport } from './routes/quiz.$'
+import { Route as TutorialIndexRouteImport } from './routes/tutorial.index'
+import { Route as TutorialSlugRouteImport } from './routes/tutorial.$slug'
+import { Route as TutorialTourRouteImport } from './routes/tutorial.tour'
 import { Route as AuthenticatedAgendaRedesIndexRouteImport } from './routes/_authenticated/agenda-redes.index'
-import { Route as LojaSlugProdutoRouteImport } from './routes/loja.$slug.$produto'
-import { Route as AuthenticatedProdutosNovoRouteImport } from './routes/_authenticated/produtos_.novo'
-import { Route as AuthenticatedProdutosAnunciosRouteImport } from './routes/_authenticated/produtos_.anuncios'
-import { Route as AuthenticatedProdutosProdutoIdRouteImport } from './routes/_authenticated/produtos_.$produtoId'
-import { Route as AuthenticatedPlannerPedidosRouteImport } from './routes/_authenticated/planner.pedidos'
-import { Route as AuthenticatedPlannerSlugRouteImport } from './routes/_authenticated/planner.$slug'
-import { Route as AuthenticatedPlanejamentoCompletoRouteImport } from './routes/_authenticated/planejamento.completo'
-import { Route as AuthenticatedLojaDaMarcaEnvioRouteImport } from './routes/_authenticated/loja-da-marca_.envio'
-import { Route as AuthenticatedComoUsarTourRouteImport } from './routes/_authenticated/como-usar.tour'
-import { Route as AuthenticatedComoUsarSlugRouteImport } from './routes/_authenticated/como-usar.$slug'
-import { Route as AuthenticatedChamadosIdRouteImport } from './routes/_authenticated/chamados.$id'
 import { Route as AuthenticatedAgendaRedesNovoRouteImport } from './routes/_authenticated/agenda-redes.novo'
-import { Route as AuthenticatedProdutosAnunciosTiktokPublicarRouteImport } from './routes/_authenticated/produtos_.anuncios_.tiktok-publicar'
-import { Route as AuthenticatedProdutosAnunciosTiktokRouteImport } from './routes/_authenticated/produtos_.anuncios_.tiktok'
-import { Route as AuthenticatedProdutosAnunciosShopeePublicarRouteImport } from './routes/_authenticated/produtos_.anuncios_.shopee-publicar'
-import { Route as AuthenticatedProdutosAnunciosShopeeRouteImport } from './routes/_authenticated/produtos_.anuncios_.shopee'
-import { Route as AuthenticatedProdutosAnunciosMercadoLivrePublicarRouteImport } from './routes/_authenticated/produtos_.anuncios_.mercado-livre-publicar'
-import { Route as AuthenticatedProdutosAnunciosMercadoLivreRouteImport } from './routes/_authenticated/produtos_.anuncios_.mercado-livre'
-import { Route as AuthenticatedPlanejamentoModuloNRouteImport } from './routes/_authenticated/planejamento.modulo.$n'
-import { Route as AuthenticatedConfiguracoesIntegracoesTiktokRouteImport } from './routes/_authenticated/configuracoes_.integracoes.tiktok'
-import { Route as AuthenticatedConfiguracoesIntegracoesShopeeRouteImport } from './routes/_authenticated/configuracoes_.integracoes.shopee'
-import { Route as AuthenticatedConfiguracoesIntegracoesMercadoLivreRouteImport } from './routes/_authenticated/configuracoes_.integracoes.mercado-livre'
+import { Route as AuthenticatedChamadosIndexRouteImport } from './routes/_authenticated/chamados.index'
+import { Route as AuthenticatedChamadosIdRouteImport } from './routes/_authenticated/chamados.$id'
+import { Route as AuthenticatedComoUsarIndexRouteImport } from './routes/_authenticated/como-usar.index'
+import { Route as AuthenticatedComoUsarSlugRouteImport } from './routes/_authenticated/como-usar.$slug'
+import { Route as AuthenticatedComoUsarTourRouteImport } from './routes/_authenticated/como-usar.tour'
+import { Route as AuthenticatedLojaDaMarcaEnvioRouteImport } from './routes/_authenticated/loja-da-marca_.envio'
+import { Route as AuthenticatedPlanejamentoIndexRouteImport } from './routes/_authenticated/planejamento.index'
+import { Route as AuthenticatedPlanejamentoCompletoRouteImport } from './routes/_authenticated/planejamento.completo'
+import { Route as AuthenticatedPlannerIndexRouteImport } from './routes/_authenticated/planner.index'
+import { Route as AuthenticatedPlannerSlugRouteImport } from './routes/_authenticated/planner.$slug'
+import { Route as AuthenticatedPlannerPedidosRouteImport } from './routes/_authenticated/planner.pedidos'
+import { Route as AuthenticatedProdutosProdutoIdRouteImport } from './routes/_authenticated/produtos_.$produtoId'
+import { Route as AuthenticatedProdutosAnunciosRouteImport } from './routes/_authenticated/produtos_.anuncios'
+import { Route as AuthenticatedProdutosNovoRouteImport } from './routes/_authenticated/produtos_.novo'
+import { Route as LojaSlugIndexRouteImport } from './routes/loja.$slug.index'
+import { Route as LojaSlugProdutoRouteImport } from './routes/loja.$slug.$produto'
 import { Route as AuthenticatedConfiguracoesIntegracoesMelhorEnvioRouteImport } from './routes/_authenticated/configuracoes_.integracoes.melhor-envio'
-import { Route as AuthenticatedConfiguracoesIntegracoesTiktokAnunciosRouteImport } from './routes/_authenticated/configuracoes_.integracoes.tiktok_.anuncios'
-import { Route as AuthenticatedConfiguracoesIntegracoesRedesRedeRouteImport } from './routes/_authenticated/configuracoes_.integracoes.redes.$rede'
+import { Route as AuthenticatedConfiguracoesIntegracoesMercadoLivreRouteImport } from './routes/_authenticated/configuracoes_.integracoes.mercado-livre'
+import { Route as AuthenticatedConfiguracoesIntegracoesShopeeRouteImport } from './routes/_authenticated/configuracoes_.integracoes.shopee'
+import { Route as AuthenticatedConfiguracoesIntegracoesTiktokRouteImport } from './routes/_authenticated/configuracoes_.integracoes.tiktok'
+import { Route as AuthenticatedPlanejamentoModuloNRouteImport } from './routes/_authenticated/planejamento.modulo.$n'
+import { Route as AuthenticatedProdutosAnunciosMercadoLivreRouteImport } from './routes/_authenticated/produtos_.anuncios_.mercado-livre'
+import { Route as AuthenticatedProdutosAnunciosMercadoLivrePublicarRouteImport } from './routes/_authenticated/produtos_.anuncios_.mercado-livre-publicar'
+import { Route as AuthenticatedProdutosAnunciosShopeeRouteImport } from './routes/_authenticated/produtos_.anuncios_.shopee'
+import { Route as AuthenticatedProdutosAnunciosShopeePublicarRouteImport } from './routes/_authenticated/produtos_.anuncios_.shopee-publicar'
+import { Route as AuthenticatedProdutosAnunciosTiktokRouteImport } from './routes/_authenticated/produtos_.anuncios_.tiktok'
+import { Route as AuthenticatedProdutosAnunciosTiktokPublicarRouteImport } from './routes/_authenticated/produtos_.anuncios_.tiktok-publicar'
 import { Route as AuthenticatedConfiguracoesIntegracoesMercadoLivreAnunciosRouteImport } from './routes/_authenticated/configuracoes_.integracoes.mercado-livre_.anuncios'
+import { Route as AuthenticatedConfiguracoesIntegracoesRedesRedeRouteImport } from './routes/_authenticated/configuracoes_.integracoes.redes.$rede'
+import { Route as AuthenticatedConfiguracoesIntegracoesTiktokAnunciosRouteImport } from './routes/_authenticated/configuracoes_.integracoes.tiktok_.anuncios'
 
-const VitrineOnlineRoute = VitrineOnlineRouteImport.update({
-  id: '/vitrine-online',
-  path: '/vitrine-online',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TermosRoute = TermosRouteImport.update({
-  id: '/termos',
-  path: '/termos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SobreRoute = SobreRouteImport.update({
-  id: '/sobre',
-  path: '/sobre',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacidadeRoute = PrivacidadeRouteImport.update({
-  id: '/privacidade',
-  path: '/privacidade',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PremiumBRoute = PremiumBRouteImport.update({
-  id: '/premium-b',
-  path: '/premium-b',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PremiumARoute = PremiumARouteImport.update({
-  id: '/premium-a',
-  path: '/premium-a',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlanosRoute = PlanosRouteImport.update({
-  id: '/planos',
-  path: '/planos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PesquisaRoute = PesquisaRouteImport.update({
-  id: '/pesquisa',
-  path: '/pesquisa',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ManualRoute = ManualRouteImport.update({
-  id: '/manual',
-  path: '/manual',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LandingBRoute = LandingBRouteImport.update({
-  id: '/landing-b',
-  path: '/landing-b',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LandingARoute = LandingARouteImport.update({
-  id: '/landing-a',
-  path: '/landing-a',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DescadastrarRoute = DescadastrarRouteImport.update({
-  id: '/descadastrar',
-  path: '/descadastrar',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CompraConfirmadaRoute = CompraConfirmadaRouteImport.update({
-  id: '/compra-confirmada',
-  path: '/compra-confirmada',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AjudaRoute = AjudaRouteImport.update({
@@ -177,210 +116,89 @@ const AjudaRoute = AjudaRouteImport.update({
   path: '/ajuda',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRoute = AuthenticatedRouteImport.update({
-  id: '/_authenticated',
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const CompraConfirmadaRoute = CompraConfirmadaRouteImport.update({
+  id: '/compra-confirmada',
+  path: '/compra-confirmada',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TutorialIndexRoute = TutorialIndexRouteImport.update({
-  id: '/tutorial/',
-  path: '/tutorial/',
+const DescadastrarRoute = DescadastrarRouteImport.update({
+  id: '/descadastrar',
+  path: '/descadastrar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const QuizIndexRoute = QuizIndexRouteImport.update({
-  id: '/quiz/',
-  path: '/quiz/',
+const LandingARoute = LandingARouteImport.update({
+  id: '/landing-a',
+  path: '/landing-a',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MateriaisIndexRoute = MateriaisIndexRouteImport.update({
-  id: '/materiais/',
-  path: '/materiais/',
+const LandingBRoute = LandingBRouteImport.update({
+  id: '/landing-b',
+  path: '/landing-b',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BlogIndexRoute = BlogIndexRouteImport.update({
-  id: '/blog/',
-  path: '/blog/',
+const ManualRoute = ManualRouteImport.update({
+  id: '/manual',
+  path: '/manual',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TutorialTourRoute = TutorialTourRouteImport.update({
-  id: '/tutorial/tour',
-  path: '/tutorial/tour',
+const PesquisaRoute = PesquisaRouteImport.update({
+  id: '/pesquisa',
+  path: '/pesquisa',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TutorialSlugRoute = TutorialSlugRouteImport.update({
-  id: '/tutorial/$slug',
-  path: '/tutorial/$slug',
+const PlanosRoute = PlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const QuizSplatRoute = QuizSplatRouteImport.update({
-  id: '/quiz/$',
-  path: '/quiz/$',
+const PremiumARoute = PremiumARouteImport.update({
+  id: '/premium-a',
+  path: '/premium-a',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OTokenRoute = OTokenRouteImport.update({
-  id: '/o/$token',
-  path: '/o/$token',
+const PremiumBRoute = PremiumBRouteImport.update({
+  id: '/premium-b',
+  path: '/premium-b',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MateriaisSlugRoute = MateriaisSlugRouteImport.update({
-  id: '/materiais/$slug',
-  path: '/materiais/$slug',
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LojaSlugRoute = LojaSlugRouteImport.update({
-  id: '/loja/$slug',
-  path: '/loja/$slug',
+const SobreRoute = SobreRouteImport.update({
+  id: '/sobre',
+  path: '/sobre',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LSlugRoute = LSlugRouteImport.update({
-  id: '/l/$slug',
-  path: '/l/$slug',
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BlogSlugRoute = BlogSlugRouteImport.update({
-  id: '/blog/$slug',
-  path: '/blog/$slug',
+const VitrineOnlineRoute = VitrineOnlineRouteImport.update({
+  id: '/vitrine-online',
+  path: '/vitrine-online',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthVerificacaoRoute = AuthVerificacaoRouteImport.update({
-  id: '/auth/verificacao',
-  path: '/auth/verificacao',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRedefinirSenhaRoute = AuthRedefinirSenhaRouteImport.update({
-  id: '/auth/redefinir-senha',
-  path: '/auth/redefinir-senha',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthLoginRoute = AuthLoginRouteImport.update({
-  id: '/auth/login',
-  path: '/auth/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthLinkExpiradoRoute = AuthLinkExpiradoRouteImport.update({
-  id: '/auth/link-expirado',
-  path: '/auth/link-expirado',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthLinkRoute = AuthLinkRouteImport.update({
-  id: '/auth/link',
-  path: '/auth/link',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthEsqueciSenhaRoute = AuthEsqueciSenhaRouteImport.update({
-  id: '/auth/esqueci-senha',
-  path: '/auth/esqueci-senha',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthCriarSenhaRoute = AuthCriarSenhaRouteImport.update({
-  id: '/auth/criar-senha',
-  path: '/auth/criar-senha',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthCadastroRoute = AuthCadastroRouteImport.update({
-  id: '/auth/cadastro',
-  path: '/auth/cadastro',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedVendasRoute = AuthenticatedVendasRouteImport.update({
-  id: '/vendas',
-  path: '/vendas',
+const AuthenticatedAimerRoute = AuthenticatedAimerRouteImport.update({
+  id: '/aimer',
+  path: '/aimer',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedUpgradeRoute = AuthenticatedUpgradeRouteImport.update({
-  id: '/upgrade',
-  path: '/upgrade',
+const AuthenticatedAssinarRoute = AuthenticatedAssinarRouteImport.update({
+  id: '/assinar',
+  path: '/assinar',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedRaioxRoute = AuthenticatedRaioxRouteImport.update({
-  id: '/raiox',
-  path: '/raiox',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedProjecaoRoute = AuthenticatedProjecaoRouteImport.update({
-  id: '/projecao',
-  path: '/projecao',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedProdutosRoute = AuthenticatedProdutosRouteImport.update({
-  id: '/produtos',
-  path: '/produtos',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedPedidosRoute = AuthenticatedPedidosRouteImport.update({
-  id: '/pedidos',
-  path: '/pedidos',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
-  id: '/painel',
-  path: '/painel',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedMetasRoute = AuthenticatedMetasRouteImport.update({
-  id: '/metas',
-  path: '/metas',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedMercadoRoute = AuthenticatedMercadoRouteImport.update({
-  id: '/mercado',
-  path: '/mercado',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedMarcaRoute = AuthenticatedMarcaRouteImport.update({
-  id: '/marca',
-  path: '/marca',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedMaisRoute = AuthenticatedMaisRouteImport.update({
-  id: '/mais',
-  path: '/mais',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedLojaDaMarcaRoute =
-  AuthenticatedLojaDaMarcaRouteImport.update({
-    id: '/loja-da-marca',
-    path: '/loja-da-marca',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedHojeRoute = AuthenticatedHojeRouteImport.update({
-  id: '/hoje',
-  path: '/hoje',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedFinanceiroRoute = AuthenticatedFinanceiroRouteImport.update({
-  id: '/financeiro',
-  path: '/financeiro',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedConfiguracoesRoute =
-  AuthenticatedConfiguracoesRouteImport.update({
-    id: '/configuracoes',
-    path: '/configuracoes',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedClientesRoute = AuthenticatedClientesRouteImport.update({
-  id: '/clientes',
-  path: '/clientes',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedCatalogoRoute = AuthenticatedCatalogoRouteImport.update({
-  id: '/catalogo',
-  path: '/catalogo',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedCalendarioRoute = AuthenticatedCalendarioRouteImport.update({
-  id: '/calendario',
-  path: '/calendario',
+const AuthenticatedCadernoRoute = AuthenticatedCadernoRouteImport.update({
+  id: '/caderno',
+  path: '/caderno',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedCalculadoraRoute =
@@ -389,42 +207,213 @@ const AuthenticatedCalculadoraRoute =
     path: '/calculadora',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedCadernoRoute = AuthenticatedCadernoRouteImport.update({
-  id: '/caderno',
-  path: '/caderno',
+const AuthenticatedCalendarioRoute = AuthenticatedCalendarioRouteImport.update({
+  id: '/calendario',
+  path: '/calendario',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAssinarRoute = AuthenticatedAssinarRouteImport.update({
-  id: '/assinar',
-  path: '/assinar',
+const AuthenticatedCatalogoRoute = AuthenticatedCatalogoRouteImport.update({
+  id: '/catalogo',
+  path: '/catalogo',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAimerRoute = AuthenticatedAimerRouteImport.update({
-  id: '/aimer',
-  path: '/aimer',
+const AuthenticatedClientesRoute = AuthenticatedClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const LojaSlugIndexRoute = LojaSlugIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LojaSlugRoute,
-} as any)
-const AuthenticatedPlannerIndexRoute =
-  AuthenticatedPlannerIndexRouteImport.update({
-    id: '/planner/',
-    path: '/planner/',
+const AuthenticatedConfiguracoesRoute =
+  AuthenticatedConfiguracoesRouteImport.update({
+    id: '/configuracoes',
+    path: '/configuracoes',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedPlanejamentoIndexRoute =
-  AuthenticatedPlanejamentoIndexRouteImport.update({
-    id: '/planejamento/',
-    path: '/planejamento/',
+const AuthenticatedFinanceiroRoute = AuthenticatedFinanceiroRouteImport.update({
+  id: '/financeiro',
+  path: '/financeiro',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedHojeRoute = AuthenticatedHojeRouteImport.update({
+  id: '/hoje',
+  path: '/hoje',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedLojaDaMarcaRoute =
+  AuthenticatedLojaDaMarcaRouteImport.update({
+    id: '/loja-da-marca',
+    path: '/loja-da-marca',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedComoUsarIndexRoute =
-  AuthenticatedComoUsarIndexRouteImport.update({
-    id: '/como-usar/',
-    path: '/como-usar/',
+const AuthenticatedMaisRoute = AuthenticatedMaisRouteImport.update({
+  id: '/mais',
+  path: '/mais',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMarcaRoute = AuthenticatedMarcaRouteImport.update({
+  id: '/marca',
+  path: '/marca',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMercadoRoute = AuthenticatedMercadoRouteImport.update({
+  id: '/mercado',
+  path: '/mercado',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMetasRoute = AuthenticatedMetasRouteImport.update({
+  id: '/metas',
+  path: '/metas',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
+  id: '/painel',
+  path: '/painel',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPedidosRoute = AuthenticatedPedidosRouteImport.update({
+  id: '/pedidos',
+  path: '/pedidos',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedProdutosRoute = AuthenticatedProdutosRouteImport.update({
+  id: '/produtos',
+  path: '/produtos',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedProjecaoRoute = AuthenticatedProjecaoRouteImport.update({
+  id: '/projecao',
+  path: '/projecao',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedRaioxRoute = AuthenticatedRaioxRouteImport.update({
+  id: '/raiox',
+  path: '/raiox',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedUpgradeRoute = AuthenticatedUpgradeRouteImport.update({
+  id: '/upgrade',
+  path: '/upgrade',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedVendasRoute = AuthenticatedVendasRouteImport.update({
+  id: '/vendas',
+  path: '/vendas',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthCadastroRoute = AuthCadastroRouteImport.update({
+  id: '/auth/cadastro',
+  path: '/auth/cadastro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCriarSenhaRoute = AuthCriarSenhaRouteImport.update({
+  id: '/auth/criar-senha',
+  path: '/auth/criar-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthEsqueciSenhaRoute = AuthEsqueciSenhaRouteImport.update({
+  id: '/auth/esqueci-senha',
+  path: '/auth/esqueci-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthLinkRoute = AuthLinkRouteImport.update({
+  id: '/auth/link',
+  path: '/auth/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthLinkExpiradoRoute = AuthLinkExpiradoRouteImport.update({
+  id: '/auth/link-expirado',
+  path: '/auth/link-expirado',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/auth/login',
+  path: '/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRedefinirSenhaRoute = AuthRedefinirSenhaRouteImport.update({
+  id: '/auth/redefinir-senha',
+  path: '/auth/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthVerificacaoRoute = AuthVerificacaoRouteImport.update({
+  id: '/auth/verificacao',
+  path: '/auth/verificacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LSlugRoute = LSlugRouteImport.update({
+  id: '/l/$slug',
+  path: '/l/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LojaSlugRoute = LojaSlugRouteImport.update({
+  id: '/loja/$slug',
+  path: '/loja/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MateriaisIndexRoute = MateriaisIndexRouteImport.update({
+  id: '/materiais/',
+  path: '/materiais/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MateriaisSlugRoute = MateriaisSlugRouteImport.update({
+  id: '/materiais/$slug',
+  path: '/materiais/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OTokenRoute = OTokenRouteImport.update({
+  id: '/o/$token',
+  path: '/o/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizIndexRoute = QuizIndexRouteImport.update({
+  id: '/quiz/',
+  path: '/quiz/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizSplatRoute = QuizSplatRouteImport.update({
+  id: '/quiz/$',
+  path: '/quiz/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TutorialIndexRoute = TutorialIndexRouteImport.update({
+  id: '/tutorial/',
+  path: '/tutorial/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TutorialSlugRoute = TutorialSlugRouteImport.update({
+  id: '/tutorial/$slug',
+  path: '/tutorial/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TutorialTourRoute = TutorialTourRouteImport.update({
+  id: '/tutorial/tour',
+  path: '/tutorial/tour',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAgendaRedesIndexRoute =
+  AuthenticatedAgendaRedesIndexRouteImport.update({
+    id: '/agenda-redes/',
+    path: '/agenda-redes/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAgendaRedesNovoRoute =
+  AuthenticatedAgendaRedesNovoRouteImport.update({
+    id: '/agenda-redes/novo',
+    path: '/agenda-redes/novo',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedChamadosIndexRoute =
@@ -433,63 +422,15 @@ const AuthenticatedChamadosIndexRoute =
     path: '/chamados/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedAgendaRedesIndexRoute =
-  AuthenticatedAgendaRedesIndexRouteImport.update({
-    id: '/agenda-redes/',
-    path: '/agenda-redes/',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const LojaSlugProdutoRoute = LojaSlugProdutoRouteImport.update({
-  id: '/$produto',
-  path: '/$produto',
-  getParentRoute: () => LojaSlugRoute,
+const AuthenticatedChamadosIdRoute = AuthenticatedChamadosIdRouteImport.update({
+  id: '/chamados/$id',
+  path: '/chamados/$id',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedProdutosNovoRoute =
-  AuthenticatedProdutosNovoRouteImport.update({
-    id: '/produtos_/novo',
-    path: '/produtos/novo',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProdutosAnunciosRoute =
-  AuthenticatedProdutosAnunciosRouteImport.update({
-    id: '/produtos_/anuncios',
-    path: '/produtos/anuncios',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProdutosProdutoIdRoute =
-  AuthenticatedProdutosProdutoIdRouteImport.update({
-    id: '/produtos_/$produtoId',
-    path: '/produtos/$produtoId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedPlannerPedidosRoute =
-  AuthenticatedPlannerPedidosRouteImport.update({
-    id: '/planner/pedidos',
-    path: '/planner/pedidos',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedPlannerSlugRoute =
-  AuthenticatedPlannerSlugRouteImport.update({
-    id: '/planner/$slug',
-    path: '/planner/$slug',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedPlanejamentoCompletoRoute =
-  AuthenticatedPlanejamentoCompletoRouteImport.update({
-    id: '/planejamento/completo',
-    path: '/planejamento/completo',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedLojaDaMarcaEnvioRoute =
-  AuthenticatedLojaDaMarcaEnvioRouteImport.update({
-    id: '/loja-da-marca_/envio',
-    path: '/loja-da-marca/envio',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedComoUsarTourRoute =
-  AuthenticatedComoUsarTourRouteImport.update({
-    id: '/como-usar/tour',
-    path: '/como-usar/tour',
+const AuthenticatedComoUsarIndexRoute =
+  AuthenticatedComoUsarIndexRouteImport.update({
+    id: '/como-usar/',
+    path: '/como-usar/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedComoUsarSlugRoute =
@@ -498,69 +439,80 @@ const AuthenticatedComoUsarSlugRoute =
     path: '/como-usar/$slug',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedChamadosIdRoute = AuthenticatedChamadosIdRouteImport.update({
-  id: '/chamados/$id',
-  path: '/chamados/$id',
-  getParentRoute: () => AuthenticatedRoute,
+const AuthenticatedComoUsarTourRoute =
+  AuthenticatedComoUsarTourRouteImport.update({
+    id: '/como-usar/tour',
+    path: '/como-usar/tour',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedLojaDaMarcaEnvioRoute =
+  AuthenticatedLojaDaMarcaEnvioRouteImport.update({
+    id: '/loja-da-marca_/envio',
+    path: '/loja-da-marca/envio',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPlanejamentoIndexRoute =
+  AuthenticatedPlanejamentoIndexRouteImport.update({
+    id: '/planejamento/',
+    path: '/planejamento/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPlanejamentoCompletoRoute =
+  AuthenticatedPlanejamentoCompletoRouteImport.update({
+    id: '/planejamento/completo',
+    path: '/planejamento/completo',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPlannerIndexRoute =
+  AuthenticatedPlannerIndexRouteImport.update({
+    id: '/planner/',
+    path: '/planner/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPlannerSlugRoute =
+  AuthenticatedPlannerSlugRouteImport.update({
+    id: '/planner/$slug',
+    path: '/planner/$slug',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPlannerPedidosRoute =
+  AuthenticatedPlannerPedidosRouteImport.update({
+    id: '/planner/pedidos',
+    path: '/planner/pedidos',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProdutosProdutoIdRoute =
+  AuthenticatedProdutosProdutoIdRouteImport.update({
+    id: '/produtos_/$produtoId',
+    path: '/produtos/$produtoId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProdutosAnunciosRoute =
+  AuthenticatedProdutosAnunciosRouteImport.update({
+    id: '/produtos_/anuncios',
+    path: '/produtos/anuncios',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProdutosNovoRoute =
+  AuthenticatedProdutosNovoRouteImport.update({
+    id: '/produtos_/novo',
+    path: '/produtos/novo',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const LojaSlugIndexRoute = LojaSlugIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LojaSlugRoute,
 } as any)
-const AuthenticatedAgendaRedesNovoRoute =
-  AuthenticatedAgendaRedesNovoRouteImport.update({
-    id: '/agenda-redes/novo',
-    path: '/agenda-redes/novo',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProdutosAnunciosTiktokPublicarRoute =
-  AuthenticatedProdutosAnunciosTiktokPublicarRouteImport.update({
-    id: '/produtos_/anuncios_/tiktok-publicar',
-    path: '/produtos/anuncios/tiktok-publicar',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProdutosAnunciosTiktokRoute =
-  AuthenticatedProdutosAnunciosTiktokRouteImport.update({
-    id: '/produtos_/anuncios_/tiktok',
-    path: '/produtos/anuncios/tiktok',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProdutosAnunciosShopeePublicarRoute =
-  AuthenticatedProdutosAnunciosShopeePublicarRouteImport.update({
-    id: '/produtos_/anuncios_/shopee-publicar',
-    path: '/produtos/anuncios/shopee-publicar',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProdutosAnunciosShopeeRoute =
-  AuthenticatedProdutosAnunciosShopeeRouteImport.update({
-    id: '/produtos_/anuncios_/shopee',
-    path: '/produtos/anuncios/shopee',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute =
-  AuthenticatedProdutosAnunciosMercadoLivrePublicarRouteImport.update({
-    id: '/produtos_/anuncios_/mercado-livre-publicar',
-    path: '/produtos/anuncios/mercado-livre-publicar',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedProdutosAnunciosMercadoLivreRoute =
-  AuthenticatedProdutosAnunciosMercadoLivreRouteImport.update({
-    id: '/produtos_/anuncios_/mercado-livre',
-    path: '/produtos/anuncios/mercado-livre',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedPlanejamentoModuloNRoute =
-  AuthenticatedPlanejamentoModuloNRouteImport.update({
-    id: '/planejamento/modulo/$n',
-    path: '/planejamento/modulo/$n',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedConfiguracoesIntegracoesTiktokRoute =
-  AuthenticatedConfiguracoesIntegracoesTiktokRouteImport.update({
-    id: '/configuracoes_/integracoes/tiktok',
-    path: '/configuracoes/integracoes/tiktok',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedConfiguracoesIntegracoesShopeeRoute =
-  AuthenticatedConfiguracoesIntegracoesShopeeRouteImport.update({
-    id: '/configuracoes_/integracoes/shopee',
-    path: '/configuracoes/integracoes/shopee',
+const LojaSlugProdutoRoute = LojaSlugProdutoRouteImport.update({
+  id: '/$produto',
+  path: '/$produto',
+  getParentRoute: () => LojaSlugRoute,
+} as any)
+const AuthenticatedConfiguracoesIntegracoesMelhorEnvioRoute =
+  AuthenticatedConfiguracoesIntegracoesMelhorEnvioRouteImport.update({
+    id: '/configuracoes_/integracoes/melhor-envio',
+    path: '/configuracoes/integracoes/melhor-envio',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedConfiguracoesIntegracoesMercadoLivreRoute =
@@ -569,16 +521,64 @@ const AuthenticatedConfiguracoesIntegracoesMercadoLivreRoute =
     path: '/configuracoes/integracoes/mercado-livre',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedConfiguracoesIntegracoesMelhorEnvioRoute =
-  AuthenticatedConfiguracoesIntegracoesMelhorEnvioRouteImport.update({
-    id: '/configuracoes_/integracoes/melhor-envio',
-    path: '/configuracoes/integracoes/melhor-envio',
+const AuthenticatedConfiguracoesIntegracoesShopeeRoute =
+  AuthenticatedConfiguracoesIntegracoesShopeeRouteImport.update({
+    id: '/configuracoes_/integracoes/shopee',
+    path: '/configuracoes/integracoes/shopee',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedConfiguracoesIntegracoesTiktokAnunciosRoute =
-  AuthenticatedConfiguracoesIntegracoesTiktokAnunciosRouteImport.update({
-    id: '/configuracoes_/integracoes/tiktok_/anuncios',
-    path: '/configuracoes/integracoes/tiktok/anuncios',
+const AuthenticatedConfiguracoesIntegracoesTiktokRoute =
+  AuthenticatedConfiguracoesIntegracoesTiktokRouteImport.update({
+    id: '/configuracoes_/integracoes/tiktok',
+    path: '/configuracoes/integracoes/tiktok',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPlanejamentoModuloNRoute =
+  AuthenticatedPlanejamentoModuloNRouteImport.update({
+    id: '/planejamento/modulo/$n',
+    path: '/planejamento/modulo/$n',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProdutosAnunciosMercadoLivreRoute =
+  AuthenticatedProdutosAnunciosMercadoLivreRouteImport.update({
+    id: '/produtos_/anuncios_/mercado-livre',
+    path: '/produtos/anuncios/mercado-livre',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProdutosAnunciosMercadoLivrePublicarRoute =
+  AuthenticatedProdutosAnunciosMercadoLivrePublicarRouteImport.update({
+    id: '/produtos_/anuncios_/mercado-livre-publicar',
+    path: '/produtos/anuncios/mercado-livre-publicar',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProdutosAnunciosShopeeRoute =
+  AuthenticatedProdutosAnunciosShopeeRouteImport.update({
+    id: '/produtos_/anuncios_/shopee',
+    path: '/produtos/anuncios/shopee',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProdutosAnunciosShopeePublicarRoute =
+  AuthenticatedProdutosAnunciosShopeePublicarRouteImport.update({
+    id: '/produtos_/anuncios_/shopee-publicar',
+    path: '/produtos/anuncios/shopee-publicar',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProdutosAnunciosTiktokRoute =
+  AuthenticatedProdutosAnunciosTiktokRouteImport.update({
+    id: '/produtos_/anuncios_/tiktok',
+    path: '/produtos/anuncios/tiktok',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProdutosAnunciosTiktokPublicarRoute =
+  AuthenticatedProdutosAnunciosTiktokPublicarRouteImport.update({
+    id: '/produtos_/anuncios_/tiktok-publicar',
+    path: '/produtos/anuncios/tiktok-publicar',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedConfiguracoesIntegracoesMercadoLivreAnunciosRoute =
+  AuthenticatedConfiguracoesIntegracoesMercadoLivreAnunciosRouteImport.update({
+    id: '/configuracoes_/integracoes/mercado-livre_/anuncios',
+    path: '/configuracoes/integracoes/mercado-livre/anuncios',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedConfiguracoesIntegracoesRedesRedeRoute =
@@ -587,10 +587,10 @@ const AuthenticatedConfiguracoesIntegracoesRedesRedeRoute =
     path: '/configuracoes/integracoes/redes/$rede',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedConfiguracoesIntegracoesMercadoLivreAnunciosRoute =
-  AuthenticatedConfiguracoesIntegracoesMercadoLivreAnunciosRouteImport.update({
-    id: '/configuracoes_/integracoes/mercado-livre_/anuncios',
-    path: '/configuracoes/integracoes/mercado-livre/anuncios',
+const AuthenticatedConfiguracoesIntegracoesTiktokAnunciosRoute =
+  AuthenticatedConfiguracoesIntegracoesTiktokAnunciosRouteImport.update({
+    id: '/configuracoes_/integracoes/tiktok_/anuncios',
+    path: '/configuracoes/integracoes/tiktok/anuncios',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 
@@ -1198,109 +1198,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/vitrine-online': {
-      id: '/vitrine-online'
-      path: '/vitrine-online'
-      fullPath: '/vitrine-online'
-      preLoaderRoute: typeof VitrineOnlineRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/termos': {
-      id: '/termos'
-      path: '/termos'
-      fullPath: '/termos'
-      preLoaderRoute: typeof TermosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sobre': {
-      id: '/sobre'
-      path: '/sobre'
-      fullPath: '/sobre'
-      preLoaderRoute: typeof SobreRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacidade': {
-      id: '/privacidade'
-      path: '/privacidade'
-      fullPath: '/privacidade'
-      preLoaderRoute: typeof PrivacidadeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/premium-b': {
-      id: '/premium-b'
-      path: '/premium-b'
-      fullPath: '/premium-b'
-      preLoaderRoute: typeof PremiumBRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/premium-a': {
-      id: '/premium-a'
-      path: '/premium-a'
-      fullPath: '/premium-a'
-      preLoaderRoute: typeof PremiumARouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/planos': {
-      id: '/planos'
-      path: '/planos'
-      fullPath: '/planos'
-      preLoaderRoute: typeof PlanosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pesquisa': {
-      id: '/pesquisa'
-      path: '/pesquisa'
-      fullPath: '/pesquisa'
-      preLoaderRoute: typeof PesquisaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/manual': {
-      id: '/manual'
-      path: '/manual'
-      fullPath: '/manual'
-      preLoaderRoute: typeof ManualRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/landing-b': {
-      id: '/landing-b'
-      path: '/landing-b'
-      fullPath: '/landing-b'
-      preLoaderRoute: typeof LandingBRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/landing-a': {
-      id: '/landing-a'
-      path: '/landing-a'
-      fullPath: '/landing-a'
-      preLoaderRoute: typeof LandingARouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/descadastrar': {
-      id: '/descadastrar'
-      path: '/descadastrar'
-      fullPath: '/descadastrar'
-      preLoaderRoute: typeof DescadastrarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/compra-confirmada': {
-      id: '/compra-confirmada'
-      path: '/compra-confirmada'
-      fullPath: '/compra-confirmada'
-      preLoaderRoute: typeof CompraConfirmadaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ajuda': {
-      id: '/ajuda'
-      path: '/ajuda'
-      fullPath: '/ajuda'
-      preLoaderRoute: typeof AjudaRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -1310,298 +1212,116 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/ajuda': {
+      id: '/ajuda'
+      path: '/ajuda'
+      fullPath: '/ajuda'
+      preLoaderRoute: typeof AjudaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tutorial/': {
-      id: '/tutorial/'
-      path: '/tutorial'
-      fullPath: '/tutorial/'
-      preLoaderRoute: typeof TutorialIndexRouteImport
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/quiz/': {
-      id: '/quiz/'
-      path: '/quiz'
-      fullPath: '/quiz/'
-      preLoaderRoute: typeof QuizIndexRouteImport
+    '/compra-confirmada': {
+      id: '/compra-confirmada'
+      path: '/compra-confirmada'
+      fullPath: '/compra-confirmada'
+      preLoaderRoute: typeof CompraConfirmadaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/materiais/': {
-      id: '/materiais/'
-      path: '/materiais'
-      fullPath: '/materiais/'
-      preLoaderRoute: typeof MateriaisIndexRouteImport
+    '/descadastrar': {
+      id: '/descadastrar'
+      path: '/descadastrar'
+      fullPath: '/descadastrar'
+      preLoaderRoute: typeof DescadastrarRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/blog/': {
-      id: '/blog/'
-      path: '/blog'
-      fullPath: '/blog/'
-      preLoaderRoute: typeof BlogIndexRouteImport
+    '/landing-a': {
+      id: '/landing-a'
+      path: '/landing-a'
+      fullPath: '/landing-a'
+      preLoaderRoute: typeof LandingARouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tutorial/tour': {
-      id: '/tutorial/tour'
-      path: '/tutorial/tour'
-      fullPath: '/tutorial/tour'
-      preLoaderRoute: typeof TutorialTourRouteImport
+    '/landing-b': {
+      id: '/landing-b'
+      path: '/landing-b'
+      fullPath: '/landing-b'
+      preLoaderRoute: typeof LandingBRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tutorial/$slug': {
-      id: '/tutorial/$slug'
-      path: '/tutorial/$slug'
-      fullPath: '/tutorial/$slug'
-      preLoaderRoute: typeof TutorialSlugRouteImport
+    '/manual': {
+      id: '/manual'
+      path: '/manual'
+      fullPath: '/manual'
+      preLoaderRoute: typeof ManualRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/quiz/$': {
-      id: '/quiz/$'
-      path: '/quiz/$'
-      fullPath: '/quiz/$'
-      preLoaderRoute: typeof QuizSplatRouteImport
+    '/pesquisa': {
+      id: '/pesquisa'
+      path: '/pesquisa'
+      fullPath: '/pesquisa'
+      preLoaderRoute: typeof PesquisaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/o/$token': {
-      id: '/o/$token'
-      path: '/o/$token'
-      fullPath: '/o/$token'
-      preLoaderRoute: typeof OTokenRouteImport
+    '/planos': {
+      id: '/planos'
+      path: '/planos'
+      fullPath: '/planos'
+      preLoaderRoute: typeof PlanosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/materiais/$slug': {
-      id: '/materiais/$slug'
-      path: '/materiais/$slug'
-      fullPath: '/materiais/$slug'
-      preLoaderRoute: typeof MateriaisSlugRouteImport
+    '/premium-a': {
+      id: '/premium-a'
+      path: '/premium-a'
+      fullPath: '/premium-a'
+      preLoaderRoute: typeof PremiumARouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/loja/$slug': {
-      id: '/loja/$slug'
-      path: '/loja/$slug'
-      fullPath: '/loja/$slug'
-      preLoaderRoute: typeof LojaSlugRouteImport
+    '/premium-b': {
+      id: '/premium-b'
+      path: '/premium-b'
+      fullPath: '/premium-b'
+      preLoaderRoute: typeof PremiumBRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/l/$slug': {
-      id: '/l/$slug'
-      path: '/l/$slug'
-      fullPath: '/l/$slug'
-      preLoaderRoute: typeof LSlugRouteImport
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/blog/$slug': {
-      id: '/blog/$slug'
-      path: '/blog/$slug'
-      fullPath: '/blog/$slug'
-      preLoaderRoute: typeof BlogSlugRouteImport
+    '/sobre': {
+      id: '/sobre'
+      path: '/sobre'
+      fullPath: '/sobre'
+      preLoaderRoute: typeof SobreRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/verificacao': {
-      id: '/auth/verificacao'
-      path: '/auth/verificacao'
-      fullPath: '/auth/verificacao'
-      preLoaderRoute: typeof AuthVerificacaoRouteImport
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/redefinir-senha': {
-      id: '/auth/redefinir-senha'
-      path: '/auth/redefinir-senha'
-      fullPath: '/auth/redefinir-senha'
-      preLoaderRoute: typeof AuthRedefinirSenhaRouteImport
+    '/vitrine-online': {
+      id: '/vitrine-online'
+      path: '/vitrine-online'
+      fullPath: '/vitrine-online'
+      preLoaderRoute: typeof VitrineOnlineRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/login': {
-      id: '/auth/login'
-      path: '/auth/login'
-      fullPath: '/auth/login'
-      preLoaderRoute: typeof AuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/link-expirado': {
-      id: '/auth/link-expirado'
-      path: '/auth/link-expirado'
-      fullPath: '/auth/link-expirado'
-      preLoaderRoute: typeof AuthLinkExpiradoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/link': {
-      id: '/auth/link'
-      path: '/auth/link'
-      fullPath: '/auth/link'
-      preLoaderRoute: typeof AuthLinkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/esqueci-senha': {
-      id: '/auth/esqueci-senha'
-      path: '/auth/esqueci-senha'
-      fullPath: '/auth/esqueci-senha'
-      preLoaderRoute: typeof AuthEsqueciSenhaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/criar-senha': {
-      id: '/auth/criar-senha'
-      path: '/auth/criar-senha'
-      fullPath: '/auth/criar-senha'
-      preLoaderRoute: typeof AuthCriarSenhaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/cadastro': {
-      id: '/auth/cadastro'
-      path: '/auth/cadastro'
-      fullPath: '/auth/cadastro'
-      preLoaderRoute: typeof AuthCadastroRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/vendas': {
-      id: '/_authenticated/vendas'
-      path: '/vendas'
-      fullPath: '/vendas'
-      preLoaderRoute: typeof AuthenticatedVendasRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/upgrade': {
-      id: '/_authenticated/upgrade'
-      path: '/upgrade'
-      fullPath: '/upgrade'
-      preLoaderRoute: typeof AuthenticatedUpgradeRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/raiox': {
-      id: '/_authenticated/raiox'
-      path: '/raiox'
-      fullPath: '/raiox'
-      preLoaderRoute: typeof AuthenticatedRaioxRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/projecao': {
-      id: '/_authenticated/projecao'
-      path: '/projecao'
-      fullPath: '/projecao'
-      preLoaderRoute: typeof AuthenticatedProjecaoRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/produtos': {
-      id: '/_authenticated/produtos'
-      path: '/produtos'
-      fullPath: '/produtos'
-      preLoaderRoute: typeof AuthenticatedProdutosRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/pedidos': {
-      id: '/_authenticated/pedidos'
-      path: '/pedidos'
-      fullPath: '/pedidos'
-      preLoaderRoute: typeof AuthenticatedPedidosRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/painel': {
-      id: '/_authenticated/painel'
-      path: '/painel'
-      fullPath: '/painel'
-      preLoaderRoute: typeof AuthenticatedPainelRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/onboarding': {
-      id: '/_authenticated/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/metas': {
-      id: '/_authenticated/metas'
-      path: '/metas'
-      fullPath: '/metas'
-      preLoaderRoute: typeof AuthenticatedMetasRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/mercado': {
-      id: '/_authenticated/mercado'
-      path: '/mercado'
-      fullPath: '/mercado'
-      preLoaderRoute: typeof AuthenticatedMercadoRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/marca': {
-      id: '/_authenticated/marca'
-      path: '/marca'
-      fullPath: '/marca'
-      preLoaderRoute: typeof AuthenticatedMarcaRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/mais': {
-      id: '/_authenticated/mais'
-      path: '/mais'
-      fullPath: '/mais'
-      preLoaderRoute: typeof AuthenticatedMaisRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/loja-da-marca': {
-      id: '/_authenticated/loja-da-marca'
-      path: '/loja-da-marca'
-      fullPath: '/loja-da-marca'
-      preLoaderRoute: typeof AuthenticatedLojaDaMarcaRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/hoje': {
-      id: '/_authenticated/hoje'
-      path: '/hoje'
-      fullPath: '/hoje'
-      preLoaderRoute: typeof AuthenticatedHojeRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/financeiro': {
-      id: '/_authenticated/financeiro'
-      path: '/financeiro'
-      fullPath: '/financeiro'
-      preLoaderRoute: typeof AuthenticatedFinanceiroRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/configuracoes': {
-      id: '/_authenticated/configuracoes'
-      path: '/configuracoes'
-      fullPath: '/configuracoes'
-      preLoaderRoute: typeof AuthenticatedConfiguracoesRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/clientes': {
-      id: '/_authenticated/clientes'
-      path: '/clientes'
-      fullPath: '/clientes'
-      preLoaderRoute: typeof AuthenticatedClientesRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/catalogo': {
-      id: '/_authenticated/catalogo'
-      path: '/catalogo'
-      fullPath: '/catalogo'
-      preLoaderRoute: typeof AuthenticatedCatalogoRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/calendario': {
-      id: '/_authenticated/calendario'
-      path: '/calendario'
-      fullPath: '/calendario'
-      preLoaderRoute: typeof AuthenticatedCalendarioRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/calculadora': {
-      id: '/_authenticated/calculadora'
-      path: '/calculadora'
-      fullPath: '/calculadora'
-      preLoaderRoute: typeof AuthenticatedCalculadoraRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/caderno': {
-      id: '/_authenticated/caderno'
-      path: '/caderno'
-      fullPath: '/caderno'
-      preLoaderRoute: typeof AuthenticatedCadernoRouteImport
+    '/_authenticated/aimer': {
+      id: '/_authenticated/aimer'
+      path: '/aimer'
+      fullPath: '/aimer'
+      preLoaderRoute: typeof AuthenticatedAimerRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/assinar': {
@@ -1611,130 +1331,298 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAssinarRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/aimer': {
-      id: '/_authenticated/aimer'
-      path: '/aimer'
-      fullPath: '/aimer'
-      preLoaderRoute: typeof AuthenticatedAimerRouteImport
+    '/_authenticated/caderno': {
+      id: '/_authenticated/caderno'
+      path: '/caderno'
+      fullPath: '/caderno'
+      preLoaderRoute: typeof AuthenticatedCadernoRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/loja/$slug/': {
-      id: '/loja/$slug/'
-      path: '/'
-      fullPath: '/loja/$slug/'
-      preLoaderRoute: typeof LojaSlugIndexRouteImport
-      parentRoute: typeof LojaSlugRoute
-    }
-    '/_authenticated/planner/': {
-      id: '/_authenticated/planner/'
-      path: '/planner'
-      fullPath: '/planner/'
-      preLoaderRoute: typeof AuthenticatedPlannerIndexRouteImport
+    '/_authenticated/calculadora': {
+      id: '/_authenticated/calculadora'
+      path: '/calculadora'
+      fullPath: '/calculadora'
+      preLoaderRoute: typeof AuthenticatedCalculadoraRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/planejamento/': {
-      id: '/_authenticated/planejamento/'
-      path: '/planejamento'
-      fullPath: '/planejamento/'
-      preLoaderRoute: typeof AuthenticatedPlanejamentoIndexRouteImport
+    '/_authenticated/calendario': {
+      id: '/_authenticated/calendario'
+      path: '/calendario'
+      fullPath: '/calendario'
+      preLoaderRoute: typeof AuthenticatedCalendarioRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/como-usar/': {
-      id: '/_authenticated/como-usar/'
-      path: '/como-usar'
-      fullPath: '/como-usar/'
-      preLoaderRoute: typeof AuthenticatedComoUsarIndexRouteImport
+    '/_authenticated/catalogo': {
+      id: '/_authenticated/catalogo'
+      path: '/catalogo'
+      fullPath: '/catalogo'
+      preLoaderRoute: typeof AuthenticatedCatalogoRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/chamados/': {
-      id: '/_authenticated/chamados/'
-      path: '/chamados'
-      fullPath: '/chamados/'
-      preLoaderRoute: typeof AuthenticatedChamadosIndexRouteImport
+    '/_authenticated/clientes': {
+      id: '/_authenticated/clientes'
+      path: '/clientes'
+      fullPath: '/clientes'
+      preLoaderRoute: typeof AuthenticatedClientesRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/configuracoes': {
+      id: '/_authenticated/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/configuracoes'
+      preLoaderRoute: typeof AuthenticatedConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/financeiro': {
+      id: '/_authenticated/financeiro'
+      path: '/financeiro'
+      fullPath: '/financeiro'
+      preLoaderRoute: typeof AuthenticatedFinanceiroRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/hoje': {
+      id: '/_authenticated/hoje'
+      path: '/hoje'
+      fullPath: '/hoje'
+      preLoaderRoute: typeof AuthenticatedHojeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/loja-da-marca': {
+      id: '/_authenticated/loja-da-marca'
+      path: '/loja-da-marca'
+      fullPath: '/loja-da-marca'
+      preLoaderRoute: typeof AuthenticatedLojaDaMarcaRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/mais': {
+      id: '/_authenticated/mais'
+      path: '/mais'
+      fullPath: '/mais'
+      preLoaderRoute: typeof AuthenticatedMaisRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/marca': {
+      id: '/_authenticated/marca'
+      path: '/marca'
+      fullPath: '/marca'
+      preLoaderRoute: typeof AuthenticatedMarcaRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/mercado': {
+      id: '/_authenticated/mercado'
+      path: '/mercado'
+      fullPath: '/mercado'
+      preLoaderRoute: typeof AuthenticatedMercadoRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/metas': {
+      id: '/_authenticated/metas'
+      path: '/metas'
+      fullPath: '/metas'
+      preLoaderRoute: typeof AuthenticatedMetasRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/onboarding': {
+      id: '/_authenticated/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/painel': {
+      id: '/_authenticated/painel'
+      path: '/painel'
+      fullPath: '/painel'
+      preLoaderRoute: typeof AuthenticatedPainelRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/pedidos': {
+      id: '/_authenticated/pedidos'
+      path: '/pedidos'
+      fullPath: '/pedidos'
+      preLoaderRoute: typeof AuthenticatedPedidosRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos': {
+      id: '/_authenticated/produtos'
+      path: '/produtos'
+      fullPath: '/produtos'
+      preLoaderRoute: typeof AuthenticatedProdutosRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/projecao': {
+      id: '/_authenticated/projecao'
+      path: '/projecao'
+      fullPath: '/projecao'
+      preLoaderRoute: typeof AuthenticatedProjecaoRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/raiox': {
+      id: '/_authenticated/raiox'
+      path: '/raiox'
+      fullPath: '/raiox'
+      preLoaderRoute: typeof AuthenticatedRaioxRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/upgrade': {
+      id: '/_authenticated/upgrade'
+      path: '/upgrade'
+      fullPath: '/upgrade'
+      preLoaderRoute: typeof AuthenticatedUpgradeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/vendas': {
+      id: '/_authenticated/vendas'
+      path: '/vendas'
+      fullPath: '/vendas'
+      preLoaderRoute: typeof AuthenticatedVendasRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/auth/cadastro': {
+      id: '/auth/cadastro'
+      path: '/auth/cadastro'
+      fullPath: '/auth/cadastro'
+      preLoaderRoute: typeof AuthCadastroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/criar-senha': {
+      id: '/auth/criar-senha'
+      path: '/auth/criar-senha'
+      fullPath: '/auth/criar-senha'
+      preLoaderRoute: typeof AuthCriarSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/esqueci-senha': {
+      id: '/auth/esqueci-senha'
+      path: '/auth/esqueci-senha'
+      fullPath: '/auth/esqueci-senha'
+      preLoaderRoute: typeof AuthEsqueciSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/link': {
+      id: '/auth/link'
+      path: '/auth/link'
+      fullPath: '/auth/link'
+      preLoaderRoute: typeof AuthLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/link-expirado': {
+      id: '/auth/link-expirado'
+      path: '/auth/link-expirado'
+      fullPath: '/auth/link-expirado'
+      preLoaderRoute: typeof AuthLinkExpiradoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/login': {
+      id: '/auth/login'
+      path: '/auth/login'
+      fullPath: '/auth/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/redefinir-senha': {
+      id: '/auth/redefinir-senha'
+      path: '/auth/redefinir-senha'
+      fullPath: '/auth/redefinir-senha'
+      preLoaderRoute: typeof AuthRedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/verificacao': {
+      id: '/auth/verificacao'
+      path: '/auth/verificacao'
+      fullPath: '/auth/verificacao'
+      preLoaderRoute: typeof AuthVerificacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/l/$slug': {
+      id: '/l/$slug'
+      path: '/l/$slug'
+      fullPath: '/l/$slug'
+      preLoaderRoute: typeof LSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loja/$slug': {
+      id: '/loja/$slug'
+      path: '/loja/$slug'
+      fullPath: '/loja/$slug'
+      preLoaderRoute: typeof LojaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/materiais/': {
+      id: '/materiais/'
+      path: '/materiais'
+      fullPath: '/materiais/'
+      preLoaderRoute: typeof MateriaisIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/materiais/$slug': {
+      id: '/materiais/$slug'
+      path: '/materiais/$slug'
+      fullPath: '/materiais/$slug'
+      preLoaderRoute: typeof MateriaisSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/o/$token': {
+      id: '/o/$token'
+      path: '/o/$token'
+      fullPath: '/o/$token'
+      preLoaderRoute: typeof OTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz/': {
+      id: '/quiz/'
+      path: '/quiz'
+      fullPath: '/quiz/'
+      preLoaderRoute: typeof QuizIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz/$': {
+      id: '/quiz/$'
+      path: '/quiz/$'
+      fullPath: '/quiz/$'
+      preLoaderRoute: typeof QuizSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tutorial/': {
+      id: '/tutorial/'
+      path: '/tutorial'
+      fullPath: '/tutorial/'
+      preLoaderRoute: typeof TutorialIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tutorial/$slug': {
+      id: '/tutorial/$slug'
+      path: '/tutorial/$slug'
+      fullPath: '/tutorial/$slug'
+      preLoaderRoute: typeof TutorialSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tutorial/tour': {
+      id: '/tutorial/tour'
+      path: '/tutorial/tour'
+      fullPath: '/tutorial/tour'
+      preLoaderRoute: typeof TutorialTourRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/agenda-redes/': {
       id: '/_authenticated/agenda-redes/'
       path: '/agenda-redes'
       fullPath: '/agenda-redes/'
       preLoaderRoute: typeof AuthenticatedAgendaRedesIndexRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/loja/$slug/$produto': {
-      id: '/loja/$slug/$produto'
-      path: '/$produto'
-      fullPath: '/loja/$slug/$produto'
-      preLoaderRoute: typeof LojaSlugProdutoRouteImport
-      parentRoute: typeof LojaSlugRoute
-    }
-    '/_authenticated/produtos_/novo': {
-      id: '/_authenticated/produtos_/novo'
-      path: '/produtos/novo'
-      fullPath: '/produtos/novo'
-      preLoaderRoute: typeof AuthenticatedProdutosNovoRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/produtos_/anuncios': {
-      id: '/_authenticated/produtos_/anuncios'
-      path: '/produtos/anuncios'
-      fullPath: '/produtos/anuncios'
-      preLoaderRoute: typeof AuthenticatedProdutosAnunciosRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/produtos_/$produtoId': {
-      id: '/_authenticated/produtos_/$produtoId'
-      path: '/produtos/$produtoId'
-      fullPath: '/produtos/$produtoId'
-      preLoaderRoute: typeof AuthenticatedProdutosProdutoIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/planner/pedidos': {
-      id: '/_authenticated/planner/pedidos'
-      path: '/planner/pedidos'
-      fullPath: '/planner/pedidos'
-      preLoaderRoute: typeof AuthenticatedPlannerPedidosRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/planner/$slug': {
-      id: '/_authenticated/planner/$slug'
-      path: '/planner/$slug'
-      fullPath: '/planner/$slug'
-      preLoaderRoute: typeof AuthenticatedPlannerSlugRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/planejamento/completo': {
-      id: '/_authenticated/planejamento/completo'
-      path: '/planejamento/completo'
-      fullPath: '/planejamento/completo'
-      preLoaderRoute: typeof AuthenticatedPlanejamentoCompletoRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/loja-da-marca_/envio': {
-      id: '/_authenticated/loja-da-marca_/envio'
-      path: '/loja-da-marca/envio'
-      fullPath: '/loja-da-marca/envio'
-      preLoaderRoute: typeof AuthenticatedLojaDaMarcaEnvioRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/como-usar/tour': {
-      id: '/_authenticated/como-usar/tour'
-      path: '/como-usar/tour'
-      fullPath: '/como-usar/tour'
-      preLoaderRoute: typeof AuthenticatedComoUsarTourRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/como-usar/$slug': {
-      id: '/_authenticated/como-usar/$slug'
-      path: '/como-usar/$slug'
-      fullPath: '/como-usar/$slug'
-      preLoaderRoute: typeof AuthenticatedComoUsarSlugRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/chamados/$id': {
-      id: '/_authenticated/chamados/$id'
-      path: '/chamados/$id'
-      fullPath: '/chamados/$id'
-      preLoaderRoute: typeof AuthenticatedChamadosIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/agenda-redes/novo': {
@@ -1744,67 +1632,123 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAgendaRedesNovoRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/produtos_/anuncios_/tiktok-publicar': {
-      id: '/_authenticated/produtos_/anuncios_/tiktok-publicar'
-      path: '/produtos/anuncios/tiktok-publicar'
-      fullPath: '/produtos/anuncios/tiktok-publicar'
-      preLoaderRoute: typeof AuthenticatedProdutosAnunciosTiktokPublicarRouteImport
+    '/_authenticated/chamados/': {
+      id: '/_authenticated/chamados/'
+      path: '/chamados'
+      fullPath: '/chamados/'
+      preLoaderRoute: typeof AuthenticatedChamadosIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/produtos_/anuncios_/tiktok': {
-      id: '/_authenticated/produtos_/anuncios_/tiktok'
-      path: '/produtos/anuncios/tiktok'
-      fullPath: '/produtos/anuncios/tiktok'
-      preLoaderRoute: typeof AuthenticatedProdutosAnunciosTiktokRouteImport
+    '/_authenticated/chamados/$id': {
+      id: '/_authenticated/chamados/$id'
+      path: '/chamados/$id'
+      fullPath: '/chamados/$id'
+      preLoaderRoute: typeof AuthenticatedChamadosIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/produtos_/anuncios_/shopee-publicar': {
-      id: '/_authenticated/produtos_/anuncios_/shopee-publicar'
-      path: '/produtos/anuncios/shopee-publicar'
-      fullPath: '/produtos/anuncios/shopee-publicar'
-      preLoaderRoute: typeof AuthenticatedProdutosAnunciosShopeePublicarRouteImport
+    '/_authenticated/como-usar/': {
+      id: '/_authenticated/como-usar/'
+      path: '/como-usar'
+      fullPath: '/como-usar/'
+      preLoaderRoute: typeof AuthenticatedComoUsarIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/produtos_/anuncios_/shopee': {
-      id: '/_authenticated/produtos_/anuncios_/shopee'
-      path: '/produtos/anuncios/shopee'
-      fullPath: '/produtos/anuncios/shopee'
-      preLoaderRoute: typeof AuthenticatedProdutosAnunciosShopeeRouteImport
+    '/_authenticated/como-usar/$slug': {
+      id: '/_authenticated/como-usar/$slug'
+      path: '/como-usar/$slug'
+      fullPath: '/como-usar/$slug'
+      preLoaderRoute: typeof AuthenticatedComoUsarSlugRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/produtos_/anuncios_/mercado-livre-publicar': {
-      id: '/_authenticated/produtos_/anuncios_/mercado-livre-publicar'
-      path: '/produtos/anuncios/mercado-livre-publicar'
-      fullPath: '/produtos/anuncios/mercado-livre-publicar'
-      preLoaderRoute: typeof AuthenticatedProdutosAnunciosMercadoLivrePublicarRouteImport
+    '/_authenticated/como-usar/tour': {
+      id: '/_authenticated/como-usar/tour'
+      path: '/como-usar/tour'
+      fullPath: '/como-usar/tour'
+      preLoaderRoute: typeof AuthenticatedComoUsarTourRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/produtos_/anuncios_/mercado-livre': {
-      id: '/_authenticated/produtos_/anuncios_/mercado-livre'
-      path: '/produtos/anuncios/mercado-livre'
-      fullPath: '/produtos/anuncios/mercado-livre'
-      preLoaderRoute: typeof AuthenticatedProdutosAnunciosMercadoLivreRouteImport
+    '/_authenticated/loja-da-marca_/envio': {
+      id: '/_authenticated/loja-da-marca_/envio'
+      path: '/loja-da-marca/envio'
+      fullPath: '/loja-da-marca/envio'
+      preLoaderRoute: typeof AuthenticatedLojaDaMarcaEnvioRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/planejamento/modulo/$n': {
-      id: '/_authenticated/planejamento/modulo/$n'
-      path: '/planejamento/modulo/$n'
-      fullPath: '/planejamento/modulo/$n'
-      preLoaderRoute: typeof AuthenticatedPlanejamentoModuloNRouteImport
+    '/_authenticated/planejamento/': {
+      id: '/_authenticated/planejamento/'
+      path: '/planejamento'
+      fullPath: '/planejamento/'
+      preLoaderRoute: typeof AuthenticatedPlanejamentoIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/configuracoes_/integracoes/tiktok': {
-      id: '/_authenticated/configuracoes_/integracoes/tiktok'
-      path: '/configuracoes/integracoes/tiktok'
-      fullPath: '/configuracoes/integracoes/tiktok'
-      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesTiktokRouteImport
+    '/_authenticated/planejamento/completo': {
+      id: '/_authenticated/planejamento/completo'
+      path: '/planejamento/completo'
+      fullPath: '/planejamento/completo'
+      preLoaderRoute: typeof AuthenticatedPlanejamentoCompletoRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/configuracoes_/integracoes/shopee': {
-      id: '/_authenticated/configuracoes_/integracoes/shopee'
-      path: '/configuracoes/integracoes/shopee'
-      fullPath: '/configuracoes/integracoes/shopee'
-      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesShopeeRouteImport
+    '/_authenticated/planner/': {
+      id: '/_authenticated/planner/'
+      path: '/planner'
+      fullPath: '/planner/'
+      preLoaderRoute: typeof AuthenticatedPlannerIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/planner/$slug': {
+      id: '/_authenticated/planner/$slug'
+      path: '/planner/$slug'
+      fullPath: '/planner/$slug'
+      preLoaderRoute: typeof AuthenticatedPlannerSlugRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/planner/pedidos': {
+      id: '/_authenticated/planner/pedidos'
+      path: '/planner/pedidos'
+      fullPath: '/planner/pedidos'
+      preLoaderRoute: typeof AuthenticatedPlannerPedidosRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos_/$produtoId': {
+      id: '/_authenticated/produtos_/$produtoId'
+      path: '/produtos/$produtoId'
+      fullPath: '/produtos/$produtoId'
+      preLoaderRoute: typeof AuthenticatedProdutosProdutoIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos_/anuncios': {
+      id: '/_authenticated/produtos_/anuncios'
+      path: '/produtos/anuncios'
+      fullPath: '/produtos/anuncios'
+      preLoaderRoute: typeof AuthenticatedProdutosAnunciosRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos_/novo': {
+      id: '/_authenticated/produtos_/novo'
+      path: '/produtos/novo'
+      fullPath: '/produtos/novo'
+      preLoaderRoute: typeof AuthenticatedProdutosNovoRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/loja/$slug/': {
+      id: '/loja/$slug/'
+      path: '/'
+      fullPath: '/loja/$slug/'
+      preLoaderRoute: typeof LojaSlugIndexRouteImport
+      parentRoute: typeof LojaSlugRoute
+    }
+    '/loja/$slug/$produto': {
+      id: '/loja/$slug/$produto'
+      path: '/$produto'
+      fullPath: '/loja/$slug/$produto'
+      preLoaderRoute: typeof LojaSlugProdutoRouteImport
+      parentRoute: typeof LojaSlugRoute
+    }
+    '/_authenticated/configuracoes_/integracoes/melhor-envio': {
+      id: '/_authenticated/configuracoes_/integracoes/melhor-envio'
+      path: '/configuracoes/integracoes/melhor-envio'
+      fullPath: '/configuracoes/integracoes/melhor-envio'
+      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesMelhorEnvioRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/configuracoes_/integracoes/mercado-livre': {
@@ -1814,18 +1758,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesMercadoLivreRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/configuracoes_/integracoes/melhor-envio': {
-      id: '/_authenticated/configuracoes_/integracoes/melhor-envio'
-      path: '/configuracoes/integracoes/melhor-envio'
-      fullPath: '/configuracoes/integracoes/melhor-envio'
-      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesMelhorEnvioRouteImport
+    '/_authenticated/configuracoes_/integracoes/shopee': {
+      id: '/_authenticated/configuracoes_/integracoes/shopee'
+      path: '/configuracoes/integracoes/shopee'
+      fullPath: '/configuracoes/integracoes/shopee'
+      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesShopeeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/configuracoes_/integracoes/tiktok_/anuncios': {
-      id: '/_authenticated/configuracoes_/integracoes/tiktok_/anuncios'
-      path: '/configuracoes/integracoes/tiktok/anuncios'
-      fullPath: '/configuracoes/integracoes/tiktok/anuncios'
-      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesTiktokAnunciosRouteImport
+    '/_authenticated/configuracoes_/integracoes/tiktok': {
+      id: '/_authenticated/configuracoes_/integracoes/tiktok'
+      path: '/configuracoes/integracoes/tiktok'
+      fullPath: '/configuracoes/integracoes/tiktok'
+      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesTiktokRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/planejamento/modulo/$n': {
+      id: '/_authenticated/planejamento/modulo/$n'
+      path: '/planejamento/modulo/$n'
+      fullPath: '/planejamento/modulo/$n'
+      preLoaderRoute: typeof AuthenticatedPlanejamentoModuloNRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos_/anuncios_/mercado-livre': {
+      id: '/_authenticated/produtos_/anuncios_/mercado-livre'
+      path: '/produtos/anuncios/mercado-livre'
+      fullPath: '/produtos/anuncios/mercado-livre'
+      preLoaderRoute: typeof AuthenticatedProdutosAnunciosMercadoLivreRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos_/anuncios_/mercado-livre-publicar': {
+      id: '/_authenticated/produtos_/anuncios_/mercado-livre-publicar'
+      path: '/produtos/anuncios/mercado-livre-publicar'
+      fullPath: '/produtos/anuncios/mercado-livre-publicar'
+      preLoaderRoute: typeof AuthenticatedProdutosAnunciosMercadoLivrePublicarRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos_/anuncios_/shopee': {
+      id: '/_authenticated/produtos_/anuncios_/shopee'
+      path: '/produtos/anuncios/shopee'
+      fullPath: '/produtos/anuncios/shopee'
+      preLoaderRoute: typeof AuthenticatedProdutosAnunciosShopeeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos_/anuncios_/shopee-publicar': {
+      id: '/_authenticated/produtos_/anuncios_/shopee-publicar'
+      path: '/produtos/anuncios/shopee-publicar'
+      fullPath: '/produtos/anuncios/shopee-publicar'
+      preLoaderRoute: typeof AuthenticatedProdutosAnunciosShopeePublicarRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos_/anuncios_/tiktok': {
+      id: '/_authenticated/produtos_/anuncios_/tiktok'
+      path: '/produtos/anuncios/tiktok'
+      fullPath: '/produtos/anuncios/tiktok'
+      preLoaderRoute: typeof AuthenticatedProdutosAnunciosTiktokRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/produtos_/anuncios_/tiktok-publicar': {
+      id: '/_authenticated/produtos_/anuncios_/tiktok-publicar'
+      path: '/produtos/anuncios/tiktok-publicar'
+      fullPath: '/produtos/anuncios/tiktok-publicar'
+      preLoaderRoute: typeof AuthenticatedProdutosAnunciosTiktokPublicarRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/configuracoes_/integracoes/mercado-livre_/anuncios': {
+      id: '/_authenticated/configuracoes_/integracoes/mercado-livre_/anuncios'
+      path: '/configuracoes/integracoes/mercado-livre/anuncios'
+      fullPath: '/configuracoes/integracoes/mercado-livre/anuncios'
+      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesMercadoLivreAnunciosRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/configuracoes_/integracoes/redes/$rede': {
@@ -1835,11 +1835,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesRedesRedeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/configuracoes_/integracoes/mercado-livre_/anuncios': {
-      id: '/_authenticated/configuracoes_/integracoes/mercado-livre_/anuncios'
-      path: '/configuracoes/integracoes/mercado-livre/anuncios'
-      fullPath: '/configuracoes/integracoes/mercado-livre/anuncios'
-      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesMercadoLivreAnunciosRouteImport
+    '/_authenticated/configuracoes_/integracoes/tiktok_/anuncios': {
+      id: '/_authenticated/configuracoes_/integracoes/tiktok_/anuncios'
+      path: '/configuracoes/integracoes/tiktok/anuncios'
+      fullPath: '/configuracoes/integracoes/tiktok/anuncios'
+      preLoaderRoute: typeof AuthenticatedConfiguracoesIntegracoesTiktokAnunciosRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
