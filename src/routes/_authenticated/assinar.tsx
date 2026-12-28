@@ -15,7 +15,7 @@ import { ConfirmarAcao } from "@/components/ui/ConfirmarAcao";
 import { AssinaturaCheckout } from "@/components/configuracoes/AssinaturaCheckout";
 import { track } from "@/lib/analytics";
 import { gtagEvent } from "@/lib/gtag";
-import { pixelCompra } from "@/lib/metaPixel";
+import { pixelCompra, pixelIniciouCheckout } from "@/lib/metaPixel";
 import { tiktokCompra, tiktokIniciouCheckout, type Quem } from "@/lib/tiktokPixel";
 import {
   DIAS_GARANTIA,
@@ -306,6 +306,7 @@ function AssinarPage() {
       }
       track("assinatura_iniciada", { plano });
       void quemEstaLogada().then((quem) => tiktokIniciouCheckout(plano, quem));
+      pixelIniciouCheckout(valorDoPlano(plano, Date.now(), tiers), plano);
       setPlanoNoCheckout(plano);
       setClientSecret(resultado.clientSecret);
     } catch {

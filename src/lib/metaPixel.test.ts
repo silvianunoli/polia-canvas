@@ -115,6 +115,33 @@ describe("pixelCadastro", () => {
   });
 });
 
+describe("pixelIniciouCheckout", () => {
+  it("não faz nada sem o Pixel carregado", () => {
+    expect(() => mod.pixelIniciouCheckout(14.9, "vitrine_mensal")).not.toThrow();
+    expect(window.fbq).toBeUndefined();
+  });
+
+  it("manda InitiateCheckout com plano e valor, sem dado pessoal", () => {
+    mod.carregarPixel("123");
+    mod.pixelIniciouCheckout(14.9, "vitrine_mensal");
+    expect(window.fbq!.queue.at(-1)).toEqual([
+      "track",
+      "InitiateCheckout",
+      { content_name: "vitrine_mensal", value: 14.9, currency: "BRL" },
+    ]);
+  });
+
+  it("sem valor conhecido manda só o plano", () => {
+    mod.carregarPixel("123");
+    mod.pixelIniciouCheckout(null, "vitrine_mensal");
+    expect(window.fbq!.queue.at(-1)).toEqual([
+      "track",
+      "InitiateCheckout",
+      { content_name: "vitrine_mensal" },
+    ]);
+  });
+});
+
 describe("pixelCompra", () => {
   it("manda Purchase com valor em BRL e eventID quando houver", () => {
     mod.carregarPixel("123");
@@ -146,5 +173,6 @@ describe("sem window (SSR)", () => {
     expect(() => mod.pixelLead("x")).not.toThrow();
     expect(() => mod.pixelCadastro("email")).not.toThrow();
     expect(() => mod.pixelCompra(10, "controle")).not.toThrow();
+    expect(() => mod.pixelIniciouCheckout(10, "controle")).not.toThrow();
   });
 });

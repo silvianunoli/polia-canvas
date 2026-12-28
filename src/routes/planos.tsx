@@ -11,6 +11,7 @@ import {
   tiersPagos,
   type InfoTierPago,
   type TierPago,
+  valorDoPlano,
   DIAS_GARANTIA,
 } from "@/lib/planos";
 import { iniciarCompraPublica } from "@/lib/compra-publica.functions";
@@ -21,6 +22,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Reveal } from "@/components/site/Reveal";
 import { FieldError } from "@/components/ui/FieldError";
+import { pixelIniciouCheckout } from "@/lib/metaPixel";
 import { tiktokEscolheuPlano, tiktokIniciouCheckout } from "@/lib/tiktokPixel";
 import { CONTAINER, SECAO, BTN_PRIMARIO, BTN_CONTORNO, Eyebrow } from "@/components/site/Editorial";
 
@@ -159,7 +161,10 @@ function PlanosPage() {
     const codigo = search.codigo;
     // Antes da chamada: depois dela a página já vai embora pro Stripe e o
     // evento pode não sair. Cortesia não é venda: não vai pros pixels.
-    if (!codigo) tiktokIniciouCheckout(plano, { email: valorEmail });
+    if (!codigo) {
+      tiktokIniciouCheckout(plano, { email: valorEmail });
+      pixelIniciouCheckout(valorDoPlano(plano), plano);
+    }
     setLoading(true);
     try {
       const r = await iniciarCompraPublica({

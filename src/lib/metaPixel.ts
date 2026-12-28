@@ -98,6 +98,18 @@ export function lerFbp(): string | undefined {
   return m?.[1];
 }
 
+// Pagamento aberto: formulário do /planos enviado ou checkout do /assinar na
+// tela (GRW-129). Dispara nos mesmos pontos do TikTok. Sem dado pessoal: só o
+// plano e o valor. Cortesia não passa por aqui.
+export function pixelIniciouCheckout(valor: number | null, plano: string) {
+  if (typeof window === "undefined" || !window.fbq) return;
+  const dados = {
+    content_name: plano,
+    ...(valor !== null ? { value: valor, currency: "BRL" } : {}),
+  };
+  window.fbq("track", "InitiateCheckout", dados);
+}
+
 // Assinatura paga confirmada. O eventId (session_id do Stripe, quando existe)
 // faz o Meta ignorar a mesma compra contada de novo num recarregar da página.
 export function pixelCompra(valor: number, plano: string, eventId?: string) {
