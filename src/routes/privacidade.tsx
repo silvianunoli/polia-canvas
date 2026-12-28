@@ -75,7 +75,7 @@ const DADOS = [
   {
     categoria: "Canais de venda e de envio conectados",
     exemplos:
-      "Quando a titular conecta o Mercado Livre, o TikTok Shop ou o Melhor Envio: identificação da loja no canal, chaves de acesso e os pedidos que chegam por lá (produtos, valores, nome e endereço de entrega da compradora), além dos dados de cada etiqueta de envio",
+      "Quando a titular conecta o Mercado Livre, o TikTok Shop, a Shopee ou o Melhor Envio: identificação da loja no canal, chaves de acesso, anúncios e os pedidos que chegam por lá (produtos, valores, nome e endereço de entrega da compradora), além dos dados de cada etiqueta de envio. Da Shopee, a Pólia guarda só o número, a data, a situação, os itens e os valores do pedido, sem nome, telefone ou endereço da compradora",
     origem: "Autorizado pela titular ao conectar o canal",
   },
 ];
@@ -111,7 +111,7 @@ function PrivacidadePage() {
                 Política de Privacidade
               </h1>
               <p className="mt-3 text-[14px] text-[var(--ink-soft)]">
-                Última atualização: 17/12/2026 · Alinhada à LGPD (Lei 13.709/2018)
+                Última atualização: 28/12/2026 · Alinhada à LGPD (Lei 13.709/2018)
               </p>
               <p className="mt-6 text-[17px] leading-[1.7] text-[var(--ink-soft)]">
                 Os dados são da titular. Esta política explica, sem enrolação, o que a Pólia coleta,
@@ -297,9 +297,10 @@ function PrivacidadePage() {
                   <strong className="text-[var(--ink)]">
                     Trazer pedidos e gerar etiquetas dos canais que a titular conectou
                   </strong>{" "}
-                  (Mercado Livre, TikTok Shop e Melhor Envio) · base: execução de contrato. A Pólia
-                  usa esses dados só pra mostrar os pedidos, os anúncios e os envios dentro da conta
-                  da titular.
+                  (Mercado Livre, TikTok Shop, Shopee e Melhor Envio) · base: execução de contrato.
+                  A Pólia usa esses dados só pra mostrar os pedidos, os anúncios e os envios dentro
+                  da conta da titular e pra levar ao canal os anúncios, os preços e o estoque que
+                  ela mandar.
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">Emitir a nota fiscal da assinatura</strong>{" "}
@@ -410,11 +411,13 @@ function PrivacidadePage() {
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">
-                    Mercado Livre, TikTok Shop e Melhor Envio
+                    Mercado Livre, TikTok Shop, Shopee e Melhor Envio
                   </strong>
-                  , quando a titular conecta o canal: a Pólia lê os pedidos e anúncios dela e, no
-                  Melhor Envio, manda os dados do envio (remetente, destinatária, endereço e pacote)
-                  pra cotar e gerar a etiqueta. Cada canal segue a própria política de privacidade
+                  , quando a titular conecta o canal: a Pólia lê os pedidos e anúncios dela, envia
+                  ao marketplace os dados dos produtos que ela anuncia ou atualiza por aqui (fotos,
+                  textos, preço, medidas e quantidade em estoque) e, no Melhor Envio, manda os dados
+                  do envio (remetente, destinatária, endereço e pacote) pra cotar e gerar a
+                  etiqueta. Cada canal segue a própria política de privacidade
                 </li>
                 <li>Autoridades, quando exigido por lei</li>
               </ul>
@@ -465,11 +468,14 @@ function PrivacidadePage() {
               <p>
                 O código de notificação do celular sai da conta quando a titular sai da conta no
                 app, quando o Google avisa que ele deixou de valer ou quando a conta é excluída. As
-                chaves de acesso do Mercado Livre, do TikTok Shop e do Melhor Envio são apagadas
-                quando a titular desconecta o canal (o Mercado Livre e o TikTok Shop em{" "}
-                <strong className="text-[var(--ink)]">Marketplaces</strong>, o Melhor Envio em{" "}
+                chaves de acesso do Mercado Livre, do TikTok Shop, da Shopee e do Melhor Envio são
+                apagadas quando a titular desconecta o canal (o Mercado Livre, o TikTok Shop e a
+                Shopee em <strong className="text-[var(--ink)]">Marketplaces</strong>, o Melhor
+                Envio em{" "}
                 <strong className="text-[var(--ink)]">Loja da marca → Envio da loja</strong>) ou
-                exclui a conta.
+                exclui a conta. Na Shopee, a autorização dada à Pólia também pode ser retirada pela
+                titular na própria conta de vendedora. As vendas que já entraram continuam na Pólia
+                One enquanto a conta existir.
               </p>
 
               <h2 id="internacional">9. Transferência internacional</h2>
@@ -477,9 +483,9 @@ function PrivacidadePage() {
                 Os dados são armazenados em servidores nos Estados Unidos (Supabase, região US
                 East). Provedores como Cloudflare, Stripe, Resend, Google (Analytics, Ads, Gemini,
                 Firebase e Play), Meta (Meta Ads, Instagram e WhatsApp) e TikTok (TikTok Ads e
-                publicação dos posts agendados), Mercado Livre e TikTok Shop também podem processar
-                dados fora do Brasil. Nesses casos, a transferência se apoia nas garantias adequadas
-                previstas na LGPD (art. 33), como as cláusulas contratuais e os acordos de
+                publicação dos posts agendados), Mercado Livre, TikTok Shop e Shopee também podem
+                processar dados fora do Brasil. Nesses casos, a transferência se apoia nas garantias
+                adequadas previstas na LGPD (art. 33), como as cláusulas contratuais e os acordos de
                 tratamento de dados (DPA) desses provedores.
               </p>
 

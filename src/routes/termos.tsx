@@ -64,7 +64,7 @@ function TermosPage() {
                 Termos de uso
               </h1>
               <p className="mt-3 text-[14px] text-[var(--ink-soft)]">
-                Última atualização: 01/12/2026
+                Última atualização: 28/12/2026
               </p>
 
               <p className="mt-6 text-[17px] leading-[1.7] text-[var(--ink-soft)]">
@@ -119,9 +119,9 @@ function TermosPage() {
                 prestamos consultoria contábil, jurídica ou financeira.
               </p>
               <p>
-                Alguns recursos, como a assistente Poly, usam inteligência artificial
-                pra gerar textos e resumos. O texto gerado pode ter erro, então vale conferir antes
-                de usar ou de tomar uma decisão com base nele.
+                Alguns recursos, como a assistente Poly, usam inteligência artificial pra gerar
+                textos e resumos. O texto gerado pode ter erro, então vale conferir antes de usar ou
+                de tomar uma decisão com base nele.
               </p>
               <p>
                 <strong className="text-[var(--ink)]">Aplicativo para Android.</strong> A Pólia One
@@ -206,13 +206,14 @@ function TermosPage() {
                 o Código de Defesa do Consumidor.
               </p>
               <p>
-                Ao conectar um serviço de outra empresa (Mercado Livre, TikTok Shop, Melhor Envio,
-                Instagram ou TikTok), a usuária autoriza a Pólia a acessar a conta dela nesse
-                serviço só para o que o recurso faz: trazer pedidos e anúncios, cotar frete e gerar
-                etiquetas, publicar os posts que ela agendou. Ela continua sujeita aos termos de
-                cada serviço, e o frete e as etiquetas são contratados na conta dela no Melhor
-                Envio. A Pólia não responde por falha, mudança de regra, bloqueio ou cobrança feitos
-                por esses serviços. A usuária pode desconectar qualquer um deles quando quiser.
+                Ao conectar um serviço de outra empresa (Mercado Livre, TikTok Shop, Shopee, Melhor
+                Envio, Instagram ou TikTok), a usuária autoriza a Pólia a acessar a conta dela nesse
+                serviço só para o que o recurso faz: trazer pedidos e anúncios, criar e atualizar os
+                anúncios que ela mandar, acertar o estoque deles, cotar frete e gerar etiquetas,
+                publicar os posts que ela agendou. Ela continua sujeita aos termos de cada serviço,
+                e o frete e as etiquetas são contratados na conta dela no Melhor Envio. A Pólia não
+                responde por falha, mudança de regra, bloqueio ou cobrança feitos por esses
+                serviços. A usuária pode desconectar qualquer um deles quando quiser.
               </p>
 
               <h2 id="propriedade">8. Propriedade da Pólia</h2>

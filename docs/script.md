@@ -755,3 +755,10 @@ Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (
 - GHSA-qx66-fv34-fjm8: XSS refletido nas respostas de server function. react-start 1.168.61, start-server-core 1.169.40, seroval 1.9.11.
 - `__root.tsx`: a tela de erro geral aceita erro de qualquer tipo (`ErrorComponentProps`), porque a versão nova não garante que seja um `Error`.
 - `routeTree.gen.ts` só mudou de ordem.
+
+## 2026-12-28 — Shopee na política de privacidade e nos termos (VND-57)
+
+- `/privacidade`: a Shopee entra em dados coletados, finalidade, compartilhamento, retenção e transferência internacional. O texto segue o código: a Pólia pede só itens e pagamento do pedido (`item_list,pay_time`) e o repasse, e não guarda nome, telefone nem endereço da compradora.
+- Omissão corrigida para os três marketplaces: a Pólia também envia anúncio, preço e estoque ao canal, não só lê.
+- `/termos`, seção 7: a Shopee entra na lista e a autorização passa a citar criar e atualizar anúncios e acertar o estoque.
+- Sem tutorial nem novidade: a Shopee segue escondida e nenhuma tela mudou.
