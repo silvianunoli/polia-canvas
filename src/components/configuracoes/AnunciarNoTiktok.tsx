@@ -742,14 +742,9 @@ function BuscaCategoria({
 export function FiscalParaColar({
   produtoId,
   fiscal,
-  canal = "O TikTok",
-  onde = 'Antes de publicar, cole na Central do Vendedor, em "Informações fiscais".',
 }: {
   produtoId: string;
   fiscal: DadosFiscais;
-  /** Com artigo, começando a frase: "A Shopee". */
-  canal?: string;
-  onde?: string;
 }) {
   const [copiado, setCopiado] = useState<boolean | null>(null);
   const linhas = linhasDoFiscal(fiscal);
@@ -764,7 +759,8 @@ export function FiscalParaColar({
     <div className="space-y-2 rounded-xl border border-[var(--line)] bg-white p-4">
       <p className={ROTULO}>Dados fiscais</p>
       <p className={NOTA}>
-        {canal} não recebe estes dados pela integração da Pólia. {onde}
+        O TikTok não recebe estes dados pela integração da Pólia. Antes de publicar, cole na Central
+        do Vendedor, em "Informações fiscais".
       </p>
       {linhas.length > 0 && (
         <dl className="space-y-1 font-sans text-[13px] text-[var(--ink)]">
@@ -778,8 +774,7 @@ export function FiscalParaColar({
       )}
       {faltam.length > 0 && (
         <p className="font-sans text-[13px] text-[var(--ink)]">
-          Falta no cadastro, e {canal.replace(/^./, (l) => l.toLowerCase())} pede:{" "}
-          {faltam.join(", ")}.
+          Falta no cadastro, e o TikTok pede: {faltam.join(", ")}.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">

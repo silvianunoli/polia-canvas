@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { anunciosDoItemShopee } from "../../supabase/functions/_shared/shopee.ts";
 import { salvarVinculos, temPro } from "./canalVinculos.server";
-import type { DadosFiscais } from "./dadosFiscais";
+import { fiscalParaSalvar, lerFiscal, type DadosFiscais } from "./dadosFiscais";
 import { obterAcessoShopee } from "./shopeeAcesso.server";
 import {
   centralDoVendedor,
@@ -19,6 +19,7 @@ import {
   CANAL,
   baixarDoCadastro,
   carregarProdutoShopee,
+  fiscalDaMarca,
   produtosParaShopee,
   urlDaFoto,
   type ProdutoParaShopee,
@@ -34,9 +35,11 @@ import {
   corpoDoAnuncio,
   corpoDoPreco,
   fichaSemResposta,
+  fiscalDoCorpo,
   limitesDaCategoria,
   problemasDaAtualizacao,
   problemasDoAnuncio,
+  problemasDoFiscal,
   skusCriados,
   type AtributoApiShopee,
   type CampoShopee,
@@ -72,6 +75,9 @@ async function liberar(
     ? { loja: { accessToken: acesso.accessToken, shopId: acesso.shopId }, error: null }
     : { loja: null, error: error ?? "A Shopee não está conectada." };
 }
+
+/** Recusa por falta de dado fiscal. A Shopee responde em inglês ou em português. */
+const PEDE_FISCAL = /\b(tax|ncm|cest|cfop|csosn|invoice|fisca(l|is))\b/i;
 
 const motivo = (m: string | null) => (m ?? "sem motivo").slice(0, 300);
 
@@ -198,6 +204,8 @@ export const listarProdutosParaShopee = createServerFn({ method: "GET" })
 
 export type AnuncioPreparado = Omit<ProdutoShopee, "fiscal"> & {
   fiscal: DadosFiscais;
+  /** Parte veio do último produto preenchido: a tela avisa para conferir. */
+  fiscalSugerido: boolean;
   /** Sugestões da Shopee para o nome do produto. A primeira já vem escolhida. */
   categorias: CategoriaShopee[];
   ficha: FichaPreenchida | null;
@@ -215,12 +223,13 @@ export const prepararAnuncioShopee = createServerFn({ method: "POST" })
     const r = await carregarProdutoShopee(context.userId, data.produtoId);
     if (!r.produto) return falha(r.error);
     // Sem sugestão a tela continua: ela procura a categoria por palavra.
-    const [sugeridas, todas, anterior] = await Promise.all([
+    const [sugeridas, todas, anterior, fiscal] = await Promise.all([
       lerShopee<{ category_id?: number[] }>(loja, "/api/v2/product/category_recommend", {
         item_name: r.produto.nome,
       }),
       categoriasDaLoja(loja),
       categoriaGuardada(context.userId, CANAL, data.produtoId),
+      fiscalDaMarca(context.userId, r.produto.fiscal),
     ]);
     // A do último envio primeiro, se a Shopee ainda tiver.
     const ids = [...(anterior ? [anterior.id] : []), ...(sugeridas.data?.category_id ?? [])];
@@ -231,6 +240,7 @@ export const prepararAnuncioShopee = createServerFn({ method: "POST" })
       ok: true,
       anuncio: {
         ...r.produto,
+        ...fiscal,
         fotos: r.produto.fotos.map(urlDaFoto),
         categorias,
         ficha: categorias[0]
@@ -265,7 +275,21 @@ async function subirFotos(
 
 const medida = z.number().positive().max(TETOS.medidaCm);
 const preco = z.number().positive().max(TETOS.preco);
+const curto = z.string().trim().max(12);
+// Opcional: uma aba aberta antes desta versão não manda, e vale o cadastro.
+const fiscalInput = z
+  .object({
+    ncm: curto,
+    cest: curto,
+    cfopInterno: curto,
+    cfopExterno: curto,
+    csosn: curto,
+    origem: curto,
+    unidade: curto,
+  })
+  .optional();
 const enviarInput = z.object({
+  fiscal: fiscalInput,
   produtoId: z.string().uuid(),
   titulo: z.string().trim().min(1).max(TETOS.titulo),
   descricao: z.string().trim().min(1).max(TETOS.descricao),
@@ -356,6 +380,7 @@ async function criar(
     return { ...i, preco, quantidade };
   });
 
+  const fiscal = lerFiscal({ ...produto.fiscal, ...data.fiscal });
   const ficha = await lerFicha(loja, data.categoriaId);
   if (!ficha) return falha("A Shopee não devolveu a ficha da categoria. Tenta de novo.");
   const faltas = problemasDoAnuncio({
@@ -367,6 +392,7 @@ async function criar(
   });
   const semResposta = fichaSemResposta(ficha.campos, data.respostas);
   if (semResposta.length) faltas.push(`Preencha na ficha: ${semResposta.join(", ")}.`);
+  faltas.push(...problemasDoFiscal(fiscal));
   if (faltas.length) return falha(faltas[0]);
 
   const envio = await lerShopee<{ logistics_channel_list?: CanalEnvioApi[] }>(
@@ -393,13 +419,18 @@ async function criar(
       campos: ficha.campos,
       canais,
       limites: ficha.limites,
+      fiscal,
     }),
   );
   if (!criado.data?.item_id)
     return falha(
       criado.semResposta || !criado.error
         ? "A Shopee não respondeu se criou o anúncio. Antes de enviar de novo, confira os pausados na Central do Vendedor: se ele estiver lá, use Ligar anúncios."
-        : `A Shopee recusou o anúncio: ${motivo(criado.error)}`,
+        : `A Shopee recusou o anúncio: ${motivo(criado.error)}${
+            !fiscalDoCorpo(fiscal) && PEDE_FISCAL.test(criado.error)
+              ? " A loja precisa dos dados fiscais: preencha e envie de novo."
+              : ""
+          }`,
     );
   const itemId = String(criado.data.item_id);
 
@@ -432,11 +463,13 @@ async function criar(
       altura_cm: data.pacote.alturaCm,
       largura_cm: data.pacote.larguraCm,
       comprimento_cm: data.pacote.comprimentoCm,
+      ...(data.fiscal && fiscalDoCorpo(fiscal) ? { fiscal: fiscalParaSalvar(fiscal) } : {}),
       ...(produto.descricao.trim() ? {} : { descricao: data.descricao }),
     } as never)
     .eq("user_id", context.userId)
     .eq("id", data.produtoId);
-  if (erroProduto) avisos.push("As medidas não ficaram guardadas no cadastro do produto.");
+  if (erroProduto)
+    avisos.push("As medidas e os dados fiscais não ficaram guardados no cadastro do produto.");
   await guardarRespostas({
     userId: context.userId,
     canal: CANAL,
@@ -577,6 +610,8 @@ export type AtualizacaoPreparada = {
   descricao: string;
   fotos: string[];
   pacote: Partial<Pacote>;
+  fiscal: DadosFiscais;
+  fiscalSugerido: boolean;
   precos: { skuExternoId: string; variacao: string | null; atual: number | null; novo: number }[];
   limites: LimitesShopee;
 };
@@ -605,6 +640,7 @@ export const prepararAtualizacaoShopee = createServerFn({ method: "POST" })
           descricao: produto.descricao,
           fotos: produto.fotos.slice(0, limites.fotos).map(urlDaFoto),
           pacote: produto.pacote,
+          ...(await fiscalDaMarca(context.userId, produto.fiscal)),
           precos,
           limites,
         },
@@ -621,7 +657,9 @@ const atualizarInput = z.object({
     texto: z.boolean(),
     fotos: z.boolean(),
     pacote: z.boolean(),
+    fiscal: z.boolean().default(false),
   }),
+  fiscal: fiscalInput,
   precos: z
     .array(z.object({ skuExternoId: z.string().regex(/^\d{1,20}(:\d{1,20})?$/), preco }))
     .max(TETOS.variacoes),
@@ -644,8 +682,10 @@ export const atualizarAnuncioShopee = createServerFn({ method: "POST" })
         r.anuncio.precos.some((p) => !precos.has(p.skuExternoId)))
     )
       return falha("As variações mudaram. Recarregue a tela e confira de novo.");
+    const fiscal = lerFiscal({ ...produto.fiscal, ...data.fiscal });
     const faltas = problemasDaAtualizacao({
       ...data,
+      fiscal,
       fotos: produto.fotos.length,
       pacote: produto.pacote,
       precos: [...precos.values()],
@@ -659,7 +699,13 @@ export const atualizarAnuncioShopee = createServerFn({ method: "POST" })
       if (fotos.error) return falha(fotos.error);
       imagens = fotos.imagens;
     }
-    const corpo = corpoDaAtualizacao({ ...data, itemId, imagens, pacote: produto.pacote });
+    const corpo = corpoDaAtualizacao({
+      ...data,
+      itemId,
+      imagens,
+      pacote: produto.pacote,
+      fiscal,
+    });
     if (corpo) {
       const enviado = await escreverShopee(loja, "/api/v2/product/update_item", corpo);
       if (enviado.error)
@@ -669,6 +715,13 @@ export const atualizarAnuncioShopee = createServerFn({ method: "POST" })
             : `A Shopee recusou a atualização: ${motivo(enviado.error)}`,
         );
     }
+    // Já está na Shopee: se o cadastro não gravar, a próxima vez só pede de novo.
+    if (data.partes.fiscal)
+      await context.supabase
+        .from("produtos")
+        .update({ fiscal: fiscalParaSalvar(fiscal) } as never)
+        .eq("user_id", context.userId)
+        .eq("id", data.produtoId);
     if (data.partes.preco) {
       const enviado = await escreverShopee<{ failure_list?: Array<{ failed_reason?: string }> }>(
         loja,

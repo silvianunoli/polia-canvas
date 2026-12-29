@@ -58,11 +58,20 @@ export function DadosFiscais({ valor, onMudar }: { valor: Fiscal; onMudar: (v: F
       <p className="mb-4 text-[12.5px] text-[var(--muted)]">
         Não precisam ser preenchidos para salvar o produto. Para vender em marketplaces, como o
         TikTok Shop, NCM, natureza da operação, CST de PIS e COFINS, origem, CSOSN e unidade de
-        medida são obrigatórios. Na dúvida sobre os códigos, confirme com a contabilidade.
+        medida são obrigatórios. A Shopee pede também os dois CFOP. Na dúvida sobre os códigos,
+        confirme com a contabilidade.
       </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {texto("ncm", "NCM", { dica: `8 números. ${NO_MARKETPLACE}`, max: 10 })}
         {texto("cest", "CEST", { dica: "7 números, só para alguns produtos.", max: 9 })}
+        {texto("cfopInterno", "CFOP no mesmo estado", {
+          dica: "4 números, começa com 5. A Shopee pede.",
+          max: 5,
+        })}
+        {texto("cfopExterno", "CFOP para outro estado", {
+          dica: "4 números, começa com 6. A Shopee pede.",
+          max: 5,
+        })}
         {texto("exTipi", "Ex TIPI", { max: 3 })}
         <fieldset>
           <legend className="mb-1.5 text-[12px] font-medium text-[var(--ink-soft)]">

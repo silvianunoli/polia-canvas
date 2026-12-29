@@ -10,6 +10,7 @@ import {
 } from "@/lib/shopeePublicar.functions";
 import { problemasDaAtualizacao, type Partes } from "@/lib/shopeePublicar";
 import { CAMPO, NOTA, ROTULO } from "./AnunciarNoTiktok";
+import { FiscalNaShopee } from "./FiscalNaShopee";
 
 // Atualiza um anúncio da Shopee já ligado (VND-47). Só o que ela marca é substituído.
 
@@ -100,7 +101,9 @@ function Formulario({
     texto: false,
     fotos: false,
     pacote: false,
+    fiscal: false,
   });
+  const [fiscal, setFiscal] = useState(inicial.fiscal);
   const [titulo, setTitulo] = useState(inicial.titulo);
   const [descricao, setDescricao] = useState(inicial.descricao);
   const [precos, setPrecos] = useState(
@@ -119,6 +122,7 @@ function Formulario({
     descricao,
     fotos: inicial.fotos.length,
     pacote: inicial.pacote,
+    fiscal,
     limites: inicial.limites,
     precos: valores.map((v) => v.preco),
   });
@@ -131,6 +135,7 @@ function Formulario({
           descricao: partes.texto ? descricao : "",
           partes,
           precos: valores,
+          ...(partes.fiscal ? { fiscal } : {}),
         },
       }),
   });
@@ -270,6 +275,18 @@ function Formulario({
               Do cadastro: {String(pesoKg).replace(".", ",")} kg, {alturaCm} x {larguraCm} x{" "}
               {comprimentoCm} cm. Vale para o anúncio inteiro, com todas as variações.
             </p>
+          )}
+        </div>
+
+        <div>
+          {marcar("fiscal", "Dados fiscais")}
+          {partes.fiscal && (
+            <FiscalNaShopee
+              valor={fiscal}
+              onMudar={setFiscal}
+              sugerido={inicial.fiscalSugerido}
+              obrigatorio
+            />
           )}
         </div>
       </fieldset>

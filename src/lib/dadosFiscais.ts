@@ -1,12 +1,15 @@
 /**
  * Dados da nota fiscal de um produto. No cadastro são opcionais; marketplace
- * (TikTok Shop) só publica o anúncio com os obrigatórios preenchidos. As opções
+ * (TikTok Shop, Shopee) só publica o anúncio com os obrigatórios preenchidos. As opções
  * são as da Central do Vendedor do TikTok Brasil (23/12/2026), que seguem as
  * tabelas da NF-e. A Pólia não sugere código: quem define é a contabilidade.
  */
 export interface DadosFiscais {
   ncm: string;
   cest: string;
+  /** Venda dentro do estado (5xxx) e para outro estado (6xxx). */
+  cfopInterno: string;
+  cfopExterno: string;
   exTipi: string;
   natureza: string[];
   pisCofins: string;
@@ -68,6 +71,8 @@ export const UNIDADES = [
 export const fiscalVazio = (): DadosFiscais => ({
   ncm: "",
   cest: "",
+  cfopInterno: "",
+  cfopExterno: "",
   exTipi: "",
   natureza: [],
   pisCofins: "",
@@ -104,12 +109,16 @@ export function fiscalParaSalvar(f: DadosFiscais): Record<string, string | strin
   );
 }
 
-const soDigitos = (v: string) => v.replace(/[.\s-]/g, "");
+export const soDigitos = (v: string) => v.replace(/[.\s-]/g, "");
 
 /** Formato do que foi preenchido. Campo vazio nunca é erro: tudo é opcional. */
 export function problemaDoFiscal(f: DadosFiscais): string | null {
   if (f.ncm.trim() && !/^\d{8}$/.test(soDigitos(f.ncm))) return "O NCM tem 8 números.";
   if (f.cest.trim() && !/^\d{7}$/.test(soDigitos(f.cest))) return "O CEST tem 7 números.";
+  if (f.cfopInterno.trim() && !/^5\d{3}$/.test(soDigitos(f.cfopInterno)))
+    return "O CFOP para o mesmo estado tem 4 números e começa com 5.";
+  if (f.cfopExterno.trim() && !/^6\d{3}$/.test(soDigitos(f.cfopExterno)))
+    return "O CFOP para outro estado tem 4 números e começa com 6.";
   if (f.exTipi.trim() && !/^\d{1,3}$/.test(f.exTipi.trim())) return "O Ex TIPI tem até 3 números.";
   if (f.pisCofins.trim() && !/^\d{2}$/.test(f.pisCofins.trim()))
     return "O código de PIS e COFINS tem 2 números.";
@@ -140,6 +149,8 @@ export function linhasDoFiscal(f: DadosFiscais): Array<{ rotulo: string; valor: 
   return [
     { rotulo: "NCM", valor: f.ncm },
     { rotulo: "CEST", valor: f.cest },
+    { rotulo: "CFOP no mesmo estado", valor: f.cfopInterno },
+    { rotulo: "CFOP para outro estado", valor: f.cfopExterno },
     { rotulo: "Ex TIPI", valor: f.exTipi },
     {
       rotulo: "Natureza da operação",

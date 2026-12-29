@@ -63,6 +63,7 @@ const produto = vi.hoisted(() => ({
   CANAL: "shopee",
   baixarDoCadastro: vi.fn(),
   carregarProdutoShopee: vi.fn(),
+  fiscalDaMarca: vi.fn(),
   produtosParaShopee: vi.fn(),
   urlDaFoto: (c: string) => `https://s/${c}`,
 }));
@@ -126,6 +127,15 @@ const envio = {
   itens: [{ skuId: A as string | null, preco: 25, quantidade: 4 }],
   respostas: [],
 };
+const fiscal = {
+  ncm: "48201000",
+  cest: "",
+  cfopInterno: "5102",
+  cfopExterno: "6102",
+  csosn: "102",
+  origem: "0",
+  unidade: "UN",
+};
 const duas = {
   ...envio,
   itens: [envio.itens[0], { skuId: B, preco: 26, quantidade: 1 }],
@@ -158,6 +168,7 @@ beforeEach(() => {
     error: null,
   });
   produto.carregarProdutoShopee.mockResolvedValue({ produto: cadastro, error: null });
+  produto.fiscalDaMarca.mockResolvedValue({ fiscal: {}, fiscalSugerido: false });
   produto.baixarDoCadastro.mockResolvedValue(new Blob(["x"]));
   api.enviarFoto.mockResolvedValue({ imagemId: "img", error: null });
   api.lerShopee.mockImplementation(async (_l: unknown, path: string) =>
@@ -204,6 +215,26 @@ describe("criarAnuncioShopee", () => {
       "pegar_trava_com_dono",
       "soltar_trava_com_dono",
     ]);
+  });
+
+  it("leva os dados fiscais e guarda no produto, sem apagar o resto do cadastro", async () => {
+    produto.carregarProdutoShopee.mockResolvedValue({
+      produto: { ...cadastro, fiscal: { natureza: ["venda"], ncm: "11111111" } },
+      error: null,
+    });
+    expect(await criar({ ...envio, fiscal })).toMatchObject({ ok: true });
+    expect(api.escreverShopee.mock.calls[0][2]).toMatchObject({
+      tax_info: { ncm: "48201000", same_state_cfop: "5102", cest: "00" },
+    });
+    expect(update.mock.calls[0][0].fiscal).toMatchObject({ natureza: ["venda"], ncm: "48201000" });
+  });
+
+  it("dado fiscal pela metade não chega na Shopee; a recusa por falta dele explica", async () => {
+    expect((await criar({ ...envio, fiscal: { ...fiscal, ncm: "" } })).error).toMatch(/NCM/);
+    expect(api.escreverShopee).not.toHaveBeenCalled();
+    escritas.add_item = { data: null, error: "tax info is required", semResposta: false };
+    expect((await criar()).error).toMatch(/precisa dos dados fiscais/);
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("produto sem estoque ligado passa pelo produto", async () => {
@@ -314,6 +345,14 @@ describe("atualizar e desligar", () => {
       item_id: 9,
       price_list: [{ model_id: 0, original_price: 30 }],
     });
+  });
+
+  it("só dados fiscais marcados: vão no update_item e ficam no produto", async () => {
+    const so = { preco: false, texto: false, fotos: false, pacote: false, fiscal: true };
+    expect(await atualizar({ partes: so, precos: [], fiscal })).toEqual({ ok: true });
+    expect(caminhos()).toEqual(["update_item"]);
+    expect(api.escreverShopee.mock.calls[0][2]).toMatchObject({ tax_info: { csosn: "102" } });
+    expect(update.mock.calls[0][0].fiscal).toMatchObject({ cfopExterno: "6102" });
   });
 
   it("anúncio que não é deste produto não recebe preço", async () => {

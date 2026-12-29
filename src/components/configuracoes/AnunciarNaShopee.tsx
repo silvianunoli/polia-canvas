@@ -20,11 +20,13 @@ import {
   fichaSemResposta,
   limitesDaCategoria,
   problemasDoAnuncio,
+  problemasDoFiscal,
   type CampoShopee,
   type RespostaShopee,
 } from "@/lib/shopeePublicar";
-import { CAMPO, FiscalParaColar, NOTA, ROTULO } from "./AnunciarNoTiktok";
+import { CAMPO, NOTA, ROTULO } from "./AnunciarNoTiktok";
 import { AtualizarNaShopee } from "./AtualizarNaShopee";
+import { FiscalNaShopee } from "./FiscalNaShopee";
 
 // Tela "Anunciar na Shopee" (VND-47): escolhe o produto, revisa e cria o anúncio
 // pausado. Colocar no ar continua sendo dela, na Central do Vendedor.
@@ -218,6 +220,7 @@ function Formulario({
       quantidadeTexto: String(i.quantidade),
     })),
   );
+  const [fiscal, setFiscal] = useState(inicial.fiscal);
   const [tentou, setTentou] = useState(false);
 
   const limites = ficha?.limites ?? limitesDaCategoria(null);
@@ -247,6 +250,7 @@ function Formulario({
   });
   const semResposta = fichaSemResposta(campos, respostas);
   if (semResposta.length) faltas.push(`Preencha na ficha: ${semResposta.join(", ")}.`);
+  faltas.push(...problemasDoFiscal(fiscal));
 
   const enviar = useMutation({
     mutationFn: () => {
@@ -266,6 +270,7 @@ function Formulario({
           })),
           // Resposta de campo que sumiu com a troca de opção não vai junto.
           respostas: respostas.filter((r) => visiveis.has(r.id)),
+          fiscal,
         },
       });
     },
@@ -291,7 +296,6 @@ function Formulario({
             {a}
           </p>
         ))}
-        <Fiscal produtoId={produtoId} inicial={inicial} />
         <div className="flex flex-wrap gap-3">
           <a
             href={enviar.data.central}
@@ -505,7 +509,7 @@ function Formulario({
               " Item que nunca teve movimento de estoque começa na Pólia com esta mesma quantidade."}
           </p>
         </fieldset>
-        <Fiscal produtoId={produtoId} inicial={inicial} />
+        <FiscalNaShopee valor={fiscal} onMudar={setFiscal} sugerido={inicial.fiscalSugerido} />
       </fieldset>
 
       {tentou && faltas.length > 0 && (
@@ -531,15 +535,6 @@ function Formulario({
     </form>
   );
 }
-
-const Fiscal = ({ produtoId, inicial }: { produtoId: string; inicial: AnuncioPreparado }) => (
-  <FiscalParaColar
-    produtoId={produtoId}
-    fiscal={inicial.fiscal}
-    canal="A Shopee"
-    onde="Se a loja emite nota, preencha no anúncio pela Central do Vendedor antes de colocar no ar."
-  />
-);
 
 function CampoDaFicha({
   campo: c,

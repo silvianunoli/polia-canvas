@@ -17,6 +17,8 @@ describe("dados fiscais", () => {
   it("confere o formato do que foi preenchido", () => {
     expect(problemaDoFiscal({ ...fiscalVazio(), ncm: "4820.10.00" })).toBeNull();
     expect(problemaDoFiscal({ ...fiscalVazio(), ncm: "4820" })).toBe("O NCM tem 8 números.");
+    expect(problemaDoFiscal({ ...fiscalVazio(), cfopInterno: "6102" })).toMatch(/começa com 5/);
+    expect(problemaDoFiscal({ ...fiscalVazio(), cfopExterno: "6.102" })).toBeNull();
     expect(problemaDoFiscal({ ...fiscalVazio(), aliquota: "abc" })).not.toBeNull();
   });
   it("ignora chave e valor estranhos do banco", () => {

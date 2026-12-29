@@ -3,6 +3,7 @@
 // Formatos da doc da Open Platform v2 lida em 23/12/2026.
 
 import { skuExternoShopee } from "../../supabase/functions/_shared/shopee.ts";
+import { problemaDoFiscal, soDigitos, type DadosFiscais } from "./dadosFiscais";
 import type { ItemRascunho, Pacote, RespostaAtributo } from "./tiktokShopPublicar";
 
 export type { Pacote };
@@ -469,6 +470,7 @@ const pacoteDoCorpo = (p: Pacote) => {
 
 /** Corpo do add_item. Sempre pausado (UNLIST): quem coloca no ar é ela, na Shopee. */
 export function corpoDoAnuncio(p: {
+  fiscal: DadosFiscais;
   titulo: string;
   descricao: string;
   categoriaId: string;
@@ -482,6 +484,7 @@ export function corpoDoAnuncio(p: {
   limites: LimitesShopee;
 }) {
   const atributos = atributosDoCorpo(p.campos, p.respostas);
+  const fiscal = fiscalDoCorpo(p.fiscal);
   const unico = p.itens.length === 1 ? p.itens[0] : null;
   return {
     item_status: "UNLIST" as const,
@@ -503,12 +506,96 @@ export function corpoDoAnuncio(p: {
       ? { pre_order: { is_pre_order: true, days_to_ship: p.prazoDias } }
       : {}),
     ...(atributos.length ? { attribute_list: atributos } : {}),
+    ...(fiscal ? { tax_info: fiscal } : {}),
   };
 }
 
+// ── Dados fiscais ─────────────────────────────────────────────────────────
+
+/** Os dados fiscais que a tela da Shopee edita. O resto do cadastro só acompanha. */
+export const FISCAIS_SHOPEE = [
+  "ncm",
+  "cest",
+  "cfopInterno",
+  "cfopExterno",
+  "csosn",
+  "origem",
+  "unidade",
+] as const satisfies readonly (keyof DadosFiscais)[];
+export type FiscalShopee = Pick<DadosFiscais, (typeof FISCAIS_SHOPEE)[number]>;
+
+/** As unidades da Pólia com o nome da lista do tax_info (doc do add_item, 29/12/2026). */
+const UNIDADE_SHOPEE: Record<string, string> = {
+  UN: "UN",
+  PAR: "PARES",
+  CJ: "CJ",
+  CX: "CX",
+  DZ: "DUZIA",
+  KG: "KG",
+  G: "GRAMAS",
+  L: "LITRO",
+  M: "M",
+  CM: "CM",
+  M2: "M2",
+  M3: "M3",
+  TON: "TON",
+};
+
+export const semFiscalShopee = (f: FiscalShopee) => FISCAIS_SHOPEE.every((k) => !f[k].trim());
+
+/** A Shopee aceita os dados fiscais inteiros ou nenhum. O CEST só alguns produtos têm. */
+export function problemasDoFiscal(f: DadosFiscais): string[] {
+  if (semFiscalShopee(f)) return [];
+  const faltam = [
+    !f.ncm.trim() && "NCM",
+    !f.cfopInterno.trim() && "CFOP no mesmo estado",
+    !f.cfopExterno.trim() && "CFOP para outro estado",
+    !f.csosn && "CSOSN",
+    !f.origem && "Origem",
+    !UNIDADE_SHOPEE[f.unidade] && "Unidade de medida",
+  ].filter((x): x is string => !!x);
+  const formato = problemaDoFiscal(f);
+  return [
+    ...(faltam.length ? [`Falta nos dados fiscais: ${faltam.join(", ")}.`] : []),
+    ...(formato ? [formato] : []),
+  ];
+}
+
+/** O tax_info. null sem dado fiscal, ou com ele pela metade: a Shopee recusaria. */
+export function fiscalDoCorpo(f: DadosFiscais) {
+  if (semFiscalShopee(f) || problemasDoFiscal(f).length) return null;
+  const opcionais = {
+    pis_cofins_cst: f.pisCofins.trim(),
+    ex_tipi: f.exTipi.trim(),
+    fci_num: f.fci.trim(),
+    recopi_num: f.recopi.trim(),
+    federal_state_taxes: f.aliquota.trim() && numeroFiscal(f.aliquota),
+    additional_info: f.adicionais.trim(),
+  };
+  return {
+    ncm: soDigitos(f.ncm),
+    same_state_cfop: soDigitos(f.cfopInterno),
+    diff_state_cfop: soDigitos(f.cfopExterno),
+    csosn: f.csosn,
+    origin: f.origem,
+    // "00" é como a Shopee escreve "este produto não tem CEST".
+    cest: soDigitos(f.cest) || "00",
+    measure_unit: UNIDADE_SHOPEE[f.unidade],
+    ...Object.fromEntries(Object.entries(opcionais).filter(([, v]) => v)),
+  };
+}
+
+const numeroFiscal = (v: string) => Number(v.trim().replace(",", ".")).toFixed(2);
+
 // ── Atualizar um anúncio que já existe ────────────────────────────────────
 
-export type Partes = { preco: boolean; texto: boolean; fotos: boolean; pacote: boolean };
+export type Partes = {
+  preco: boolean;
+  texto: boolean;
+  fotos: boolean;
+  pacote: boolean;
+  fiscal: boolean;
+};
 
 export function problemasDaAtualizacao(p: {
   partes: Partes;
@@ -517,6 +604,7 @@ export function problemasDaAtualizacao(p: {
   fotos: number;
   pacote: Partial<Pacote>;
   precos: number[];
+  fiscal: DadosFiscais;
   limites: LimitesShopee;
 }): string[] {
   const { partes } = p;
@@ -527,6 +615,11 @@ export function problemasDaAtualizacao(p: {
       ? ["Coloque pelo menos uma foto em JPG ou PNG no produto."]
       : []),
     ...(partes.pacote ? problemasDoPacote(p.pacote) : []),
+    ...(partes.fiscal
+      ? semFiscalShopee(p.fiscal)
+        ? ["Preencha os dados fiscais."]
+        : problemasDoFiscal(p.fiscal)
+      : []),
     ...(partes.preco ? problemasDoPreco(p.precos, p.limites) : []),
   ];
 }
@@ -539,14 +632,17 @@ export function corpoDaAtualizacao(p: {
   descricao: string;
   imagens: string[];
   pacote: Partial<Pacote>;
+  fiscal: DadosFiscais;
 }) {
   const { texto, fotos, pacote } = p.partes;
-  if (!texto && !fotos && !pacote) return null;
+  const fiscal = p.partes.fiscal ? fiscalDoCorpo(p.fiscal) : null;
+  if (!texto && !fotos && !pacote && !fiscal) return null;
   return {
     item_id: Number(p.itemId),
     ...(texto ? { item_name: p.titulo.trim(), description: p.descricao.trim() } : {}),
     ...(fotos ? { image: { image_id_list: p.imagens } } : {}),
     ...(pacote ? pacoteDoCorpo(p.pacote as Pacote) : {}),
+    ...(fiscal ? { tax_info: fiscal } : {}),
   };
 }
 

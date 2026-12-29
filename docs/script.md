@@ -762,3 +762,10 @@ Lista de "Anunciar no TikTok" mostra rascunho, em análise, no ar ou reprovado (
 - Omissão corrigida para os três marketplaces: a Pólia também envia anúncio, preço e estoque ao canal, não só lê.
 - `/termos`, seção 7: a Shopee entra na lista e a autorização passa a citar criar e atualizar anúncios e acertar o estoque.
 - Sem tutorial nem novidade: a Shopee segue escondida e nenhuma tela mudou.
+
+## 2026-12-29: Dados fiscais no anúncio da Shopee (VND-59)
+
+- A Shopee recusa anúncio sem dado fiscal quando a nota da loja é emitida por ela ("the shop is invoice issued by Shopee"). A Pólia só mostrava os dados para colar; agora manda no `tax_info` do `add_item` e do `update_item`.
+- Bloco inteiro ou nenhum: NCM, dois CFOP, CSOSN, origem e unidade. Sem CEST vai "00". A unidade é traduzida para a lista da Shopee (PAR vira PARES, DZ vira DUZIA).
+- Cadastro ganha `cfopInterno` e `cfopExterno` dentro do jsonb `produtos.fiscal`: sem migration. A tela da Shopee edita e guarda no produto; produto em branco abre com CFOP, CSOSN, origem e unidade do último preenchido, nunca com o NCM.
+- Documentação oficial em JSON, sem login: `open.shopee.com/opservice/api/v1/doc/api/?version=2&api_name=v2.product.add_item`.

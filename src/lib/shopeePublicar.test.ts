@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { fiscalVazio, UNIDADES } from "./dadosFiscais";
 import {
   sugerirNaArvore,
   camposDaFicha,
   camposVisiveis,
   canaisDeEnvio,
   corpoDaAtualizacao,
+  fiscalDoCorpo,
+  problemasDoFiscal,
   corpoDasVariacoes,
   corpoDoAnuncio,
   corpoDoPreco,
@@ -174,7 +177,9 @@ describe("ficha da categoria", () => {
       ],
       canais: [{ id: 5, nome: "Envio" }],
       prazoDias: 7,
+      fiscal: fiscalVazio(),
     });
+    expect(corpo).not.toHaveProperty("tax_info");
     expect(corpo).toMatchObject({
       item_status: "UNLIST",
       category_id: 100,
@@ -189,6 +194,60 @@ describe("ficha da categoria", () => {
         },
       ],
     });
+  });
+});
+
+describe("dados fiscais", () => {
+  const cheio = {
+    ...fiscalVazio(),
+    ncm: "4820.10.00",
+    cfopInterno: "5.102",
+    cfopExterno: "6102",
+    csosn: "102",
+    origem: "0",
+    unidade: "PAR",
+  };
+
+  it("vão com os nomes e a unidade da Shopee, e sem CEST vira 00", () => {
+    expect(fiscalDoCorpo(cheio)).toEqual({
+      ncm: "48201000",
+      same_state_cfop: "5102",
+      diff_state_cfop: "6102",
+      csosn: "102",
+      origin: "0",
+      cest: "00",
+      measure_unit: "PARES",
+    });
+    expect(fiscalDoCorpo({ ...cheio, cest: "28.038.00", aliquota: "4,5" })).toMatchObject({
+      cest: "2803800",
+      federal_state_taxes: "4.50",
+    });
+  });
+
+  it("toda unidade da Pólia tem nome na Shopee", () => {
+    for (const unidade of UNIDADES) expect(problemasDoFiscal({ ...cheio, unidade })).toEqual([]);
+  });
+
+  it("todos ou nenhum: em branco passa, pela metade não", () => {
+    expect(problemasDoFiscal(fiscalVazio())).toEqual([]);
+    expect(fiscalDoCorpo(fiscalVazio())).toBeNull();
+    const semNcm = { ...cheio, ncm: "", unidade: "" };
+    expect(problemasDoFiscal(semNcm)).toEqual(["Falta nos dados fiscais: NCM, Unidade de medida."]);
+    expect(fiscalDoCorpo(semNcm)).toBeNull();
+    expect(problemasDoFiscal({ ...cheio, cfopInterno: "6102" })[0]).toMatch(/começa com 5/);
+  });
+
+  it("na atualização, só vão se marcados, e marcado em branco não envia", () => {
+    const partes = { preco: false, texto: false, fotos: false, pacote: false, fiscal: true };
+    const p = { titulo: "T", descricao: "D", imagens: [], pacote, itemId: "9", fiscal: cheio };
+    expect(corpoDaAtualizacao({ ...p, partes })).toEqual({
+      item_id: 9,
+      tax_info: fiscalDoCorpo(cheio),
+    });
+    const v = { titulo: "", descricao: "", fotos: 0, pacote: {}, precos: [], limites, partes };
+    expect(problemasDaAtualizacao({ ...v, fiscal: fiscalVazio() })).toEqual([
+      "Preencha os dados fiscais.",
+    ]);
   });
 });
 
@@ -214,8 +273,9 @@ describe("canaisDeEnvio", () => {
 });
 
 describe("atualização", () => {
-  const partes = { preco: false, texto: false, fotos: false, pacote: false };
-  const p = { titulo: "T", descricao: "D", imagens: ["i"], pacote, itemId: "9" };
+  const partes = { preco: false, texto: false, fotos: false, pacote: false, fiscal: false };
+  const fiscal = fiscalVazio();
+  const p = { titulo: "T", descricao: "D", imagens: ["i"], pacote, itemId: "9", fiscal };
 
   it("manda só o que ela marcou", () => {
     expect(corpoDaAtualizacao({ ...p, partes: { ...partes, preco: true } })).toBeNull();
@@ -227,7 +287,7 @@ describe("atualização", () => {
   });
 
   it("nada marcado não envia, e só confere o que foi marcado", () => {
-    const v = { titulo: "", descricao: "", fotos: 0, pacote: {}, precos: [20], limites };
+    const v = { titulo: "", descricao: "", fotos: 0, pacote: {}, precos: [20], limites, fiscal };
     expect(problemasDaAtualizacao({ ...v, partes })).toHaveLength(1);
     expect(problemasDaAtualizacao({ ...v, partes: { ...partes, preco: true } })).toEqual([]);
     expect(problemasDaAtualizacao({ ...v, partes: { ...partes, pacote: true } })).toHaveLength(2);

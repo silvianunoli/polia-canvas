@@ -2,7 +2,13 @@ import { eanOficial } from "@/lib/codigosProduto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { precoNoCanal } from "@/lib/custosMarca";
 import { lerFiscal, type DadosFiscais } from "./dadosFiscais";
-import { opcoesDoProduto, TETOS, type ItemShopee, type Pacote } from "./shopeePublicar";
+import {
+  opcoesDoProduto,
+  semFiscalShopee,
+  TETOS,
+  type ItemShopee,
+  type Pacote,
+} from "./shopeePublicar";
 
 // O produto da Pólia do jeito que o anúncio da Shopee precisa (VND-47). Toda
 // leitura é filtrada pelo user_id da sessão.
@@ -130,6 +136,33 @@ async function estoqueDosSkus(userId: string, ids: string[]) {
       ]),
     ),
     comMovimento: new Set(ids.filter((_, n) => !!historicos[n].data?.length)),
+  };
+}
+
+/**
+ * O que costuma ser igual na marca inteira, do último produto preenchido, para ela
+ * não digitar tudo de novo. O NCM e o CEST são de cada produto e nunca vêm de outro.
+ */
+export async function fiscalDaMarca(
+  userId: string,
+  f: DadosFiscais,
+): Promise<{ fiscal: DadosFiscais; fiscalSugerido: boolean }> {
+  if (!semFiscalShopee(f)) return { fiscal: f, fiscalSugerido: false };
+  const { data } = await supabaseAdmin
+    .from("produtos")
+    .select("fiscal")
+    .eq("user_id", userId)
+    .not("fiscal->>cfopInterno", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data) return { fiscal: f, fiscalSugerido: false };
+  const { cfopInterno, cfopExterno, csosn, origem, unidade } = lerFiscal(
+    (data as { fiscal?: unknown }).fiscal,
+  );
+  return {
+    fiscal: { ...f, cfopInterno, cfopExterno, csosn, origem, unidade },
+    fiscalSugerido: true,
   };
 }
 
