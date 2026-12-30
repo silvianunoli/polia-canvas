@@ -14,6 +14,7 @@ import { BeneficiosLoja } from "@/components/loja/SelosLoja";
 import {
   OPCAO_COR_DA_FOTO,
   descontoDoDePor,
+  faixaDePreco,
   opcaoDasCores,
   reais,
   type ProdutoLoja,
@@ -104,9 +105,17 @@ function PaginaDoProduto({ produto: p }: { produto: ProdutoLoja }) {
           : atuais,
     );
   };
-  const sinal = sinalDoPreco(p.preco, loja.sinalPercentual);
+  // Antes de escolher, mostra o menor preço; escolhida, o dela.
+  const faixa = faixaDePreco(p);
+  const preco = variacao ? (variacao.preco ?? p.preco) : faixa.menor;
+  const aPartirDe = !variacao && faixa.varia ? "a partir de " : "";
+  const sinal = sinalDoPreco(preco, loja.sinalPercentual);
   // Preço de-por (ONE-239): riscado e com selo só quando o "antes" é maior.
-  const desconto = p.precoSobConsulta ? null : descontoDoDePor(p.precoDe, p.preco);
+  // O de-por é do preço do produto: opção com preço próprio não risca nada.
+  const desconto =
+    p.precoSobConsulta || preco !== p.preco || faixa.varia
+      ? null
+      : descontoDoDePor(p.precoDe, p.preco);
   const outros = loja.produtos.filter((x) => x.id !== p.id).slice(0, 4);
 
   // Barra fixa de compra no celular: aparece quando o botão principal sai
@@ -204,7 +213,8 @@ function PaginaDoProduto({ produto: p }: { produto: ProdutoLoja }) {
                   )}
                   <span className={`preco-g${desconto ? " por" : ""}`}>
                     {desconto && <span className="sr-only">por </span>}
-                    {reais(p.preco)}
+                    {aPartirDe}
+                    {reais(preco)}
                   </span>
                   {desconto && <span className="selo-desconto em-linha">-{desconto}%</span>}
                 </>
@@ -364,7 +374,7 @@ function PaginaDoProduto({ produto: p }: { produto: ProdutoLoja }) {
         <div className={`barra-produto${barra ? " on" : ""}`}>
           <div className="nome">
             <b>{p.nome}</b>
-            {variacao ? `${variacao.nome} · ${reais(p.preco)}` : reais(p.preco)}
+            {variacao ? `${variacao.nome} · ${reais(preco)}` : `${aPartirDe}${reais(preco)}`}
           </div>
           <button
             type="button"

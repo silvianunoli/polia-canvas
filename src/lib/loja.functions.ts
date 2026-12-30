@@ -132,7 +132,7 @@ export const lerLojaPublica = createServerFn({ method: "POST" })
       ids.length
         ? supabaseAdmin
             .from("produto_skus")
-            .select("id, produto_id, variacao")
+            .select("id, produto_id, variacao, preco_venda")
             .in("produto_id", ids)
             .eq("arquivado", false)
             .not("variacao", "is", null)
@@ -175,9 +175,16 @@ export const lerLojaPublica = createServerFn({ method: "POST" })
       nome: k.nome,
       hex: k.hex,
     }));
-    const varPor = new Map<string, Array<{ id: string; nome: string }>>();
-    for (const s of (skus ?? []) as unknown as Array<{ id: string; produto_id: string; variacao: string }>) {
-      varPor.set(s.produto_id, [...(varPor.get(s.produto_id) ?? []), { id: s.id, nome: s.variacao }]);
+    const varPor = new Map<string, VariacaoLoja[]>();
+    for (const s of (skus ?? []) as unknown as Array<{
+      id: string;
+      produto_id: string;
+      variacao: string;
+      preco_venda: number | string | null;
+    }>) {
+      const opcao: VariacaoLoja = { id: s.id, nome: s.variacao };
+      if (Number(s.preco_venda) > 0) opcao.preco = Number(s.preco_venda);
+      varPor.set(s.produto_id, [...(varPor.get(s.produto_id) ?? []), opcao]);
     }
 
     return {

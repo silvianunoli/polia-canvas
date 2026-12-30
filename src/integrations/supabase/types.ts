@@ -3181,6 +3181,7 @@ export type Database = {
           produto_id: string | null
           saldo: number | null
           ean: string | null
+          preco_venda: number | null
           sku: string | null
           sku_id: string | null
           user_id: string | null

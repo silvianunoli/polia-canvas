@@ -20,6 +20,8 @@ export interface ItemCarrinho {
 /** Item com o produto da loja junto, pronto pra mostrar e somar. */
 export interface LinhaCarrinho extends ItemCarrinho {
   produto: ProdutoLoja;
+  /** Preço de uma unidade: o da opção escolhida ou o do produto. */
+  preco: number;
   total: number;
 }
 
@@ -91,7 +93,9 @@ export function linhasDoCarrinho(itens: ItemCarrinho[], produtos: ProdutoLoja[])
   const saida: LinhaCarrinho[] = [];
   for (const i of itens) {
     const produto = porId.get(i.produtoId);
-    if (produto) saida.push({ ...i, produto, total: produto.preco * i.quantidade });
+    if (!produto) continue;
+    const preco = opcaoDoItem(produto, i.skuId)?.preco ?? produto.preco;
+    saida.push({ ...i, produto, preco, total: preco * i.quantidade });
   }
   return saida;
 }
@@ -424,7 +428,7 @@ export function itensDaMensagem(linhas: LinhaCarrinho[]) {
     nome: l.produto.nome,
     variacao: detalheDoItem(l.produto, l.variacaoNome),
     quantidade: l.quantidade,
-    preco: l.produto.preco,
+    preco: l.preco,
   }));
 }
 

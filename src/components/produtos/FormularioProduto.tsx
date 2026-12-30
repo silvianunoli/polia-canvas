@@ -213,7 +213,7 @@ export function FormularioProduto({
           sku: c.sku ?? "",
           ean: c.ean ?? "",
         }))
-      : estoque.estado.controla && estoque.estado.temVariacoes
+      : estoque.estado.temVariacoes
         ? estoque.estado.variacoes.map((v) => ({
             chave: v.chave,
             nome: v.variacao,
@@ -893,7 +893,13 @@ export function FormularioProduto({
   );
 
   const desabilitarSalvar =
-    salvando || fotos.carregando || loja.carregando || loja.erroAoCarregar || !podeSalvar;
+    salvando ||
+    fotos.carregando ||
+    loja.carregando ||
+    loja.erroAoCarregar ||
+    // Salvar antes de as variações chegarem arquivaria todas.
+    (!loja.temLoja && !ehKit && estoque.carregando) ||
+    !podeSalvar;
   const botoes = (
     <>
       <button type="button" onClick={onClose} className={BTN_ACAO_CONTORNO}>

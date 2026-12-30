@@ -16,9 +16,12 @@ import {
   type ProdutoParaAnunciarMl,
 } from "@/lib/mercadoLivrePublicar.functions";
 import {
+  AVISO_PRECO_UNICO,
   LIMITES_ML,
   TIPOS_ANUNCIO,
   fichaSemResposta,
+  precosDiferentes,
+  problemasDasVariacoes,
   problemasDoAnuncio,
   type CampoFicha,
   type RespostaFicha,
@@ -240,6 +243,21 @@ function Formulario({
     larguraCm: texto(inicial.pacote.larguraCm),
     comprimentoCm: texto(inicial.pacote.comprimentoCm),
   });
+  const [linhas, setLinhas] = useState(() =>
+    inicial.variacoes.map((v) => ({
+      skuId: v.skuId,
+      preco: v.preco ? v.preco.toFixed(2).replace(".", ",") : "",
+      quantidade: String(Math.max(1, v.saldo)),
+    })),
+  );
+  const temVariacoes = inicial.variacoes.length > 0;
+  const variacoes = inicial.variacoes.map((v, n) => ({
+    ...v,
+    preco: numero(linhas[n].preco),
+    quantidade: numero(linhas[n].quantidade),
+  }));
+  const mudarLinha = (skuId: string, m: { preco?: string; quantidade?: string }) =>
+    setLinhas((atual) => atual.map((l) => (l.skuId === skuId ? { ...l, ...m } : l)));
   const [ligar, setLigar] = useState(true);
   const [tentou, setTentou] = useState(false);
 
@@ -280,8 +298,9 @@ function Formulario({
   const podeBuscar = termo.trim().length >= 2 && !buscar.isPending;
 
   const valores = {
-    preco: numero(preco),
-    quantidade: numero(quantidade),
+    // Com variações, o que vale é a lista; estes dois só completam o envio.
+    preco: temVariacoes ? variacoes[0].preco : numero(preco),
+    quantidade: temVariacoes ? variacoes[0].quantidade : numero(quantidade),
     prazoDias: prazo.trim() ? numero(prazo) : 0,
     pacote: {
       pesoKg: numero(pacote.pesoKg),
@@ -298,6 +317,10 @@ function Formulario({
     ...valores,
   });
   if (categoriaId && !ficha.data?.ok) faltas.push("Espere a ficha da categoria carregar.");
+  if (temVariacoes) {
+    faltas.push(...problemasDasVariacoes(variacoes));
+    if (inicial.umPrecoSo && precosDiferentes(variacoes)) faltas.push(AVISO_PRECO_UNICO);
+  }
   const semResposta = fichaSemResposta(campos, respostas);
   if (semResposta.length) faltas.push(`Preencha na ficha: ${semResposta.join(", ")}.`);
 
@@ -314,6 +337,15 @@ function Formulario({
           respostas: respostas.map(({ id, valorId, texto }) => ({ id, valorId, texto })),
           ligar,
           ...valores,
+          ...(temVariacoes
+            ? {
+                variacoes: variacoes.map(({ skuId, preco, quantidade }) => ({
+                  skuId,
+                  preco,
+                  quantidade,
+                })),
+              }
+            : {}),
         },
       }),
     onSuccess: (r) => {
@@ -334,7 +366,13 @@ function Formulario({
     return (
       <div className="space-y-4" role="status">
         <p className="font-cabinet text-[20px] text-[var(--ink)]">
-          {r.pausado ? "Anúncio criado e pausado" : "Anúncio criado, mas sem a pausa confirmada"}
+          {(r.quantos ?? 1) > 1
+            ? r.pausado
+              ? `${r.quantos} anúncios criados e pausados`
+              : `${r.quantos} anúncios criados, mas sem a pausa confirmada`
+            : r.pausado
+              ? "Anúncio criado e pausado"
+              : "Anúncio criado, mas sem a pausa confirmada"}
         </p>
         {r.pausado ? (
           <p className="font-sans text-[14px] text-[var(--ink-soft)]">
@@ -624,41 +662,45 @@ function Formulario({
               ))}
             </select>
           </div>
-          <div>
-            <label htmlFor="preco" className={ROTULO}>
-              Preço no Mercado Livre (R$)
-            </label>
-            <input
-              id="preco"
-              inputMode="decimal"
-              className={CAMPO}
-              value={preco}
-              onChange={(e) => setPreco(e.target.value)}
-              onBlur={() => setPrecoConferido(numero(preco) || 0)}
-            />
-            {valorTarifa != null && numero(preco) === precoConferido && (
+          {!temVariacoes && (
+            <div>
+              <label htmlFor="preco" className={ROTULO}>
+                Preço no Mercado Livre (R$)
+              </label>
+              <input
+                id="preco"
+                inputMode="decimal"
+                className={CAMPO}
+                value={preco}
+                onChange={(e) => setPreco(e.target.value)}
+                onBlur={() => setPrecoConferido(numero(preco) || 0)}
+              />
+              {valorTarifa != null && numero(preco) === precoConferido && (
+                <p className={`${NOTA} mt-1`}>
+                  Tarifa estimada pelo Mercado Livre: {moeda(valorTarifa)}. Entram{" "}
+                  {moeda(precoConferido - valorTarifa)}, antes do frete e do custo da peça.
+                </p>
+              )}
+            </div>
+          )}
+          {!temVariacoes && (
+            <div>
+              <label htmlFor="quantidade" className={ROTULO}>
+                Quantidade à venda
+              </label>
+              <input
+                id="quantidade"
+                inputMode="numeric"
+                className={CAMPO}
+                value={quantidade}
+                onChange={(e) => setQuantidade(e.target.value)}
+              />
               <p className={`${NOTA} mt-1`}>
-                Tarifa estimada pelo Mercado Livre: {moeda(valorTarifa)}. Entram{" "}
-                {moeda(precoConferido - valorTarifa)}, antes do frete e do custo da peça.
+                O Mercado Livre exige um número. Peça por encomenda: coloque quantas dá pra produzir
+                dentro do prazo.
               </p>
-            )}
-          </div>
-          <div>
-            <label htmlFor="quantidade" className={ROTULO}>
-              Quantidade à venda
-            </label>
-            <input
-              id="quantidade"
-              inputMode="numeric"
-              className={CAMPO}
-              value={quantidade}
-              onChange={(e) => setQuantidade(e.target.value)}
-            />
-            <p className={`${NOTA} mt-1`}>
-              O Mercado Livre exige um número. Peça por encomenda: coloque quantas dá pra produzir
-              dentro do prazo.
-            </p>
-          </div>
+            </div>
+          )}
           <div>
             <label htmlFor="prazo" className={ROTULO}>
               Prazo de produção (dias)
@@ -676,6 +718,41 @@ function Formulario({
           </div>
         </div>
 
+        {temVariacoes && (
+          <fieldset className="space-y-3">
+            <legend className={ROTULO}>Preço e quantidade de cada variação</legend>
+            {inicial.variacoes.map((v, n) => (
+              <div key={v.skuId} className="grid grid-cols-2 items-end gap-3 md:grid-cols-3">
+                <p className="col-span-2 self-center font-sans text-[14px] text-[var(--ink)] md:col-span-1">
+                  {v.nome}
+                  {v.ligada && <span className={`block ${NOTA}`}>já tem anúncio ligado</span>}
+                </p>
+                {(["preco", "quantidade"] as const).map((campo) => (
+                  <div key={campo}>
+                    <label htmlFor={`${campo}-${v.skuId}`} className={NOTA}>
+                      {campo === "preco" ? "Preço (R$)" : "Quantidade"}
+                      <span className="sr-only"> de {v.nome}</span>
+                    </label>
+                    <input
+                      id={`${campo}-${v.skuId}`}
+                      inputMode={campo === "preco" ? "decimal" : "numeric"}
+                      className={CAMPO}
+                      disabled={v.ligada}
+                      value={linhas[n][campo]}
+                      onChange={(e) => mudarLinha(v.skuId, { [campo]: e.target.value })}
+                    />
+                  </div>
+                ))}
+              </div>
+            ))}
+            <p className={NOTA}>
+              {inicial.umPrecoSo
+                ? "Essa conta do Mercado Livre pede o mesmo preço em todas."
+                : "No Mercado Livre, cada variação vira um anúncio, agrupado com as outras."}
+            </p>
+          </fieldset>
+        )}
+
         <label className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-white p-4">
           <input
             type="checkbox"
@@ -688,11 +765,15 @@ function Formulario({
               Ligar o anúncio a este produto da Pólia
             </span>
             <span className={NOTA}>
-              {inicial.controlaEstoque
-                ? inicial.temMovimento && inicial.saldo !== valores.quantidade
-                  ? `O estoque deste produto na Pólia está em ${inicial.saldo}. Com "A Pólia cuida do estoque" ligado, é esse número que vai pro anúncio.${inicial.saldo === 0 ? " Zerado, ele fica pausado por falta de peça e pode voltar ao ar sozinho quando o estoque subir." : ""}`
-                  : "O pedido do Mercado Livre baixa o estoque certo."
-                : "O pedido entra em Vendas com este produto. Ele não controla estoque na Pólia e continua assim: a quantidade acima fica só no Mercado Livre, e é lá que se muda."}
+              {temVariacoes
+                ? inicial.controlaEstoque
+                  ? 'O pedido do Mercado Livre baixa o estoque da variação certa. Com "A Pólia cuida do estoque" ligado, o número da Pólia vai pro anúncio.'
+                  : "O pedido entra em Vendas com a variação certa."
+                : inicial.controlaEstoque
+                  ? inicial.temMovimento && inicial.saldo !== valores.quantidade
+                    ? `O estoque deste produto na Pólia está em ${inicial.saldo}. Com "A Pólia cuida do estoque" ligado, é esse número que vai pro anúncio.${inicial.saldo === 0 ? " Zerado, ele fica pausado por falta de peça e pode voltar ao ar sozinho quando o estoque subir." : ""}`
+                    : "O pedido do Mercado Livre baixa o estoque certo."
+                  : "O pedido entra em Vendas com este produto. Ele não controla estoque na Pólia e continua assim: a quantidade acima fica só no Mercado Livre, e é lá que se muda."}
             </span>
           </span>
         </label>
@@ -712,7 +793,11 @@ function Formulario({
       )}
       <div className="flex flex-wrap gap-3">
         <button type="submit" className={BTN_ACAO} disabled={ocupado}>
-          {ocupado ? "Criando o anúncio..." : "Criar anúncio pausado"}
+          {ocupado
+            ? "Criando..."
+            : variacoes.length > 1
+              ? "Criar anúncios pausados"
+              : "Criar anúncio pausado"}
         </button>
         <button type="button" className={BTN_ACAO_CONTORNO} disabled={ocupado} onClick={voltar}>
           Escolher outro produto

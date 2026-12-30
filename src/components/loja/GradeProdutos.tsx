@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { descontoDoDePor, reais, type ProdutoLoja } from "@/lib/loja";
+import { descontoDoDePor, faixaDePreco, reais, type ProdutoLoja } from "@/lib/loja";
 import { SemFoto } from "./icones";
 
 /** Cartões da vitrine: a segunda foto aparece no hover (modelo do Lab). */
@@ -18,7 +18,11 @@ export function GradeProdutos({ slug, produtos }: { slug: string; produtos: Prod
 function CartaoProduto({ slug, produto: p }: { slug: string; produto: ProdutoLoja }) {
   const [f1, f2] = p.fotos;
   const opcoes = p.variacoes.length;
-  const desconto = p.precoSobConsulta ? null : descontoDoDePor(p.precoDe, p.preco);
+  const faixa = faixaDePreco(p);
+  const desconto =
+    p.precoSobConsulta || faixa.varia || faixa.menor !== p.preco
+      ? null
+      : descontoDoDePor(p.precoDe, p.preco);
   return (
     <Link to="/loja/$slug/$produto" params={{ slug, produto: p.id }} className="card">
       <div className="foto">
@@ -50,7 +54,10 @@ function CartaoProduto({ slug, produto: p }: { slug: string; produto: ProdutoLoj
             </span>
           </span>
         ) : (
-          <span className="vl">{reais(p.preco)}</span>
+          <span className="vl">
+            {faixa.varia ? "a partir de " : ""}
+            {reais(faixa.menor)}
+          </span>
         )}
       </div>
       {opcoes > 1 && <p className="opcoes">{opcoes} opções</p>}

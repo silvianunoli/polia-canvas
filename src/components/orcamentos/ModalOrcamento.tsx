@@ -20,7 +20,11 @@ import {
   type ItemOrcamento,
   type Orcamento,
 } from "@/lib/orcamentos";
-import { useProdutosComEstoque, type ProdutoVendavel } from "@/components/vendas/dados";
+import {
+  precoDaEscolha,
+  useProdutosComEstoque,
+  type ProdutoVendavel,
+} from "@/components/vendas/dados";
 import { ItemDaVenda, type LinhaItem } from "@/components/vendas/ModalRegistrarVenda";
 import { criarOrcamento, linkDoOrcamento, useIdentidadeMarca } from "./dados";
 
@@ -161,6 +165,10 @@ export function ModalOrcamento({
           const p = porId.get(mudanca.produtoId);
           novo.skuId = "";
           novo.preco = p && p.precoVenda > 0 ? String(p.precoVenda) : "";
+        } else if (mudanca.skuId !== undefined && mudanca.skuId !== i.skuId) {
+          const p = porId.get(i.produtoId);
+          const preco = p ? precoDaEscolha(p, mudanca.skuId) : 0;
+          if (preco > 0) novo.preco = String(preco);
         }
         return novo;
       }),

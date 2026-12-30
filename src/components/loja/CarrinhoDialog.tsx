@@ -310,7 +310,7 @@ function Checkout() {
               <div className="it">
                 <b>{l.produto.nome}</b>
                 {detalheDoItem(l.produto, l.variacaoNome) && <span>{detalheDoItem(l.produto, l.variacaoNome)}</span>}
-                <span>{reais(l.produto.preco)} cada</span>
+                <span>{reais(l.preco)} cada</span>
                 <div className="qtd">
                   <button
                     type="button"

@@ -20,6 +20,7 @@ vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth:
 const AIMER = "6ac87988-fdf7-4c2f-92b0-03a707f23218";
 const P = "22222222-2222-2222-2222-222222222222";
 const SKU = "11111111-1111-1111-1111-111111111111";
+const SKU2 = "33333333-3333-3333-3333-333333333333";
 
 const banco = vi.hoisted(() => ({
   tabelas: {} as Record<string, unknown>,
@@ -50,6 +51,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 }));
 
 const api = vi.hoisted(() => ({
+  anuncioCompleto: vi.fn(),
   anunciosComCodigo: vi.fn(),
   atributosDaCategoria: vi.fn(),
   contaUsaFamilia: vi.fn(),
@@ -343,15 +345,100 @@ describe("prepararAnuncioMl", () => {
     ]);
   });
 
-  it("produto com variações é recusado", async () => {
-    banco.tabelas.produto_skus = [{ id: "a" }, { id: "b" }];
+  it("devolve as variações com o preço de cada uma e o do produto na que não tem", async () => {
+    banco.tabelas.produto_skus = [
+      { id: SKU, variacao: "Azul", preco_venda: 12 },
+      { id: SKU2, variacao: "Rosa", preco_venda: null },
+    ];
     const r = await preparar({ data: { produtoId: P }, context: contexto() });
-    expect(r.error).toMatch(/variações/);
+    const a = r.anuncio as { eixos: string[]; variacoes: { preco: number }[]; umPrecoSo: boolean };
+    expect(a.eixos).toEqual(["Versão"]);
+    expect(a.variacoes.map((v) => v.preco)).toEqual([12, 50]);
+    expect(a.umPrecoSo).toBe(false);
   });
 
   it("aplica o acréscimo do canal no preço", async () => {
     banco.tabelas.custos_marca = { acrescimo_canais: { mercado_livre: 40 } };
     const r = await preparar({ data: { produtoId: P }, context: contexto() });
     expect((r.anuncio as { preco: number }).preco).toBe(70);
+  });
+});
+
+describe("criarAnuncioMl com variações", () => {
+  const variacoes = (a = 12, b = 20) => [
+    { skuId: SKU, preco: a, quantidade: 2 },
+    { skuId: SKU2, preco: b, quantidade: 4 },
+  ];
+  beforeEach(() => {
+    banco.tabelas.produto_skus = [
+      { id: SKU, variacao: "Azul", sku: "CH-AZ" },
+      { id: SKU2, variacao: "Rosa", sku: "CH-RO" },
+    ];
+    vinculos.salvarVinculos.mockResolvedValue({ ok: true, ligados: 2 });
+    api.criarAnuncio
+      .mockResolvedValueOnce({ id: "MLB1", link: "l1", status: 201, error: null })
+      .mockResolvedValueOnce({ id: "MLB2", link: "l2", status: 201, error: null });
+  });
+
+  it("família: confere todos antes, cria um por variação e liga cada um no seu", async () => {
+    const r = await enviar({ variacoes: variacoes() });
+    expect(r).toMatchObject({ ok: true, quantos: 2, itemId: "MLB1, MLB2", avisos: [] });
+    expect(api.validarAnuncio.mock.invocationCallOrder[1]).toBeLessThan(
+      api.criarAnuncio.mock.invocationCallOrder[0],
+    );
+    const corpos = api.criarAnuncio.mock.calls.map((c) => c[0].corpo);
+    expect(corpos.map((c) => c.price)).toEqual([12, 20]);
+    expect(corpos[1].attributes).toContainEqual({ name: "Versão", value_name: "Rosa" });
+    expect(
+      vinculos.salvarVinculos.mock.calls[0][0].itens.map((i: { destino: string }) => i.destino),
+    ).toEqual([`sku:${SKU}`, `sku:${SKU2}`]);
+  });
+
+  it("modelo antigo com preços diferentes não cria nada", async () => {
+    api.contaUsaFamilia.mockResolvedValue(false);
+    const r = await enviar({ variacoes: variacoes() });
+    expect(r.error).toMatch(/um preço só/);
+    expect(api.criarAnuncio).not.toHaveBeenCalled();
+  });
+
+  it("modelo antigo: um anúncio com a lista, ligado variação a variação", async () => {
+    api.contaUsaFamilia.mockResolvedValue(false);
+    api.anuncioCompleto.mockResolvedValue({
+      anuncio: {
+        id: "MLB1",
+        variations: [
+          { id: 7, attributes: [{ id: "SELLER_SKU", value_name: "CH-AZ" }] },
+          { id: 8, attributes: [{ id: "SELLER_SKU", value_name: "CH-RO" }] },
+        ],
+      },
+      error: null,
+    });
+    const r = await enviar({ variacoes: variacoes(15, 15) });
+    expect(r).toMatchObject({ ok: true, quantos: 1, avisos: [] });
+    const corpo = api.criarAnuncio.mock.calls[0][0].corpo;
+    expect(corpo.variations.map((v: { price: number }) => v.price)).toEqual([15, 15]);
+    expect(corpo).not.toHaveProperty("available_quantity");
+    expect(
+      vinculos.salvarVinculos.mock.calls[0][0].itens.map(
+        (i: { skuExternoId: string }) => i.skuExternoId,
+      ),
+    ).toEqual(["MLB1:7", "MLB1:8"]);
+  });
+
+  it("o segundo recusado não apaga o primeiro e avisa", async () => {
+    api.criarAnuncio
+      .mockReset()
+      .mockResolvedValueOnce({ id: "MLB1", link: "l1", status: 201, error: null })
+      .mockResolvedValueOnce({ id: null, status: 400, error: "preço", causas: [] });
+    vinculos.salvarVinculos.mockResolvedValue({ ok: true, ligados: 1 });
+    const r = await enviar({ variacoes: variacoes() });
+    expect(r).toMatchObject({ ok: true, quantos: 1 });
+    expect((r.avisos as string[])[0]).toMatch(/Rosa não entrou/);
+  });
+
+  it("lista da tela diferente do cadastro não envia", async () => {
+    const r = await enviar({ variacoes: variacoes().slice(0, 1) });
+    expect(r.error).toMatch(/mudaram/);
+    expect(api.criarAnuncio).not.toHaveBeenCalled();
   });
 });

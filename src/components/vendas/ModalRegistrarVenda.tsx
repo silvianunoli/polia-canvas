@@ -32,6 +32,7 @@ import {
 import {
   definirFormaVenda,
   registrarVenda,
+  precoDaEscolha,
   useProdutosComEstoque,
   type ProdutoVendavel,
 } from "./dados";
@@ -186,7 +187,8 @@ export function ModalRegistrarVenda({
       atual.some((i) => i.produtoId && !i.preco && (porId.get(i.produtoId)?.precoVenda ?? 0) > 0)
         ? atual.map((i) => {
             const p = i.produtoId && !i.preco ? porId.get(i.produtoId) : undefined;
-            return p && p.precoVenda > 0 ? { ...i, preco: String(p.precoVenda) } : i;
+            const preco = p ? precoDaEscolha(p, i.skuId) : 0;
+            return preco > 0 ? { ...i, preco: String(preco) } : i;
           })
         : atual,
     );
@@ -267,6 +269,10 @@ export function ModalRegistrarVenda({
           const p = porId.get(mudanca.produtoId);
           novo.skuId = "";
           novo.preco = p && p.precoVenda > 0 ? String(p.precoVenda) : "";
+        } else if (mudanca.skuId !== undefined && mudanca.skuId !== i.skuId) {
+          const p = porId.get(i.produtoId);
+          const preco = p ? precoDaEscolha(p, mudanca.skuId) : 0;
+          if (preco > 0) novo.preco = String(preco);
         }
         return novo;
       }),

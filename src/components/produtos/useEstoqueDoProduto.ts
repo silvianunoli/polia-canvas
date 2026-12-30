@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { salvarEstoqueDoProduto } from "@/components/vendas/dados";
+import { numeroDigitado } from "@/lib/numeroDigitado";
 
 export interface VariacaoEditavel {
   chave: string;
@@ -15,6 +16,8 @@ export interface VariacaoEditavel {
   sku: string;
   ean: string;
   minimo: string;
+  /** Preço próprio da variação. Vazio segue o preço do produto. */
+  preco: string;
   /** Só pra variação nova: vira um movimento de entrada. */
   inicial: string;
   saldo?: number;
@@ -34,6 +37,7 @@ type SkuBanco = {
   ean: string | null;
   estoque_minimo: number;
   saldo: number;
+  preco_venda: number | null;
 };
 
 let contador = 0;
@@ -44,6 +48,7 @@ export const vazia = (): VariacaoEditavel => ({
   sku: "",
   ean: "",
   minimo: "",
+  preco: "",
   inicial: "",
 });
 
@@ -60,6 +65,7 @@ function estadoDoBanco(controla: boolean, skus: SkuBanco[]): EstadoEstoque {
     sku: s.sku ?? "",
     ean: s.ean ?? "",
     minimo: String(s.estoque_minimo ?? 0),
+    preco: s.preco_venda == null ? "" : String(s.preco_venda).replace(".", ","),
     inicial: "",
     saldo: Number(s.saldo ?? 0),
   });
@@ -81,7 +87,7 @@ export function useEstoqueDoProduto(produtoId: string | null, controlaInicial: b
     queryFn: async () => {
       const { data, error } = await supabase
         .from("estoque_saldos")
-        .select("sku_id, variacao, sku, ean, estoque_minimo, saldo")
+        .select("sku_id, variacao, sku, ean, estoque_minimo, saldo, preco_venda")
         .eq("produto_id", produtoId!);
       if (error) throw error;
       return (data ?? []).map((s) => ({
@@ -91,6 +97,7 @@ export function useEstoqueDoProduto(produtoId: string | null, controlaInicial: b
         ean: s.ean,
         estoque_minimo: Number(s.estoque_minimo ?? 0),
         saldo: Number(s.saldo ?? 0),
+        preco_venda: s.preco_venda == null ? null : Number(s.preco_venda),
       }));
     },
   });
@@ -114,23 +121,30 @@ export function useEstoqueDoProduto(produtoId: string | null, controlaInicial: b
       ? estado.variacoes.filter((v) => v.id || v.variacao.trim())
       : [{ ...estado.padrao, variacao: "", sku: skuDoProduto }];
 
-    if (estado.controla && estado.temVariacoes) {
+    if (estado.temVariacoes) {
       const nomes = alvo.map((v) => v.variacao.trim().toLocaleLowerCase("pt-BR"));
       if (nomes.length === 0) return "Cadastre pelo menos uma variação.";
       if (nomes.some((nome) => !nome)) return "Dê um nome pra cada variação.";
       if (new Set(nomes).size !== nomes.length) return "Tem duas variações com o mesmo nome.";
+      if (alvo.some((v) => v.preco.trim() && !(numeroDigitado(v.preco) > 0)))
+        return "Confira o preço das variações: só números, ou deixe vazio.";
     }
 
+    // Sem estoque e sem variação, só desliga. Variação tirada também vai, pra sair.
+    const grava = estado.controla || estado.temVariacoes || estado.variacoes.some((v) => v.id);
     const { error } = await salvarEstoqueDoProduto(
       idDoProduto,
       estado.controla,
-      estado.controla
+      grava
         ? alvo.map((v) => ({
             id: v.id ?? null,
             variacao: estado.temVariacoes ? v.variacao.trim() : null,
             sku: v.sku.trim() || null,
             minimo: inteiro(v.minimo),
             inicial: v.id ? 0 : inteiro(v.inicial),
+            ...(estado.temVariacoes
+              ? { preco: v.preco.trim() ? numeroDigitado(v.preco) : null }
+              : {}),
           }))
         : [],
     );

@@ -184,6 +184,8 @@ export function corpoDoAnuncio(p: {
   pacote: Pacote;
   campos: CampoFicha[];
   respostas: RespostaFicha[];
+  /** O que distingue este anúncio dos irmãos da mesma família (a variação). */
+  combinacao?: AtributoDaVariacao[];
 }) {
   const ficha = p.campos.flatMap((c) => {
     const r = p.respostas.find((x) => x.id === c.id);
@@ -208,6 +210,7 @@ export function corpoDoAnuncio(p: {
     pictures: p.fotos.map((source) => ({ source })),
     attributes: [
       ...ficha,
+      ...(p.combinacao ?? []),
       { id: "SELLER_SKU", value_name: p.codigo },
       ...(p.ean ? [{ id: "GTIN", value_name: p.ean }] : []),
       // Arredonda antes do teto: 0,2 kg * 1000 pode dar 200,00000000000003.
@@ -276,4 +279,118 @@ export function recusouOModelo(causas: Causa[] | undefined, error: string | null
   return /family_name|user.?product|\btitle\b.*(invalid|not allowed)|(invalid|not allowed).*\btitle\b/i.test(
     tudo.join(" "),
   );
+}
+
+// ── Variações (ONE-288) ───────────────────────────────────────────────────
+// No modelo de família (User Products) cada variação é um anúncio com o mesmo
+// family_name e preço próprio. No modelo antigo é um anúncio com a lista
+// "variations", e o Mercado Livre cobra um preço só.
+
+/** Cada variação vira chamadas ao Mercado Livre: o teto cabe num pedido do Worker. */
+export const VARIACOES_MAX = 20;
+
+/** `id` quando a categoria tem o campo; senão o nome que a marca deu. */
+export type AtributoDaVariacao = { id?: string; name?: string; value_name: string };
+
+export interface VariacaoMl {
+  skuId: string;
+  nome: string;
+  /** O valor em cada opção, na ordem dos eixos. */
+  valores: string[];
+  preco: number;
+  quantidade: number;
+  codigo: string;
+  ean?: string | null;
+}
+
+/** Opções do cadastro (Loja da marca) ou, no cadastro comum, uma opção só. */
+export function eixosDasVariacoes(
+  eixosDoBanco: unknown,
+  skus: Array<{ variacao: string | null; opcoes?: unknown }>,
+): { eixos: string[]; valores: string[][] } {
+  const eixos = Array.isArray(eixosDoBanco) ? eixosDoBanco.map(String) : [];
+  const valores = skus.map((s) =>
+    eixos.map((e) => String((s.opcoes as Record<string, unknown> | null)?.[e] ?? "").trim()),
+  );
+  if (eixos.length && valores.every((v) => v.every(Boolean))) return { eixos, valores };
+  return { eixos: ["Versão"], valores: skus.map((s) => [s.variacao?.trim() ?? ""]) };
+}
+
+const semAcento = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleLowerCase("pt-BR");
+
+/** Campo da categoria que aceita variar e tem o mesmo nome da opção ("Cor"). */
+export function campoDoEixo(atributos: AtributoApiMl[], eixo: string): string | null {
+  const achado = atributos.find(
+    (a) => a.id && temTag(a, "allow_variations") && semAcento(a.name ?? "") === semAcento(eixo),
+  );
+  return achado?.id ?? null;
+}
+
+export function combinacaoDaVariacao(
+  atributos: AtributoApiMl[],
+  eixos: string[],
+  valores: string[],
+): AtributoDaVariacao[] {
+  return eixos.map((eixo, n) => {
+    const id = campoDoEixo(atributos, eixo);
+    return id ? { id, value_name: valores[n] } : { name: eixo, value_name: valores[n] };
+  });
+}
+
+export function problemasDasVariacoes(variacoes: VariacaoMl[]): string[] {
+  const faltas: string[] = [];
+  if (variacoes.length > VARIACOES_MAX)
+    faltas.push(`A Pólia envia até ${VARIACOES_MAX} variações por produto.`);
+  if (variacoes.some((v) => v.valores.some((x) => !x)))
+    faltas.push("Dê um nome a cada variação no cadastro do produto.");
+  if (new Set(variacoes.map((v) => semAcento(v.valores.join("/")))).size !== variacoes.length)
+    faltas.push("Tem duas variações iguais no cadastro do produto.");
+  if (variacoes.some((v) => !(v.preco > 0 && v.preco <= LIMITES_ML.precoMax)))
+    faltas.push("Preencha o preço de cada variação.");
+  if (
+    variacoes.some(
+      (v) =>
+        !(Number.isInteger(v.quantidade) && v.quantidade >= 1) ||
+        v.quantidade > LIMITES_ML.quantidadeMax,
+    )
+  )
+    faltas.push("Preencha a quantidade de cada variação com um número inteiro, a partir de 1.");
+  return faltas;
+}
+
+export const precosDiferentes = (variacoes: { preco: number }[]) =>
+  new Set(variacoes.map((v) => Math.round(v.preco * 100))).size > 1;
+
+export const AVISO_PRECO_UNICO =
+  "Essa conta do Mercado Livre usa um preço só para todas as variações. Deixe os preços iguais, ou cadastre cada versão como um produto separado.";
+
+/** Corpo do modelo antigo: o anúncio vai uma vez, com a lista de variações. */
+export function corpoComVariacoes(
+  base: Parameters<typeof corpoDoAnuncio>[0],
+  atributos: AtributoApiMl[],
+  eixos: string[],
+  variacoes: VariacaoMl[],
+) {
+  const preco = variacoes[0].preco;
+  const corpo = corpoDoAnuncio({ ...base, preco, ean: null, combinacao: [] });
+  const { available_quantity: _, attributes, ...resto } = corpo;
+  return {
+    ...resto,
+    attributes: attributes.filter((a) => a.id !== "SELLER_SKU"),
+    variations: variacoes.map((v) => ({
+      attribute_combinations: combinacaoDaVariacao(atributos, eixos, v.valores),
+      price: resto.price,
+      available_quantity: v.quantidade,
+      picture_ids: base.fotos,
+      attributes: [
+        { id: "SELLER_SKU", value_name: v.codigo },
+        ...(v.ean ? [{ id: "GTIN", value_name: v.ean }] : []),
+      ],
+    })),
+  };
 }

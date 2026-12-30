@@ -41,6 +41,13 @@ export interface SkuProduto {
   sku: string | null;
   estoqueMinimo: number;
   saldo: number;
+  /** Preço próprio da variação; sem ele, vale o do produto. */
+  precoVenda?: number | null;
+}
+
+/** O preço que entra no item: o da variação escolhida ou o do produto. */
+export function precoDaEscolha(p: ProdutoVendavel, skuId: string): number {
+  return p.skus.find((s) => s.id === skuId)?.precoVenda || p.precoVenda;
 }
 
 export interface ProdutoVendavel {
@@ -170,7 +177,7 @@ export function useProdutosComEstoque(userId: string | undefined) {
           .order("nome", { ascending: true }),
         supabase
           .from("estoque_saldos")
-          .select("sku_id, produto_id, variacao, sku, estoque_minimo, saldo")
+          .select("sku_id, produto_id, variacao, sku, estoque_minimo, saldo, preco_venda")
           .eq("user_id", userId!),
         supabase
           .from("produto_componentes")
@@ -198,6 +205,7 @@ export function useProdutosComEstoque(userId: string | undefined) {
           sku: s.sku,
           estoqueMinimo: n(s.estoque_minimo),
           saldo: n(s.saldo),
+          precoVenda: nOuNull(s.preco_venda),
         });
         porProduto.set(s.produto_id, lista);
       }
@@ -402,6 +410,8 @@ export interface VariacaoParaSalvar {
   sku: string | null;
   minimo: number;
   inicial: number;
+  /** Só vai quando é variação; sem a chave, o banco não mexe no preço. */
+  preco?: number | null;
 }
 
 /** Liga/desliga o estoque e grava as variações numa transação só. */

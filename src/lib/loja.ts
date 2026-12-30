@@ -70,6 +70,15 @@ export interface VariacaoLoja {
   hex?: string | null;
   /** Pronta entrega com estoque ligado e saldo zerado nesta opção. */
   esgotada?: boolean;
+  /** Preço próprio da variação; sem ele, vale o do produto. */
+  preco?: number;
+}
+
+/** Menor preço entre as opções, e se elas custam diferente (vira "a partir de"). */
+export function faixaDePreco(p: { preco: number; variacoes: VariacaoLoja[] }) {
+  const precos = p.variacoes.length ? p.variacoes.map((v) => v.preco ?? p.preco) : [p.preco];
+  const menor = Math.min(...precos);
+  return { menor, varia: precos.some((x) => x !== menor) };
 }
 
 /** Cor da paleta da loja (catalogo_cores). */
