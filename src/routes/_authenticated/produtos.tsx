@@ -1147,7 +1147,7 @@ function CampoOrdem({ produto, mudandoId, onOrdem }: { produto: Produto } & Prop
           e.currentTarget.blur();
         }
       }}
-      className="h-11 w-14 shrink-0 rounded-lg border border-[var(--line)] bg-white px-2 text-center text-[14px] tabular-nums text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--secondary-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--secondary-text)] disabled:opacity-50"
+      className="h-11 w-12 shrink-0 rounded-lg border border-[var(--line)] bg-white px-1 text-center text-[14px] tabular-nums sm:h-8 sm:w-11 sm:text-[13px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--secondary-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--secondary-text)] disabled:opacity-50"
     />
   );
 }
