@@ -366,7 +366,7 @@ const LISTA = [
           'Em "Fotos", clique em "Enviar foto" pra subir até 5 fotos do aparelho (JPG, PNG ou WEBP, até 3 MB). A primeira é a da vitrine; o "X" tira uma foto. Sem foto enviada, dá pra colar o link de uma imagem.',
           'Escreva também uma "Descrição curta" e uma "Observação interna", que só aparece pra você.',
           'Produto físico tem "Nota fiscal", com os "Dados fiscais (opcional)": NCM, origem, CSOSN e os outros dados da nota. Não precisa preencher pra salvar, mas os marketplaces, como o TikTok Shop, exigem NCM, "Natureza da operação", "CST de PIS e COFINS", "Origem", "CSOSN" e "Unidade de medida". A Shopee pede também "CFOP no mesmo estado" e "CFOP para outro estado". Na dúvida sobre os códigos, confirme com a contabilidade.',
-          'No Premium e no Pro, marque "Mostrar na Vitrine online" pra o produto aparecer na loja da marca. Na lista, a chave "Vitrine" faz o mesmo sem abrir o cadastro.',
+          'No Premium e no Pro, marque "Mostrar na Vitrine online" pra o produto aparecer na Vitrine online. Na lista, a chave "Vitrine" faz o mesmo sem abrir o cadastro.',
           'Com "Mostrar na Vitrine online" marcado, escolha a "Categoria na vitrine" ou crie uma em "+ Nova categoria": a cliente filtra a vitrine por ela. Quem tem a Loja da marca escolhe a "Categoria" na parte "Na loja".',
           'Com preço promocional, a Vitrine online mostra o preço de venda riscado, o promocional em verde ao lado e o selo do desconto, como "-25%".',
           'Ainda no cadastro, escolha "Sob encomenda" (usa o prazo de produção da loja) ou "Pronta entrega" (sai depois da confirmação). Pronta entrega com o estoque ligado aparece como "Esgotado" quando o saldo zera.',
@@ -385,7 +385,7 @@ const LISTA = [
         itens: [
           'O campo "Buscar pelo nome" acha o produto sem diferença de maiúscula ou acento.',
           'O Catálogo é uma lista: "Ordem", foto, "Preço", "Custo", "Lucro" (o valor em reais e, embaixo, a porcentagem sobre o custo) e as chaves "Vitrine" e "Ativo". Produto em promoção mostra o preço de venda riscado e o promocional embaixo, com "por".',
-          'Os filtros ao lado separam "Ativos", "Na Vitrine", "Fora da Vitrine", "Sem custo", "Inativos" e "Todos". O número de cada um aparece no botão.',
+          'Os filtros ao lado separam "Ativos", "Na Vitrine", "Fora da Vitrine", "Sem custo", "Inativos" e "Todos". O número de cada um aparece no botão. Quem tem a Loja da marca vê também "Na Loja da marca" e "Fora da Loja da marca".',
           'A lista abre pela "Ordem": primeiro os produtos com número, do 1 em diante, depois os sem número, do cadastro mais recente pro mais antigo. A Vitrine online segue a mesma ordem.',
           'Pra mudar a posição, digite o número no campo "Ordem" e aperte Enter ou saia do campo. Se outro produto já tem esse número, ele e os que vêm logo depois descem um. Apagar o número devolve o produto pro grupo sem número.',
           'Clique no título de uma coluna ("Ordem", "Produto", "Preço", "Custo", "Lucro" ou "Ativo") pra ordenar por ela. Clique de novo pra inverter. No celular, use "Ordenar por".',
@@ -395,7 +395,7 @@ const LISTA = [
         titulo: "Mexer em vários produtos de uma vez",
         itens: [
           'Marque a caixa à esquerda de cada produto. A caixa do título da lista marca todos os produtos que o filtro e a busca estão mostrando; no celular, é "Marcar todos".',
-          'Com algum produto marcado, aparece embaixo da lista a barra com "Ativar", "Inativar" e "Excluir". No Premium e no Pro, também "Pôr na Vitrine" e "Tirar da Vitrine".',
+          'Com algum produto marcado, aparece embaixo da lista a barra com "Ativar", "Inativar" e "Excluir". No Premium e no Pro, também "Pôr na Vitrine" e "Tirar da Vitrine". Com a Loja da marca, "Pôr na Loja da marca" e "Tirar da Loja da marca".',
           "O botão que não mudaria nenhum produto marcado fica apagado. Quando só parte dos marcados muda, o número ao lado do nome do botão diz quantos.",
           '"Gerar SKU e EAN" cria os códigos dos produtos marcados e das variações deles. Código que já existe não muda.',
           '"Inativar" pede confirmação e dá pra desfazer: os produtos vão pro filtro "Inativos" e voltam com "Ativar".',
@@ -419,6 +419,7 @@ const LISTA = [
           '"Recalcular preço" abre o mesmo cadastro com a Calculadora já aberta na seção "Preço" e a conta salva preenchida. Ajuste, clique em "Usar esse preço" e depois em "Salvar produto". O preço antigo fica no histórico do produto.',
           'A chave "Ativo" desligada deixa o produto inativo: ele sai da Vitrine e das telas de venda, sem apagar nada, e vai pro filtro "Inativos". Ligar a chave de novo traz ele de volta.',
           'A chave "Vitrine" liga e desliga o produto na Vitrine online. Produto inativo não aparece na Vitrine, mesmo com ela ligada.',
+          'Quem tem a Loja da marca vê também a chave "Loja da marca", que liga e desliga o produto só no site da marca. Uma chave não mexe na outra: dá pra tirar da Vitrine e deixar na Loja da marca.',
           'Pra apagar um produto de vez, abra o menu "⋯" da linha e clique em "Excluir". A Pólia One pede confirmação, porque a exclusão não pode ser desfeita: o produto sai do catálogo, da Vitrine e do estoque, com fotos, variações e receita. As vendas e os pedidos que já tinham ele continuam no histórico, com o nome.',
           "Produto que é peça de um kit não é excluído: o aviso diz qual kit usa ele. Tire ele do kit e exclua de novo.",
         ],
@@ -1212,6 +1213,14 @@ const LISTA = [
           'Clique em "Salvar". Em até 1 minuto o site mostra só o logo, a frase e o Instagram da loja. Nenhum produto aparece e ninguém compra.',
           'Pra testar a loja fechada, use "Seu link de teste": "Copiar link" ou "Abrir". No navegador onde o link for aberto, a loja abre inteira por 30 dias, com uma faixa avisando que é prévia, e a compra funciona de verdade. "Sair da prévia", na faixa, volta pra página Em breve.',
           'Pra abrir a loja pra todo mundo, marque "Aberta" e clique em "Salvar".',
+        ],
+      },
+      {
+        titulo: "Escolher os produtos da loja",
+        itens: [
+          'Em Produtos, ligue a chave "Loja da marca" na linha do produto, ou marque "Mostrar na Loja da marca" na parte "Na loja" do cadastro. Produto inativo ou sem foto não aparece.',
+          'Pra ligar vários de uma vez, marque os produtos e clique em "Pôr na Loja da marca", na barra que aparece embaixo da lista. Em até 1 minuto a loja mostra.',
+          'A chave "Vitrine" é da Vitrine online e não mexe na Loja da marca.',
         ],
       },
       {

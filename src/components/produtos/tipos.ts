@@ -23,6 +23,8 @@ export interface Produto {
   controla_estoque: boolean;
   /** Aparece na Vitrine online (Pro). Liga na janela do produto desde 22/11/2026. */
   no_catalogo?: boolean;
+  /** Aparece na Loja da marca (ONE-291). Só importa em conta com loja própria. */
+  na_loja_marca?: boolean;
   /** Na vitrine, a cliente escolhe a cor da paleta da loja (ONE-217). */
   usa_paleta?: boolean;
   /** Nome da cor que aparece na foto ("Cor da foto (Preto e branco)"). */

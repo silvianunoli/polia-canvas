@@ -25,6 +25,8 @@ export interface ProdutoDoCatalogo {
   nome: string;
   preco: number;
   noCatalogo: boolean;
+  /** Na Loja da marca (ONE-291). Os cupons valem nas duas lojas. */
+  naLojaMarca: boolean;
   /** Posição na vitrine (produtos.catalogo_ordem); null quando ela nunca ordenou. */
   ordem: number | null;
   /** produto_categorias.id; null = sem categoria. */
@@ -44,7 +46,7 @@ export function useProdutosDoCatalogo(userId: string | undefined, habilitado: bo
     queryFn: async (): Promise<ProdutoDoCatalogo[]> => {
       const { data: prods, error } = await supabase
         .from("produtos")
-        .select("id, nome, preco_venda, no_catalogo, catalogo_ordem, categoria_id, created_at, produto_colecoes(colecao_id, ordem, created_at)")
+        .select("id, nome, preco_venda, no_catalogo, na_loja_marca, catalogo_ordem, categoria_id, created_at, produto_colecoes(colecao_id, ordem, created_at)")
         .eq("user_id", userId!)
         .eq("arquivado", false)
         // Mesma ordem da loja pública (lerLojaPublica): a dela primeiro, depois do cadastro mais recente pro mais antigo.
@@ -56,6 +58,7 @@ export function useProdutosDoCatalogo(userId: string | undefined, habilitado: bo
         nome: string;
         preco_venda: number;
         no_catalogo: boolean;
+        na_loja_marca: boolean;
         catalogo_ordem: number | null;
         categoria_id: string | null;
         produto_colecoes: Array<{ colecao_id: string; ordem: number; created_at: string }> | null;
@@ -81,6 +84,7 @@ export function useProdutosDoCatalogo(userId: string | undefined, habilitado: bo
         nome: p.nome,
         preco: Number(p.preco_venda),
         noCatalogo: !!p.no_catalogo,
+        naLojaMarca: !!p.na_loja_marca,
         ordem: p.catalogo_ordem ?? null,
         categoriaId: p.categoria_id ?? null,
         colecaoIds: [...(p.produto_colecoes ?? [])]

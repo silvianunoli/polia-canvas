@@ -78,7 +78,7 @@ export function CuponsDeDesconto({ userId, texto }: { userId: string; texto: str
   const frete = tipo === "frete_gratis";
 
   const nomeDoGrupo = useMemo(() => new Map((categorias.data ?? []).map((c) => [c.id, c.nome])), [categorias.data]);
-  const daLoja = useMemo(() => (produtos.data ?? []).filter((p) => p.noCatalogo), [produtos.data]);
+  const daLoja = useMemo(() => (produtos.data ?? []).filter((p) => p.noCatalogo || p.naLojaMarca), [produtos.data]);
   const grupos = (categorias.data ?? []).filter((c) => c.tipo === (alcance === "colecao" ? "colecao" : "categoria"));
   const achados = busca.trim()
     ? daLoja.filter((p) => p.nome.toLowerCase().includes(busca.trim().toLowerCase()))

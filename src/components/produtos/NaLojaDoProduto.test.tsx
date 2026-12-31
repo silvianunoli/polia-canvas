@@ -34,6 +34,8 @@ const loja = (extra: Partial<LojaDoProduto> = {}) =>
     saldoPadrao: null,
     controla: false,
     setControla: vi.fn(),
+    naLoja: false,
+    setNaLoja: vi.fn(),
     categoriaId: "",
     setCategoriaId: vi.fn(),
     prazo: "",
@@ -56,6 +58,15 @@ const loja = (extra: Partial<LojaDoProduto> = {}) =>
   }) as unknown as LojaDoProduto;
 
 describe("NaLojaDoProduto", () => {
+  it("a chave da Loja da marca mostra o estado e avisa a mudança", () => {
+    const setNaLoja = vi.fn();
+    render(<NaLojaDoProduto loja={loja({ naLoja: true, setNaLoja })} ehKit={false} />);
+    const chave = screen.getByLabelText("Mostrar na Loja da marca") as HTMLInputElement;
+    expect(chave.checked).toBe(true);
+    fireEvent.click(chave);
+    expect(setNaLoja).toHaveBeenCalledWith(false);
+  });
+
   it("mostra várias coleções marcadas e alterna a que ela tocar", () => {
     const alternarColecao = vi.fn();
     render(

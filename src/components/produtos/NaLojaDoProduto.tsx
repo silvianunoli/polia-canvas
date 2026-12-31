@@ -174,6 +174,22 @@ export function NaLojaDoProduto({ loja, ehKit }: { loja: LojaDoProduto; ehKit: b
       <legend className="px-1 text-[12px] text-[var(--muted)]">Na loja</legend>
 
       <div className="mb-4">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[14px] text-[var(--ink)]">
+          <input
+            type="checkbox"
+            checked={loja.naLoja}
+            onChange={(e) => loja.setNaLoja(e.target.checked)}
+            aria-describedby="produto-loja-marca-ajuda"
+            className="h-4 w-4 accent-[var(--secondary-text)]"
+          />
+          Mostrar na Loja da marca
+        </label>
+        <p id="produto-loja-marca-ajuda" className="text-[12px] text-[var(--muted)]">
+          Vale só pro site da marca. A Vitrine online tem a própria chave.
+        </p>
+      </div>
+
+      <div className="mb-4">
         <Campo label="Categoria">
           <select
             value={loja.categoriaId}

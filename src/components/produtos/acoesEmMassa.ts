@@ -4,10 +4,9 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { caminhoNoBucket } from "@/components/produtos/useFotosDoProduto";
+import type { MudancaEmMassa } from "@/lib/catalogoProdutos";
 
 const BUCKET = "produtos-fotos";
-
-export type MudancaEmMassa = { arquivado: boolean } | { no_catalogo: boolean };
 
 /** Um UPDATE só: no plano Grátis, se a cota estoura num produto, nada muda. */
 export async function mudarProdutosEmMassa(
@@ -18,7 +17,7 @@ export async function mudarProdutosEmMassa(
   if (ids.length === 0) return { error: null };
   const { error } = await supabase
     .from("produtos")
-    .update(mudanca)
+    .update(mudanca as never)
     .in("id", ids)
     .eq("user_id", userId);
   if (error) console.error("produtos_em_massa", error);

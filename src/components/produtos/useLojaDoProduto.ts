@@ -47,6 +47,7 @@ interface DadosDoProduto {
   largura_cm: number | null;
   comprimento_cm: number | null;
   detalhes_loja: unknown;
+  na_loja_marca: boolean;
 }
 
 /** Pacote para o frete (ONE-189): em texto, como a dona digita. */
@@ -141,7 +142,7 @@ export function useLojaDoProduto(
           supabase
             .from("produtos")
             .select(
-              "categoria_id, prazo_dias_uteis, eixos_variacao, peso_kg, altura_cm, largura_cm, comprimento_cm, detalhes_loja",
+              "categoria_id, prazo_dias_uteis, eixos_variacao, peso_kg, altura_cm, largura_cm, comprimento_cm, detalhes_loja, na_loja_marca",
             )
             .eq("id", produtoId!)
             .single(),
@@ -178,6 +179,7 @@ export function useLojaDoProduto(
   });
 
   const [controla, setControla] = useState(controlaInicial);
+  const [naLoja, setNaLoja] = useState(false);
   const [categoriaId, setCategoriaId] = useState("");
   const [colecaoIds, setColecaoIds] = useState<string[]>([]);
   const [detalhes, setDetalhes] = useState<DetalheDoProduto[]>([]);
@@ -198,6 +200,7 @@ export function useLojaDoProduto(
     if (pronto || !dadosQuery.data) return;
     const { produto, skus, colecoesDoProduto } = dadosQuery.data;
     const inicial = estadoDoBanco(produto.eixos_variacao, skus);
+    setNaLoja(!!produto.na_loja_marca);
     setCategoriaId(produto.categoria_id ?? "");
     setColecaoIds(colecoesDoProduto);
     setDetalhes(lerDetalhes(produto.detalhes_loja));
@@ -298,6 +301,8 @@ export function useLojaDoProduto(
     const { error: erroDados } = await supabase
       .from("produtos")
       .update({
+        // Sem ter lido o produto, a chave da loja fica como está no banco.
+        ...(pronto ? { na_loja_marca: naLoja } : {}),
         categoria_id: categoriaId || null,
         detalhes_loja: detalhesParaSalvar(detalhes),
         prazo_dias_uteis: prazo.trim() ? prazoNum : null,
@@ -339,6 +344,8 @@ export function useLojaDoProduto(
     saldoPadrao: dadosQuery.data?.saldoPadrao ?? null,
     controla,
     setControla,
+    naLoja,
+    setNaLoja,
     categoriaId,
     setCategoriaId,
     colecaoIds,

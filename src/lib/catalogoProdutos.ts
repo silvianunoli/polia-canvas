@@ -9,7 +9,8 @@
 
 import { precoQueVale } from "@/lib/precoPromocional";
 
-export type FiltroCatalogo = "ativos" | "vitrine" | "fora" | "sem_custo" | "inativos" | "todos";
+export type FiltroCatalogo =
+  "ativos" | "vitrine" | "fora" | "loja" | "fora_loja" | "sem_custo" | "inativos" | "todos";
 export type ColunaCatalogo = "ordem" | "recentes" | "nome" | "preco" | "custo" | "lucro" | "status";
 export type DirecaoOrdem = "asc" | "desc";
 
@@ -17,6 +18,8 @@ export const ROTULO_FILTRO: Record<FiltroCatalogo, string> = {
   ativos: "Ativos",
   vitrine: "Na Vitrine",
   fora: "Fora da Vitrine",
+  loja: "Na Loja da marca",
+  fora_loja: "Fora da Loja da marca",
   sem_custo: "Sem custo",
   inativos: "Inativos",
   todos: "Todos",
@@ -26,10 +29,19 @@ export const FILTROS_CATALOGO: FiltroCatalogo[] = [
   "ativos",
   "vitrine",
   "fora",
+  "loja",
+  "fora_loja",
   "sem_custo",
   "inativos",
   "todos",
 ];
+
+/** Os filtros da Loja da marca só existem pra conta com loja própria (lojas_marca). */
+export function filtrosDoCatalogo(temLojaDaMarca: boolean): FiltroCatalogo[] {
+  return temLojaDaMarca
+    ? FILTROS_CATALOGO
+    : FILTROS_CATALOGO.filter((f) => f !== "loja" && f !== "fora_loja");
+}
 
 export interface ProdutoDoCatalogo {
   id?: string;
@@ -39,7 +51,10 @@ export interface ProdutoDoCatalogo {
   /** Preço promocional (ONE-239): com ele, a coluna Preço ordena pelo que vale. */
   preco_promocional?: number | string | null;
   preco_custo: number | string | null;
+  /** Na Vitrine online. */
   no_catalogo?: boolean | null;
+  /** Na Loja da marca (ONE-291). Cada loja tem a sua chave. */
+  na_loja_marca?: boolean | null;
   arquivado?: boolean | null;
   /** Posição que a dona digitou (produtos.catalogo_ordem, 1 = primeiro). null = sem número. */
   catalogo_ordem?: number | null;
@@ -79,21 +94,25 @@ export function compararOrdemDaVitrine(a: ItemDaOrdem, b: ItemDaOrdem): number {
 
 export type ContagemCatalogo = Record<FiltroCatalogo, number>;
 
-/** Quantos produtos cada filtro mostra. Vitrine, fora e sem custo contam só os ativos. */
+/** Quantos produtos cada filtro mostra. Vitrine, loja, fora e sem custo contam só os ativos. */
 export function contagemDoCatalogo(
   ativos: readonly ProdutoDoCatalogo[],
   inativos: number,
 ): ContagemCatalogo {
   let vitrine = 0;
+  let loja = 0;
   let semCustoN = 0;
   for (const p of ativos) {
     if (p.no_catalogo) vitrine += 1;
+    if (p.na_loja_marca) loja += 1;
     if (semCusto(p)) semCustoN += 1;
   }
   return {
     ativos: ativos.length,
     vitrine,
     fora: ativos.length - vitrine,
+    loja,
+    fora_loja: ativos.length - loja,
     sem_custo: semCustoN,
     inativos,
     todos: ativos.length + inativos,
@@ -108,6 +127,8 @@ export function filtrarCatalogo<T extends ProdutoDoCatalogo>(
 ): T[] {
   if (filtro === "vitrine") return ativos.filter((p) => !!p.no_catalogo);
   if (filtro === "fora") return ativos.filter((p) => !p.no_catalogo);
+  if (filtro === "loja") return ativos.filter((p) => !!p.na_loja_marca);
+  if (filtro === "fora_loja") return ativos.filter((p) => !p.na_loja_marca);
   if (filtro === "sem_custo") return ativos.filter(semCusto);
   if (filtro === "inativos") return [...inativos];
   if (filtro === "todos") return [...ativos, ...inativos];
@@ -239,11 +260,23 @@ export function filtrarReceitas<T extends { id: string }>(
 // todos os produtos da lista e ativar, inativar, ligar ou desligar na Vitrine
 // ou excluir de uma vez.
 
-export type AcaoEmMassa = "ativar" | "inativar" | "vitrine_ligar" | "vitrine_desligar";
+export type AcaoEmMassa =
+  "ativar" | "inativar" | "vitrine_ligar" | "vitrine_desligar" | "loja_ligar" | "loja_desligar";
+
+/** O que cada ação grava. Vitrine online e Loja da marca nunca mudam juntas (ONE-291). */
+export type MudancaEmMassa =
+  { arquivado: boolean } | { no_catalogo: boolean } | { na_loja_marca: boolean };
+
+export function mudancaDaAcao(acao: AcaoEmMassa): MudancaEmMassa {
+  if (acao === "ativar" || acao === "inativar") return { arquivado: acao === "inativar" };
+  if (acao === "loja_ligar" || acao === "loja_desligar")
+    return { na_loja_marca: acao === "loja_ligar" };
+  return { no_catalogo: acao === "vitrine_ligar" };
+}
 
 /**
  * Quem de fato muda com a ação: o que já está do jeito pedido fica de fora,
- * pra contagem do aviso ser verdadeira. Ligar na Vitrine vale só pra ativo
+ * pra contagem do aviso ser verdadeira. Ligar numa loja vale só pra ativo
  * (inativo não aparece na loja); desligar vale pra todos que estão ligados,
  * pra o produto não voltar pra loja sozinho quando for reativado.
  */
@@ -254,6 +287,8 @@ export function alvosDaAcao<T extends ProdutoDoCatalogo>(
   if (acao === "ativar") return selecionados.filter((p) => !!p.arquivado);
   if (acao === "inativar") return selecionados.filter((p) => !p.arquivado);
   if (acao === "vitrine_ligar") return selecionados.filter((p) => !p.arquivado && !p.no_catalogo);
+  if (acao === "loja_ligar") return selecionados.filter((p) => !p.arquivado && !p.na_loja_marca);
+  if (acao === "loja_desligar") return selecionados.filter((p) => !!p.na_loja_marca);
   return selecionados.filter((p) => !!p.no_catalogo);
 }
 

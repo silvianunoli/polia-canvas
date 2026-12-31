@@ -44,6 +44,7 @@ import { gerarCodigosEmMassa } from "@/components/produtos/codigosDados";
 import { Switch } from "@/components/ui/switch";
 import { ModalImportarProdutos } from "@/components/produtos/ModalImportarProdutos";
 import { CHAVE_PRODUTOS_CATALOGO } from "@/components/catalogo/dados";
+import { useTemLojaDaMarca } from "@/components/lojaDaMarca/dados";
 import { fmt, nomeBate, TIPO_LABEL, type Produto } from "@/components/produtos/tipos";
 import { AbaEstoque } from "@/components/produtos/AbaEstoque";
 import { AbaEquipamentos } from "@/components/produtos/AbaEquipamentos";
@@ -58,9 +59,10 @@ import {
   contaProdutos,
   direcaoInicial,
   filtrarCatalogo,
-  FILTROS_CATALOGO,
+  filtrosDoCatalogo,
   lerOrdemDigitada,
   mostraTipoNoCard,
+  mudancaDaAcao,
   ordenarCatalogo,
   reposicionar,
   ROTULO_FILTRO,
@@ -68,6 +70,7 @@ import {
   type ColunaCatalogo,
   type DirecaoOrdem,
   type FiltroCatalogo,
+  type MudancaEmMassa,
 } from "@/lib/catalogoProdutos";
 
 const CLASSE_ABA =
@@ -98,6 +101,8 @@ const ROTULO_FEITO: Record<AcaoEmMassa, string> = {
   inativar: "inativo",
   vitrine_ligar: "na Vitrine",
   vitrine_desligar: "fora da Vitrine",
+  loja_ligar: "na Loja da marca",
+  loja_desligar: "fora da Loja da marca",
 };
 
 type AbaProdutos = "catalogo" | "estoque" | "insumos" | "equipamentos";
@@ -150,6 +155,8 @@ function ProdutosPage() {
   const [importarAberto, setImportarAberto] = useState(false);
   // Vitrine online (Premium e Pro): a ordem é a coluna Ordem da lista (ONE-237).
   const ehPro = temVitrine(meta.plano);
+  // Loja da marca (ONE-291): chave própria, separada da Vitrine online.
+  const temLojaDaMarca = useTemLojaDaMarca(userId).data === true;
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroCatalogo>("ativos");
   const [ordem, setOrdem] = useState<{ coluna: ColunaCatalogo; direcao: DirecaoOrdem }>({
@@ -263,17 +270,17 @@ function ProdutosPage() {
 
   /**
    * Chaves da lista (23/11/2026, pedido da Sil): "Ativo" arquiva ou reativa,
-   * "Vitrine" liga ou desliga o produto na Vitrine online. A chave espera a
+   * "Vitrine" liga ou desliga o produto na Vitrine online e "Loja da marca", no site da marca. A chave espera a
    * gravação (desabilitada) e a lista relê no fim; se falhar, nada muda e um
    * aviso diz por quê.
    */
-  const mudarProduto = async (
-    p: Produto,
-    mudanca: { arquivado: boolean } | { no_catalogo: boolean },
-  ) => {
+  const mudarProduto = async (p: Produto, mudanca: MudancaEmMassa) => {
     if (mudandoId) return;
     setMudandoId(p.id);
-    const { error } = await supabase.from("produtos").update(mudanca).eq("id", p.id);
+    const { error } = await supabase
+      .from("produtos")
+      .update(mudanca as never)
+      .eq("id", p.id);
     setMudandoId(null);
     if (error) {
       console.error("produto_chave", error);
@@ -390,10 +397,7 @@ function ProdutosPage() {
       toastErro(textoReativarVarios(cota, produtos.length));
       return false;
     }
-    const mudanca =
-      acao === "ativar" || acao === "inativar"
-        ? { arquivado: acao === "inativar" }
-        : { no_catalogo: acao === "vitrine_ligar" };
+    const mudanca = mudancaDaAcao(acao);
     setGravandoEmMassa(true);
     const { error } = await mudarProdutosEmMassa(
       userId,
@@ -645,7 +649,7 @@ function ProdutosPage() {
                   />
                 </div>
                 <div role="group" aria-label="Filtrar produtos" className="flex flex-wrap gap-2">
-                  {FILTROS_CATALOGO.map((f) =>
+                  {filtrosDoCatalogo(temLojaDaMarca).map((f) =>
                     f !== "ativos" && f !== "todos" && contagem[f] === 0 ? null : (
                       <button
                         key={f}
@@ -666,8 +670,8 @@ function ProdutosPage() {
 
               {filtro === "inativos" && (
                 <p className="mt-3 text-[13px] text-[var(--muted)]">
-                  Inativo sai da Vitrine e das telas de venda, com tudo guardado. A chave "Ativo"
-                  traz de volta.
+                  Inativo sai da Vitrine{temLojaDaMarca ? ", da Loja da marca" : ""} e das telas de
+                  venda, com tudo guardado. A chave "Ativo" traz de volta.
                 </p>
               )}
 
@@ -690,7 +694,9 @@ function ProdutosPage() {
                   onEditar={abrirEditar}
                   onRecalcular={abrirRecalcular}
                   onAtivo={(p, ativo) => void mudarProduto(p, { arquivado: !ativo })}
+                  mostrarLoja={temLojaDaMarca}
                   onVitrine={(p, ligada) => void mudarProduto(p, { no_catalogo: ligada })}
+                  onLoja={(p, ligada) => void mudarProduto(p, { na_loja_marca: ligada })}
                   onOrdem={mudarOrdem}
                   selecionados={selecionados}
                   todosMarcados={todosMarcados}
@@ -705,6 +711,7 @@ function ProdutosPage() {
                 <BarraDaSelecao
                   marcados={marcados}
                   mostrarVitrine={ehPro}
+                  mostrarLoja={temLojaDaMarca}
                   ocupado={gravandoEmMassa}
                   onAcao={pedirAcao}
                   onGerarCodigos={() => void gerarCodigos()}
@@ -753,6 +760,8 @@ interface PropsLista {
   mostrarTipo: boolean;
   /** A chave "Vitrine" só existe pra quem tem a Vitrine online (Premium e Pro). */
   mostrarVitrine: boolean;
+  /** A chave "Loja da marca" só existe pra quem tem a loja própria. */
+  mostrarLoja: boolean;
   idsSomenteLeitura: Set<string>;
   mudandoId: string | null;
   skusPorProduto: Map<string, SkuProduto[]>;
@@ -760,6 +769,7 @@ interface PropsLista {
   onRecalcular: (p: Produto) => void;
   onAtivo: (p: Produto, ativo: boolean) => void;
   onVitrine: (p: Produto, ligada: boolean) => void;
+  onLoja: (p: Produto, ligada: boolean) => void;
   /** Grava o número da coluna "Ordem"; devolve false quando não salvou. */
   onOrdem: (p: Produto, texto: string) => Promise<boolean>;
   /** Marcados pra ação em massa. */
@@ -779,8 +789,16 @@ interface PropsLista {
  * inverte. No celular, cada produto vira um bloco com as mesmas informações.
  */
 function ListaDeProdutos(props: PropsLista) {
-  const { produtos, ordem, onOrdenar, mostrarVitrine, todosMarcados, algumMarcado, onMarcarTodos } =
-    props;
+  const {
+    produtos,
+    ordem,
+    onOrdenar,
+    mostrarVitrine,
+    mostrarLoja,
+    todosMarcados,
+    algumMarcado,
+    onMarcarTodos,
+  } = props;
 
   return (
     <>
@@ -836,6 +854,7 @@ function ListaDeProdutos(props: PropsLista) {
             </div>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
               {mostrarVitrine && <ChaveVitrine produto={p} {...props} comRotulo />}
+              {mostrarLoja && <ChaveLoja produto={p} {...props} comRotulo />}
               <ChaveAtivo produto={p} {...props} comRotulo />
             </div>
           </li>
@@ -890,6 +909,14 @@ function ListaDeProdutos(props: PropsLista) {
                   Vitrine
                 </th>
               )}
+              {mostrarLoja && (
+                <th
+                  scope="col"
+                  className="px-3 py-2 text-left font-accent text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]"
+                >
+                  Loja da marca
+                </th>
+              )}
               <Cabecalho ordem={ordem} onOrdenar={onOrdenar} coluna="status">
                 Ativo
               </Cabecalho>
@@ -934,6 +961,11 @@ function ListaDeProdutos(props: PropsLista) {
                 {mostrarVitrine && (
                   <td className="px-3 py-2">
                     <ChaveVitrine produto={p} {...props} />
+                  </td>
+                )}
+                {mostrarLoja && (
+                  <td className="px-3 py-2">
+                    <ChaveLoja produto={p} {...props} />
                   </td>
                 )}
                 <td className="px-3 py-2">
@@ -1156,13 +1188,50 @@ function LucroDoProduto({ produto, empilhado = false }: { produto: Produto; empi
   );
 }
 
-function ChaveVitrine({
+type PropsChave = { produto: Produto; comRotulo?: boolean } & PropsLista;
+
+function ChaveVitrine(props: PropsChave) {
+  return (
+    <ChaveDeLoja
+      {...props}
+      nome="Vitrine online"
+      rotulo="Na Vitrine"
+      ligada={!!props.produto.no_catalogo}
+      onMudar={props.onVitrine}
+    />
+  );
+}
+
+function ChaveLoja(props: PropsChave) {
+  return (
+    <ChaveDeLoja
+      {...props}
+      nome="Loja da marca"
+      rotulo="Na Loja da marca"
+      ligada={!!props.produto.na_loja_marca}
+      onMudar={props.onLoja}
+    />
+  );
+}
+
+/** Uma chave por loja (ONE-291): mexer numa não muda o produto na outra. */
+function ChaveDeLoja({
   produto,
   mudandoId,
-  onVitrine,
   comRotulo = false,
-}: { produto: Produto; comRotulo?: boolean } & PropsLista) {
-  const ligada = !!produto.no_catalogo;
+  nome,
+  rotulo,
+  ligada,
+  onMudar,
+}: {
+  produto: Produto;
+  mudandoId: string | null;
+  comRotulo?: boolean;
+  nome: string;
+  rotulo: string;
+  ligada: boolean;
+  onMudar: (p: Produto, ligada: boolean) => void;
+}) {
   const inativo = !!produto.arquivado;
   // Foto obrigatória (Sil, 24/11/2026): ligado e sem foto, não aparece na loja.
   const semFoto = ligada && !inativo && !produto.foto_url;
@@ -1171,7 +1240,7 @@ function ChaveVitrine({
       className="inline-flex min-h-11 items-center gap-2 text-[13px] text-[var(--ink-soft)]"
       title={
         inativo
-          ? "Produto inativo não aparece na Vitrine online."
+          ? `Produto inativo não aparece na ${nome}.`
           : semFoto
             ? "Sem foto, o produto não aparece na loja. Abra o produto e envie uma foto."
             : undefined
@@ -1181,10 +1250,10 @@ function ChaveVitrine({
         checked={ligada && !inativo}
         disabled={inativo || mudandoId === produto.id}
         aria-busy={mudandoId === produto.id || undefined}
-        onCheckedChange={(v) => onVitrine(produto, v)}
-        aria-label={comRotulo ? undefined : `Na Vitrine online: ${produto.nome}`}
+        onCheckedChange={(v) => onMudar(produto, v)}
+        aria-label={comRotulo ? undefined : `Na ${nome}: ${produto.nome}`}
       />
-      {comRotulo && "Na Vitrine"}
+      {comRotulo && rotulo}
       {semFoto && <span className="text-[12px] text-[var(--muted)]">sem foto</span>}
     </label>
   );
@@ -1324,6 +1393,7 @@ function MarcarProduto({ produto, selecionados, onMarcar }: { produto: Produto }
 function BarraDaSelecao({
   marcados,
   mostrarVitrine,
+  mostrarLoja,
   ocupado,
   onAcao,
   onGerarCodigos,
@@ -1332,6 +1402,7 @@ function BarraDaSelecao({
 }: {
   marcados: Produto[];
   mostrarVitrine: boolean;
+  mostrarLoja: boolean;
   ocupado: boolean;
   onAcao: (acao: AcaoEmMassa) => void;
   onGerarCodigos: () => void;
@@ -1368,6 +1439,8 @@ function BarraDaSelecao({
       {botao("inativar", "Inativar")}
       {mostrarVitrine && botao("vitrine_ligar", "Pôr na Vitrine")}
       {mostrarVitrine && botao("vitrine_desligar", "Tirar da Vitrine")}
+      {mostrarLoja && botao("loja_ligar", "Pôr na Loja da marca")}
+      {mostrarLoja && botao("loja_desligar", "Tirar da Loja da marca")}
       <button
         type="button"
         onClick={onGerarCodigos}

@@ -5,8 +5,10 @@ import {
   direcaoInicial,
   filtrarCatalogo,
   filtrarReceitas,
+  filtrosDoCatalogo,
   lerOrdemDigitada,
   mostraTipoNoCard,
+  mudancaDaAcao,
   compararOrdemDaVitrine,
   alvosDaAcao,
   contaProdutos,
@@ -21,6 +23,7 @@ const p = (
     preco_venda: number;
     preco_custo: number | null;
     no_catalogo: boolean;
+    na_loja_marca: boolean;
     arquivado: boolean;
     catalogo_ordem: number | null;
     created_at: string;
@@ -47,6 +50,8 @@ describe("contagemDoCatalogo", () => {
       ativos: 3,
       vitrine: 2,
       fora: 1,
+      loja: 0,
+      fora_loja: 3,
       sem_custo: 1,
       inativos: 71,
       todos: 74,
@@ -313,6 +318,39 @@ describe("alvosDaAcao", () => {
   });
   it("sem seleção, ninguém muda", () => {
     expect(alvosDaAcao([], "ativar")).toEqual([]);
+  });
+});
+
+describe("uma chave por loja (ONE-291)", () => {
+  const soNaLoja = p("A", { no_catalogo: false, na_loja_marca: true });
+  const soNaVitrine = p("B", { no_catalogo: true, na_loja_marca: false });
+  const inativoNaLoja = p("C", { arquivado: true, na_loja_marca: true });
+  const nomes = (l: { nome: string }[]) => l.map((x) => x.nome);
+
+  it("tirar da Vitrine grava só a Vitrine; tirar da Loja, só a Loja", () => {
+    expect(mudancaDaAcao("vitrine_desligar")).toEqual({ no_catalogo: false });
+    expect(mudancaDaAcao("vitrine_ligar")).toEqual({ no_catalogo: true });
+    expect(mudancaDaAcao("loja_desligar")).toEqual({ na_loja_marca: false });
+    expect(mudancaDaAcao("loja_ligar")).toEqual({ na_loja_marca: true });
+    expect(mudancaDaAcao("ativar")).toEqual({ arquivado: false });
+    expect(mudancaDaAcao("inativar")).toEqual({ arquivado: true });
+  });
+  it("cada ação olha a chave da própria loja", () => {
+    const todos = [soNaLoja, soNaVitrine, inativoNaLoja];
+    expect(nomes(alvosDaAcao(todos, "loja_ligar"))).toEqual(["B"]);
+    expect(nomes(alvosDaAcao(todos, "loja_desligar"))).toEqual(["A", "C"]);
+    expect(nomes(alvosDaAcao(todos, "vitrine_desligar"))).toEqual(["B"]);
+  });
+  it("filtros e contagem separam as duas lojas", () => {
+    const ativos = [soNaLoja, soNaVitrine];
+    expect(nomes(filtrarCatalogo(ativos, [], "loja"))).toEqual(["A"]);
+    expect(nomes(filtrarCatalogo(ativos, [], "fora_loja"))).toEqual(["B"]);
+    expect(contagemDoCatalogo(ativos, 0)).toMatchObject({ vitrine: 1, loja: 1, fora_loja: 1 });
+  });
+  it("conta sem Loja da marca não vê os filtros dela", () => {
+    expect(filtrosDoCatalogo(false)).not.toContain("loja");
+    expect(filtrosDoCatalogo(false)).not.toContain("fora_loja");
+    expect(filtrosDoCatalogo(true)).toContain("loja");
   });
 });
 
